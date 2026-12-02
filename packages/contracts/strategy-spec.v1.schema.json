@@ -1,0 +1,509 @@
+{
+  "$defs": {
+    "StrategyComponent": {
+      "additionalProperties": false,
+      "properties": {
+        "parameters": {
+          "additionalProperties": true,
+          "maxProperties": 12,
+          "title": "Parameters",
+          "type": "object"
+        },
+        "strategy_type": {
+          "enum": [
+            "EMA_CROSSOVER",
+            "PRICE_ACTION",
+            "TREND_PULLBACK",
+            "VWAP_MEAN_REVERSION",
+            "ORB_BREAKOUT",
+            "MOMENTUM",
+            "LIQUIDITY_SWEEP",
+            "ICT_FVG_MSS",
+            "ICT_EQUAL_HIGHS_LOWS",
+            "ICT_ORDER_BLOCK",
+            "ICT_PREMIUM_DISCOUNT",
+            "PREVIOUS_PERIOD_BREAKOUT"
+          ],
+          "title": "Strategy Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "strategy_type"
+      ],
+      "title": "StrategyComponent",
+      "type": "object"
+    },
+    "StrategyFilter": {
+      "additionalProperties": false,
+      "properties": {
+        "atr_period": {
+          "default": 14,
+          "maximum": 200,
+          "minimum": 2,
+          "title": "Atr Period",
+          "type": "integer"
+        },
+        "atr_threshold": {
+          "anyOf": [
+            {
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,8}|(?=[\\d.]{1,17}0*$)\\d{0,8}\\.\\d{0,8}0*$)",
+              "type": "string"
+            }
+          ],
+          "default": "0",
+          "title": "Atr Threshold"
+        },
+        "fast_period": {
+          "default": 20,
+          "maximum": 500,
+          "minimum": 2,
+          "title": "Fast Period",
+          "type": "integer"
+        },
+        "kill_zone": {
+          "default": "LONDON",
+          "enum": [
+            "LONDON",
+            "NEW_YORK",
+            "LONDON_NEW_YORK_OVERLAP"
+          ],
+          "title": "Kill Zone",
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "EMA_TREND",
+            "RSI_RANGE",
+            "VWAP_SIDE",
+            "SESSION",
+            "KILL_ZONE",
+            "ATR_MIN",
+            "ATR_MAX",
+            "REGIME"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "regime_mode": {
+          "default": "TRENDING",
+          "enum": [
+            "TRENDING",
+            "RANGING"
+          ],
+          "title": "Regime Mode",
+          "type": "string"
+        },
+        "regime_threshold_atr": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0.0,
+              "maximum": 10.0,
+              "type": "number"
+            },
+            {
+              "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,4}|(?=[\\d.]{1,9}0*$)\\d{0,4}\\.\\d{0,4}0*$)",
+              "type": "string"
+            }
+          ],
+          "default": "0.25",
+          "title": "Regime Threshold Atr"
+        },
+        "rsi_max": {
+          "anyOf": [
+            {
+              "maximum": 100.0,
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,4}|(?=[\\d.]{1,9}0*$)\\d{0,4}\\.\\d{0,4}0*$)",
+              "type": "string"
+            }
+          ],
+          "default": "100",
+          "title": "Rsi Max"
+        },
+        "rsi_min": {
+          "anyOf": [
+            {
+              "maximum": 100.0,
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,4}|(?=[\\d.]{1,9}0*$)\\d{0,4}\\.\\d{0,4}0*$)",
+              "type": "string"
+            }
+          ],
+          "default": "0",
+          "title": "Rsi Min"
+        },
+        "rsi_period": {
+          "default": 14,
+          "maximum": 200,
+          "minimum": 2,
+          "title": "Rsi Period",
+          "type": "integer"
+        },
+        "session_end": {
+          "default": "17:00",
+          "pattern": "^(?:[01]\\d|2[0-3]):[0-5]\\d$",
+          "title": "Session End",
+          "type": "string"
+        },
+        "session_start": {
+          "default": "08:00",
+          "pattern": "^(?:[01]\\d|2[0-3]):[0-5]\\d$",
+          "title": "Session Start",
+          "type": "string"
+        },
+        "session_timezone": {
+          "default": "UTC",
+          "maxLength": 64,
+          "minLength": 1,
+          "title": "Session Timezone",
+          "type": "string"
+        },
+        "slow_period": {
+          "default": 50,
+          "maximum": 1000,
+          "minimum": 3,
+          "title": "Slow Period",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "kind"
+      ],
+      "title": "StrategyFilter",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Constrained, deterministic strategy DSL. No scripts or executable expressions are accepted.",
+  "properties": {
+    "atr_period": {
+      "default": 14,
+      "maximum": 200,
+      "minimum": 2,
+      "title": "Atr Period",
+      "type": "integer"
+    },
+    "combination_mode": {
+      "default": "ALL",
+      "enum": [
+        "ALL",
+        "ANY",
+        "N_OF_M"
+      ],
+      "title": "Combination Mode",
+      "type": "string"
+    },
+    "components": {
+      "items": {
+        "$ref": "#/$defs/StrategyComponent"
+      },
+      "maxItems": 8,
+      "title": "Components",
+      "type": "array"
+    },
+    "direction_mode": {
+      "default": "LONG_ONLY",
+      "enum": [
+        "LONG_ONLY",
+        "LONG_SHORT"
+      ],
+      "title": "Direction Mode",
+      "type": "string"
+    },
+    "equality_tolerance_atr": {
+      "anyOf": [
+        {
+          "maximum": 5.0,
+          "minimum": 0.01,
+          "type": "number"
+        },
+        {
+          "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,4}|(?=[\\d.]{1,9}0*$)\\d{0,4}\\.\\d{0,4}0*$)",
+          "type": "string"
+        }
+      ],
+      "default": "0.25",
+      "title": "Equality Tolerance Atr"
+    },
+    "fast_period": {
+      "default": 9,
+      "maximum": 500,
+      "minimum": 2,
+      "title": "Fast Period",
+      "type": "integer"
+    },
+    "filter_combination_mode": {
+      "default": "ALL",
+      "enum": [
+        "ALL",
+        "ANY",
+        "N_OF_M"
+      ],
+      "title": "Filter Combination Mode",
+      "type": "string"
+    },
+    "filter_min_confirmations": {
+      "default": 1,
+      "maximum": 8,
+      "minimum": 1,
+      "title": "Filter Min Confirmations",
+      "type": "integer"
+    },
+    "filters": {
+      "items": {
+        "$ref": "#/$defs/StrategyFilter"
+      },
+      "maxItems": 8,
+      "title": "Filters",
+      "type": "array"
+    },
+    "instrument_symbol": {
+      "default": "XAUUSD",
+      "maxLength": 32,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9._-]+$",
+      "title": "Instrument Symbol",
+      "type": "string"
+    },
+    "lookback_period": {
+      "default": 20,
+      "maximum": 1000,
+      "minimum": 2,
+      "title": "Lookback Period",
+      "type": "integer"
+    },
+    "min_confirmations": {
+      "default": 2,
+      "maximum": 8,
+      "minimum": 1,
+      "title": "Min Confirmations",
+      "type": "integer"
+    },
+    "momentum_threshold_bps": {
+      "anyOf": [
+        {
+          "exclusiveMinimum": 0.0,
+          "maximum": 5000.0,
+          "type": "number"
+        },
+        {
+          "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,6}|(?=[\\d.]{1,11}0*$)\\d{0,6}\\.\\d{0,4}0*$)",
+          "type": "string"
+        }
+      ],
+      "default": "10",
+      "title": "Momentum Threshold Bps"
+    },
+    "name": {
+      "maxLength": 200,
+      "minLength": 2,
+      "title": "Name",
+      "type": "string"
+    },
+    "orb_duration_minutes": {
+      "default": 15,
+      "maximum": 240,
+      "minimum": 5,
+      "title": "Orb Duration Minutes",
+      "type": "integer"
+    },
+    "orb_session_start": {
+      "default": "09:30",
+      "pattern": "^(?:[01]\\d|2[0-3]):[0-5]\\d$",
+      "title": "Orb Session Start",
+      "type": "string"
+    },
+    "previous_period": {
+      "default": "DAY",
+      "enum": [
+        "DAY",
+        "WEEK"
+      ],
+      "title": "Previous Period",
+      "type": "string"
+    },
+    "price_action_pattern": {
+      "default": "BOTH",
+      "enum": [
+        "ENGULFING",
+        "PIN_BAR",
+        "BOTH"
+      ],
+      "title": "Price Action Pattern",
+      "type": "string"
+    },
+    "rsi_overbought": {
+      "anyOf": [
+        {
+          "maximum": 100.0,
+          "minimum": 0.0,
+          "type": "number"
+        },
+        {
+          "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,4}|(?=[\\d.]{1,9}0*$)\\d{0,4}\\.\\d{0,4}0*$)",
+          "type": "string"
+        }
+      ],
+      "default": "70",
+      "title": "Rsi Overbought"
+    },
+    "rsi_oversold": {
+      "anyOf": [
+        {
+          "maximum": 100.0,
+          "minimum": 0.0,
+          "type": "number"
+        },
+        {
+          "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,4}|(?=[\\d.]{1,9}0*$)\\d{0,4}\\.\\d{0,4}0*$)",
+          "type": "string"
+        }
+      ],
+      "default": "30",
+      "title": "Rsi Oversold"
+    },
+    "rsi_period": {
+      "default": 14,
+      "maximum": 200,
+      "minimum": 2,
+      "title": "Rsi Period",
+      "type": "integer"
+    },
+    "schema_version": {
+      "const": "1.0.0",
+      "default": "1.0.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "session_timezone": {
+      "default": "America/New_York",
+      "maxLength": 64,
+      "minLength": 1,
+      "title": "Session Timezone",
+      "type": "string"
+    },
+    "slow_period": {
+      "default": 21,
+      "maximum": 1000,
+      "minimum": 3,
+      "title": "Slow Period",
+      "type": "integer"
+    },
+    "stop_loss_atr_multiple": {
+      "anyOf": [
+        {
+          "exclusiveMinimum": 0.0,
+          "maximum": 100.0,
+          "type": "number"
+        },
+        {
+          "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,6}|(?=[\\d.]{1,11}0*$)\\d{0,6}\\.\\d{0,4}0*$)",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Stop Loss Atr Multiple"
+    },
+    "strategy_type": {
+      "default": "EMA_CROSSOVER",
+      "enum": [
+        "EMA_CROSSOVER",
+        "PRICE_ACTION",
+        "TREND_PULLBACK",
+        "VWAP_MEAN_REVERSION",
+        "ORB_BREAKOUT",
+        "MOMENTUM",
+        "LIQUIDITY_SWEEP",
+        "ICT_FVG_MSS",
+        "ICT_EQUAL_HIGHS_LOWS",
+        "ICT_ORDER_BLOCK",
+        "ICT_PREMIUM_DISCOUNT",
+        "PREVIOUS_PERIOD_BREAKOUT",
+        "STRATEGY_MIX"
+      ],
+      "title": "Strategy Type",
+      "type": "string"
+    },
+    "take_profit_atr_multiple": {
+      "anyOf": [
+        {
+          "exclusiveMinimum": 0.0,
+          "maximum": 100.0,
+          "type": "number"
+        },
+        {
+          "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,6}|(?=[\\d.]{1,11}0*$)\\d{0,6}\\.\\d{0,4}0*$)",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Take Profit Atr Multiple"
+    },
+    "timeframe": {
+      "default": "M1",
+      "enum": [
+        "M1",
+        "M5",
+        "M15",
+        "M30",
+        "H1",
+        "H4",
+        "D1"
+      ],
+      "title": "Timeframe",
+      "type": "string"
+    },
+    "vwap_deviation_atr": {
+      "anyOf": [
+        {
+          "exclusiveMinimum": 0.0,
+          "maximum": 10.0,
+          "type": "number"
+        },
+        {
+          "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,4}|(?=[\\d.]{1,9}0*$)\\d{0,4}\\.\\d{0,4}0*$)",
+          "type": "string"
+        }
+      ],
+      "default": "1.0",
+      "title": "Vwap Deviation Atr"
+    },
+    "vwap_reset": {
+      "default": "SESSION",
+      "enum": [
+        "SESSION",
+        "UTC_DAY"
+      ],
+      "title": "Vwap Reset",
+      "type": "string"
+    },
+    "vwap_session_start": {
+      "default": "00:00",
+      "pattern": "^(?:[01]\\d|2[0-3]):[0-5]\\d$",
+      "title": "Vwap Session Start",
+      "type": "string"
+    }
+  },
+  "required": [
+    "name"
+  ],
+  "title": "StrategySpec",
+  "type": "object"
+}

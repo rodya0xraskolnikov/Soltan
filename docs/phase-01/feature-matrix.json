@@ -1,0 +1,1079 @@
+{
+  "schema_version": "1.0.0",
+  "title": "XAUUSD Quant Intelligence — Phase 1 Feature Matrix",
+  "updated_on": "2026-10-27",
+  "status_values": [
+    "WORKING",
+    "DESIGNED_ONLY",
+    "DISABLED_DATA_UNAVAILABLE",
+    "BLOCKED"
+  ],
+  "priority_values": [
+    "MUST",
+    "SHOULD",
+    "LATER",
+    "OUT_OF_SCOPE"
+  ],
+  "release_values": [
+    "MVP_CORE",
+    "RELEASE_V1",
+    "DEMO_RELEASE_V1",
+    "CONDITIONAL",
+    "POST_V1",
+    "LIVE_POST_V1"
+  ],
+  "required_ui_states": [
+    "loading",
+    "empty",
+    "error",
+    "stale",
+    "disabled"
+  ],
+  "features": [
+    {
+      "id": "PLAT-001",
+      "name": "Session, Authentication و RBAC",
+      "priority": "MUST",
+      "release": "MVP_CORE",
+      "owner": "Security / API",
+      "phase": "Phase 5",
+      "inputs": [
+        "نام کاربری و رمز واردشده به شکل امن",
+        "Session Cookie و CSRF token",
+        "Role: owner/analyst/viewer"
+      ],
+      "output": "FastAPI auth/session contracts؛ role-protected endpoints؛ structured auth errors",
+      "evidence": "services/api/app/auth.py و services/api/tests/test_auth.py وجود دارند؛ پذیرش مرورگر و مقصد Postgres هنوز کامل نیست.",
+      "refs": [
+        "مگاپرامپت §13",
+        "docs/security.md",
+        "docs/phase-status.md"
+      ],
+      "tests": [
+        "services/api/tests/test_auth.py",
+        "services/api/tests/test_api.py",
+        "Browser E2E نقش‌ها در Release Gate"
+      ],
+      "acceptance": [
+        "Viewer هیچ mutation را از UI یا API انجام ندهد.",
+        "Session/CSRF/Origin نامعتبر با خطای قابل ممیزی رد شود.",
+        "هیچ credential در Log یا Bundle ظاهر نشود."
+      ],
+      "note": "قابلیت auth پایه در کد است؛ به معنی تأیید استقرار عمومی نیست.",
+      "capability_status": "WORKING",
+      "status_meaning": "قابلیت در کد وجود دارد؛ محدودیت پذیرش در یادداشت و معیارها مشخص است.",
+      "ui_states": {
+        "loading": "در حال انجام عملیات؛ از نمایش مقدار قبلی به‌جای نتیجه جاری خودداری شود.",
+        "empty": "در نبود داده/رکورد، Empty state با اقدام مجاز و توضیح محدودیت نمایش داده شود.",
+        "error": "خطای ساختاریافته با request_id یا شناسه قابل پیگیری؛ بدون افشای Secret.",
+        "stale": "اگر داده یا Snapshot از محدوده تازگی پیکربندی‌شده خارج است، زمان واقعی و برچسب STALE نشان داده شود.",
+        "disabled": "قابلیت با علت dependency/permission/data gate غیرفعال و بدون KPI یا داده ساختگی نمایش داده شود."
+      }
+    },
+    {
+      "id": "DATA-001",
+      "name": "Import فایل CSV و Snapshot Dataset",
+      "priority": "MUST",
+      "release": "MVP_CORE",
+      "owner": "Market Data / API",
+      "phase": "Phase 6",
+      "inputs": [
+        "CSV",
+        "Symbol",
+        "Timeframe",
+        "Source و Source Timezone",
+        "Classification"
+      ],
+      "output": "DatasetSummary، شناسه Snapshot، raw/canonical SHA-256 و بازه زمانی",
+      "evidence": "services/api/app/api.py و services/api/tests/test_market_data.py / test_api.py",
+      "refs": [
+        "مگاپرامپت §4.3 و §12",
+        "docs/data-dictionary.md"
+      ],
+      "tests": [
+        "services/api/tests/test_market_data.py",
+        "services/api/tests/test_api.py",
+        "Integration روی PostgreSQL هدف"
+      ],
+      "acceptance": [
+        "فایل خالی/خراب با خطای واضح رد شود.",
+        "Dataset خروجی شامل source، classification، hash، count و زمان شروع/پایان باشد.",
+        "Synthetic با برچسب SYNTHETIC/DEMO نمایش داده شود."
+      ],
+      "note": "رفتار اصلی موجود است؛ گیت کیفیت جامع و Integration مقصد هنوز باید تکمیل شود.",
+      "capability_status": "WORKING",
+      "status_meaning": "قابلیت در کد وجود دارد؛ محدودیت پذیرش در یادداشت و معیارها مشخص است.",
+      "ui_states": {
+        "loading": "در حال انجام عملیات؛ از نمایش مقدار قبلی به‌جای نتیجه جاری خودداری شود.",
+        "empty": "در نبود داده/رکورد، Empty state با اقدام مجاز و توضیح محدودیت نمایش داده شود.",
+        "error": "خطای ساختاریافته با request_id یا شناسه قابل پیگیری؛ بدون افشای Secret.",
+        "stale": "اگر داده یا Snapshot از محدوده تازگی پیکربندی‌شده خارج است، زمان واقعی و برچسب STALE نشان داده شود.",
+        "disabled": "قابلیت با علت dependency/permission/data gate غیرفعال و بدون KPI یا داده ساختگی نمایش داده شود."
+      }
+    },
+    {
+      "id": "DATA-002",
+      "name": "Data Quality Gate و Manifest",
+      "priority": "MUST",
+      "release": "RELEASE_V1",
+      "owner": "Market Data / QA",
+      "phase": "Phase 6",
+      "inputs": [
+        "Dataset Snapshot",
+        "OHLC",
+        "timestamps",
+        "volume/spread در صورت وجود",
+        "provider/source metadata"
+      ],
+      "output": "quality_status، quality_summary، manifest/hash و quality issues",
+      "evidence": "اعتبارسنجی پایه OHLC/زمان/hash در Market Data Domain پیاده شده است؛ پوشش incremental و provider disagreement کامل نیست.",
+      "refs": [
+        "مگاپرامپت §4.3",
+        "docs/data-dictionary.md"
+      ],
+      "tests": [
+        "services/api/tests/test_market_data.py",
+        "AT-004/AT-005"
+      ],
+      "acceptance": [
+        "OHLC نامعتبر، تکرار و timestamp نامعتبر بدون گزارش وارد مسیر اجرای معتبر نشود.",
+        "REAL/PROXY/ESTIMATED/SYNTHETIC از هم تفکیک شوند.",
+        "داده stale یا Spec ناقص اجرای سیگنال را متوقف کند."
+      ],
+      "note": "کیفیت اولیه WORKING است؛ Gate کامل انتشار به incremental sync و تست‌های بیشتر وابسته است.",
+      "capability_status": "WORKING",
+      "status_meaning": "قابلیت در کد وجود دارد؛ محدودیت پذیرش در یادداشت و معیارها مشخص است.",
+      "ui_states": {
+        "loading": "در حال انجام عملیات؛ از نمایش مقدار قبلی به‌جای نتیجه جاری خودداری شود.",
+        "empty": "در نبود داده/رکورد، Empty state با اقدام مجاز و توضیح محدودیت نمایش داده شود.",
+        "error": "خطای ساختاریافته با request_id یا شناسه قابل پیگیری؛ بدون افشای Secret.",
+        "stale": "اگر داده یا Snapshot از محدوده تازگی پیکربندی‌شده خارج است، زمان واقعی و برچسب STALE نشان داده شود.",
+        "disabled": "قابلیت با علت dependency/permission/data gate غیرفعال و بدون KPI یا داده ساختگی نمایش داده شود."
+      }
+    },
+    {
+      "id": "DATA-003",
+      "name": "MT5 Read-only Agent و Import Snapshot",
+      "priority": "SHOULD",
+      "release": "RELEASE_V1",
+      "owner": "MT5 / Market Data",
+      "phase": "Phase 7",
+      "inputs": [
+        "ترمینال Windows/MT5 واقعی",
+        "broker symbol mapping",
+        "contract spec",
+        "کندل‌های بسته"
+      ],
+      "output": "Agent health، Symbol Spec، Snapshot import، source timestamp و status",
+      "evidence": "Agent و تست gateway fake موجودند؛ ترمینال/بروکر واقعی در این محیط تأیید نشده است.",
+      "refs": [
+        "مگاپرامپت §4.2",
+        "docs/mt5-setup.md",
+        "docs/phase-reports/ROADMAP-PHASE-07-MT5-READONLY-AGENT.md"
+      ],
+      "tests": [
+        "services/mt5-agent/tests/*",
+        "آزمون روی ترمینال واقعی Windows",
+        "Snapshot freshness/closed-bar test"
+      ],
+      "acceptance": [
+        "Snapshot فقط شامل کندل بسته باشد.",
+        "broker symbol و contract spec واقعی ثبت و بازبینی شوند.",
+        "قطع اتصال/Spec ناقص به وضعیت ایمن منتهی شود؛ Order Send وجود نداشته باشد."
+      ],
+      "note": "وجود کد یا Snapshot تاریخی اثبات اتصال جاری یا Quote زنده نیست.",
+      "capability_status": "BLOCKED",
+      "status_meaning": "به وابستگی، گیت یا شواهد تأییدنشده نیاز دارد؛ فعلاً آماده ادعای تکمیل نیست.",
+      "ui_states": {
+        "loading": "در حال انجام عملیات؛ از نمایش مقدار قبلی به‌جای نتیجه جاری خودداری شود.",
+        "empty": "در نبود داده/رکورد، Empty state با اقدام مجاز و توضیح محدودیت نمایش داده شود.",
+        "error": "خطای ساختاریافته با request_id یا شناسه قابل پیگیری؛ بدون افشای Secret.",
+        "stale": "اگر داده یا Snapshot از محدوده تازگی پیکربندی‌شده خارج است، زمان واقعی و برچسب STALE نشان داده شود.",
+        "disabled": "قابلیت با علت dependency/permission/data gate غیرفعال و بدون KPI یا داده ساختگی نمایش داده شود."
+      }
+    },
+    {
+      "id": "DATA-004",
+      "name": "Provider Interface و Sync افزایشی",
+      "priority": "MUST",
+      "release": "RELEASE_V1",
+      "owner": "Market Data / API",
+      "phase": "Phase 6",
+      "inputs": [
+        "Provider دارای مجوز",
+        "capability metadata",
+        "sync cursor/checkpoint",
+        "bar/tick/quote حسب دسترسی"
+      ],
+      "output": "Provider contract، upsert/revision policy، Dataset Manifest و sync report",
+      "evidence": "مسیر CSV و Snapshot وجود دارد؛ abstraction کامل provider و incremental sync هنوز بسته نشده است.",
+      "refs": [
+        "مگاپرامپت §4.1–4.3",
+        "docs/architecture.md"
+      ],
+      "tests": [
+        "Provider contract tests",
+        "gap/duplicate/revision/reconnect fixtures",
+        "test اختلاف منبع"
+      ],
+      "acceptance": [
+        "هر provider محدودیت، مجوز، freshness و rate limit مستند داشته باشد.",
+        "داده دو منبع بدون برچسب مخلوط نشود.",
+        "Gap/Revision و checkpoint قابل بازیابی باشند."
+      ],
+      "note": "در مرحله طراحی/پیاده‌سازی آینده؛ feed پیوسته ادعا نمی‌شود.",
+      "capability_status": "DESIGNED_ONLY",
+      "status_meaning": "قابلیت به‌عنوان نیاز/قرارداد تعریف شده، اما پیاده‌سازی کامل تأیید نشده است.",
+      "ui_states": {
+        "loading": "در حال انجام عملیات؛ از نمایش مقدار قبلی به‌جای نتیجه جاری خودداری شود.",
+        "empty": "در نبود داده/رکورد، Empty state با اقدام مجاز و توضیح محدودیت نمایش داده شود.",
+        "error": "خطای ساختاریافته با request_id یا شناسه قابل پیگیری؛ بدون افشای Secret.",
+        "stale": "اگر داده یا Snapshot از محدوده تازگی پیکربندی‌شده خارج است، زمان واقعی و برچسب STALE نشان داده شود.",
+        "disabled": "قابلیت با علت dependency/permission/data gate غیرفعال و بدون KPI یا داده ساختگی نمایش داده شود."
+      }
+    },
+    {
+      "id": "CHART-001",
+      "name": "نمودار تاریخچه Dataset و صفحه‌بندی",
+      "priority": "MUST",
+      "release": "MVP_CORE",
+      "owner": "Frontend / Market Data",
+      "phase": "Phase 8",
+      "inputs": [
+        "dataset_id",
+        "bars API cursor",
+        "symbol/timeframe/source metadata"
+      ],
+      "output": "Lightweight Charts candle series، visible range و تاریخچهٔ صفحه‌بندی‌شده",
+      "evidence": "apps/web/components/MarketChart.tsx و routeهای market/bars؛ Browser E2E هنوز تأیید نشده است.",
+      "refs": [
+        "مگاپرامپت §11.1",
+        "docs/phase-reports/ROADMAP-PHASE-08-CHART-WORKBENCH.md"
+      ],
+      "tests": [
+        "API market bars tests",
+        "Playwright history/pagination test",
+        "RTL desktop/mobile visual test"
+      ],
+      "acceptance": [
+        "بارگذاری تاریخچه کندل تکراری نداشته باشد و visible range را تا حد امکان حفظ کند.",
+        "منبع و آخرین timestamp واقعی دیده شود.",
+        "Snapshot تاریخی به‌عنوان Quote زنده معرفی نشود."
+      ],
+      "note": "عملکرد پایه موجود است؛ UI/Browser acceptance هنوز Gate باز دارد.",
+      "capability_status": "WORKING",
+      "status_meaning": "قابلیت در کد وجود دارد؛ محدودیت پذیرش در یادداشت و معیارها مشخص است.",
+      "ui_states": {
+        "loading": "در حال انجام عملیات؛ از نمایش مقدار قبلی به‌جای نتیجه جاری خودداری شود.",
+        "empty": "در نبود داده/رکورد، Empty state با اقدام مجاز و توضیح محدودیت نمایش داده شود.",
+        "error": "خطای ساختاریافته با request_id یا شناسه قابل پیگیری؛ بدون افشای Secret.",
+        "stale": "اگر داده یا Snapshot از محدوده تازگی پیکربندی‌شده خارج است، زمان واقعی و برچسب STALE نشان داده شود.",
+        "disabled": "قابلیت با علت dependency/permission/data gate غیرفعال و بدون KPI یا داده ساختگی نمایش داده شود."
+      }
+    },
+    {
+      "id": "CHART-002",
+      "name": "اندیکاتورها و Overlayهای قابل ردیابی",
+      "priority": "SHOULD",
+      "release": "RELEASE_V1",
+      "owner": "Frontend / Quant Domain",
+      "phase": "Phase 8",
+      "inputs": [
+        "Dataset bars",
+        "indicator parameters",
+        "signal/trade records در صورت موجود بودن"
+      ],
+      "output": "seriesهای داخلی با نوع overlay/oscillator و markerهای متصل به record",
+      "evidence": "API indicator و محاسبات داخلی موجودند؛ پوشش همه Overlayهای مگاپرامپت و browser tests کامل نیست.",
+      "refs": [
+        "مگاپرامپت §11.1",
+        "docs/strategy-spec.md"
+      ],
+      "tests": [
+        "Indicator known-answer tests",
+        "Browser overlay-source test",
+        "volume source labeling test"
+      ],
+      "acceptance": [
+        "هر Overlay منبع/محاسبه قابل ردیابی داشته باشد.",
+        "Real Volume و Tick Volume تفکیک شوند.",
+        "داده لازم ناموجود بود، Overlay غیرفعال و علت نمایش داده شود."
+      ],
+      "note": "اندیکاتور داخلی با Pine/community script یکسان نیست.",
+      "capability_status": "WORKING",
+      "status_meaning": "قابلیت در کد وجود دارد؛ محدودیت پذیرش در یادداشت و معیارها مشخص است.",
+      "ui_states": {
+        "loading": "در حال انجام عملیات؛ از نمایش مقدار قبلی به‌جای نتیجه جاری خودداری شود.",
+        "empty": "در نبود داده/رکورد، Empty state با اقدام مجاز و توضیح محدودیت نمایش داده شود.",
+        "error": "خطای ساختاریافته با request_id یا شناسه قابل پیگیری؛ بدون افشای Secret.",
+        "stale": "اگر داده یا Snapshot از محدوده تازگی پیکربندی‌شده خارج است، زمان واقعی و برچسب STALE نشان داده شود.",
+        "disabled": "قابلیت با علت dependency/permission/data gate غیرفعال و بدون KPI یا داده ساختگی نمایش داده شود."
+      }
+    },
+    {
+      "id": "STRAT-001",
+      "name": "StrategySpec declarative، validation و versioning",
+      "priority": "MUST",
+      "release": "MVP_CORE",
+      "owner": "Quant Domain / API",
+      "phase": "Phase 9",
+      "inputs": [
+        "قواعد پارامتری",
+        "Symbol/Timeframe",
+        "filters/components",
+        "dataset capability"
+      ],
+      "output": "StrategySpec Pydantic، validation response، strategy hash و immutable version",
+      "evidence": "services/api/app/domain/strategy.py و تست‌های نسخه/قرارداد وجود دارند.",
+      "refs": [
+        "مگاپرامپت §7",
+        "docs/strategy-spec.md",
+        "packages/contracts/strategy-spec.v1.schema.json"
+      ],
+      "tests": [
+        "services/api/tests/test_quant_phase09.py",
+        "services/api/tests/test_strategy_version_migration.py",
+        "scripts/export_contracts.py --check"
+      ],
+      "acceptance": [
+        "ورودی ناشناخته رد شود و eval/Python آزاد اجرا نشود.",
+        "تغییر استراتژی نسخه جدید بسازد و نسخه قبلی تغییر نکند.",
+        "Hash برای Spec canonical پایدار باشد."
+      ],
+      "note": "پشتیبانی همه استراتژی‌های کاتالوگ مگاپرامپت از وجود Schema عمومی نتیجه نمی‌شود.",
+      "capability_status": "WORKING",
+      "status_meaning": "قابلیت در کد وجود دارد؛ محدودیت پذیرش در یادداشت و معیارها مشخص است.",
+      "ui_states": {
+        "loading": "در حال انجام عملیات؛ از نمایش مقدار قبلی به‌جای نتیجه جاری خودداری شود.",
+        "empty": "در نبود داده/رکورد، Empty state با اقدام مجاز و توضیح محدودیت نمایش داده شود.",
+        "error": "خطای ساختاریافته با request_id یا شناسه قابل پیگیری؛ بدون افشای Secret.",
+        "stale": "اگر داده یا Snapshot از محدوده تازگی پیکربندی‌شده خارج است، زمان واقعی و برچسب STALE نشان داده شود.",
+        "disabled": "قابلیت با علت dependency/permission/data gate غیرفعال و بدون KPI یا داده ساختگی نمایش داده شود."
+      }
+    },
+    {
+      "id": "STRAT-002",
+      "name": "Wave 1 strategy coverage و Parity",
+      "priority": "MUST",
+      "release": "RELEASE_V1",
+      "owner": "Quant Domain / QA Statistics",
+      "phase": "Phase 9",
+      "inputs": [
+        "OHLC fixture با classification",
+        "StrategySpec version",
+        "پارامترهای عددی و data requirements"
+      ],
+      "output": "deterministic events و known-answer expectations با نسخه/hash",
+      "evidence": "چند ماژول strategy موجود و تست deterministic دارند؛ تمام A2/A5/B1/C1/C2/D7/E1–E3 و I1/I4 مگاپرامپت به‌عنوان Wave 1 هنوز کامل اثبات نشده‌اند.",
+      "refs": [
+        "مگاپرامپت §5.K و §7",
+        "services/api/app/domain/signals.py",
+        "services/api/tests/test_quant_phase09.py"
+      ],
+      "tests": [
+        "known-answer test برای هر ماژول",
+        "boundary/no-signal/no-data tests",
+        "parity Backtest/Paper"
+      ],
+      "acceptance": [
+        "هر ماژول الگوریتم/پارامتر/مرز و Feature Flag مشخص داشته باشد.",
+        "یک StrategySpec واحد در مسیرهای Backtest/Paper استفاده شود.",
+        "Fixtureها صریحاً SYNTHETIC/TEST باشند."
+      ],
+      "note": "وجود انواع Strategy در Schema یا API به‌معنی تکمیل همه منطق‌ها و Wave 1 نیست.",
+      "capability_status": "BLOCKED",
+      "status_meaning": "به وابستگی، گیت یا شواهد تأییدنشده نیاز دارد؛ فعلاً آماده ادعای تکمیل نیست.",
+      "ui_states": {
+        "loading": "در حال انجام عملیات؛ از نمایش مقدار قبلی به‌جای نتیجه جاری خودداری شود.",
+        "empty": "در نبود داده/رکورد، Empty state با اقدام مجاز و توضیح محدودیت نمایش داده شود.",
+        "error": "خطای ساختاریافته با request_id یا شناسه قابل پیگیری؛ بدون افشای Secret.",
+        "stale": "اگر داده یا Snapshot از محدوده تازگی پیکربندی‌شده خارج است، زمان واقعی و برچسب STALE نشان داده شود.",
+        "disabled": "قابلیت با علت dependency/permission/data gate غیرفعال و بدون KPI یا داده ساختگی نمایش داده شود."
+      }
+    },
+    {
+      "id": "BT-001",
+      "name": "Backtest deterministic و Trade Ledger پایه",
+      "priority": "MUST",
+      "release": "MVP_CORE",
+      "owner": "Quant Domain / QA Statistics",
+      "phase": "Phase 10",
+      "inputs": [
+        "Dataset bars بسته و مرتب",
+        "StrategySpec version/hash",
+        "ExecutionModel"
+      ],
+      "output": "metrics، trade ledger، equity curve، engine version و provenance",
+      "evidence": "services/api/app/domain/backtest.py و تست‌های backtest/quant وجود دارند.",
+      "refs": [
+        "مگاپرامپت §8.1",
+        "docs/backtesting.md"
+      ],
+      "tests": [
+        "services/api/tests/test_backtest.py",
+        "services/api/tests/test_quant_phase09.py",
+        "repeated-run hash test"
+      ],
+      "acceptance": [
+        "کندل باز وارد محاسبه نشود و سیگنال در همان Close اجرا نشود.",
+        "Ledger و Equity از داده واقعی Run تولید شوند.",
+        "ورودی/نسخه/Cost Model یکسان نتیجه قابل بازتولید دهد."
+      ],
+      "note": "موتور فعلی پایه 0.2.0 است و شبیه‌ساز کامل تمام محدودیت‌های بروکر نیست.",
+      "capability_status": "WORKING",
+      "status_meaning": "قابلیت در کد وجود دارد؛ محدودیت پذیرش در یادداشت و معیارها مشخص است.",
+      "ui_states": {
+        "loading": "در حال انجام عملیات؛ از نمایش مقدار قبلی به‌جای نتیجه جاری خودداری شود.",
+        "empty": "در نبود داده/رکورد، Empty state با اقدام مجاز و توضیح محدودیت نمایش داده شود.",
+        "error": "خطای ساختاریافته با request_id یا شناسه قابل پیگیری؛ بدون افشای Secret.",
+        "stale": "اگر داده یا Snapshot از محدوده تازگی پیکربندی‌شده خارج است، زمان واقعی و برچسب STALE نشان داده شود.",
+        "disabled": "قابلیت با علت dependency/permission/data gate غیرفعال و بدون KPI یا داده ساختگی نمایش داده شود."
+      }
+    },
+    {
+      "id": "BT-002",
+      "name": "هزینه‌ها و مدل اجرای کامل بروکر",
+      "priority": "MUST",
+      "release": "RELEASE_V1",
+      "owner": "Quant Domain / Execution QA",
+      "phase": "Phase 10",
+      "inputs": [
+        "spread",
+        "commission",
+        "slippage",
+        "swap schedule",
+        "latency",
+        "symbol specs",
+        "session/margin rules حسب کاربرد"
+      ],
+      "output": "Cost Breakdown، fill assumptions و اجرای نسخه‌دار/قابل بازتولید",
+      "evidence": "spread/slippage/commission پایه و برخورد محافظه‌کارانه وجود دارند؛ swap/financing، margin، partial fills و قواعد کامل broker-specific ناقص‌اند.",
+      "refs": [
+        "مگاپرامپت §8.1",
+        "docs/backtesting.md"
+      ],
+      "tests": [
+        "cost known-answer tests",
+        "same-candle SL/TP test",
+        "gap/session/rollover tests",
+        "lot/margin/spec boundary tests"
+      ],
+      "acceptance": [
+        "Gross و Net جدا باشند.",
+        "فرض هر هزینه نمایش و ذخیره شود.",
+        "موارد مدل‌نشده صریح اعلام شوند و با پیش‌فرض جعلی پر نشوند."
+      ],
+      "note": "تا تکمیل این بخش، نتایج با برچسب محدودیت مدل اجرا عرضه می‌شوند.",
+      "capability_status": "BLOCKED",
+      "status_meaning": "به وابستگی، گیت یا شواهد تأییدنشده نیاز دارد؛ فعلاً آماده ادعای تکمیل نیست.",
+      "ui_states": {
+        "loading": "در حال انجام عملیات؛ از نمایش مقدار قبلی به‌جای نتیجه جاری خودداری شود.",
+        "empty": "در نبود داده/رکورد، Empty state با اقدام مجاز و توضیح محدودیت نمایش داده شود.",
+        "error": "خطای ساختاریافته با request_id یا شناسه قابل پیگیری؛ بدون افشای Secret.",
+        "stale": "اگر داده یا Snapshot از محدوده تازگی پیکربندی‌شده خارج است، زمان واقعی و برچسب STALE نشان داده شود.",
+        "disabled": "قابلیت با علت dependency/permission/data gate غیرفعال و بدون KPI یا داده ساختگی نمایش داده شود."
+      }
+    },
+    {
+      "id": "VAL-001",
+      "name": "Validation Suite و کنترل Overfitting",
+      "priority": "MUST",
+      "release": "RELEASE_V1",
+      "owner": "QA / Statistics",
+      "phase": "Phase 11",
+      "inputs": [
+        "versioned backtest runs",
+        "زمان‌بندی Train/Validation/Test",
+        "Trial Registry",
+        "trade ledger"
+      ],
+      "output": "OOS/WFA/CPCV/Monte Carlo/Stress reports، DSR/PBO و محدودیت نمونه",
+      "evidence": "تعریف کامل در مگاپرامپت است؛ suite انتها‌به‌انتها در کد تأیید نشده.",
+      "refs": [
+        "مگاپرامپت §8.2–8.4",
+        "docs/backtesting.md"
+      ],
+      "tests": [
+        "time-split leak tests",
+        "WFA known-answer fixtures",
+        "MC reproducibility",
+        "DSR/PBO trial registry tests"
+      ],
+      "acceptance": [
+        "Shuffle زمانی ممنوع باشد.",
+        "تعداد trialها ثبت شود و multiple testing گزارش شود.",
+        "Sample کم یا تست اجرا‌نشده به‌عنوان اعتبارسنجی PASS نمایش داده نشود."
+      ],
+      "note": "هیچ نتیجه استراتژی قبل از این Gate نباید Validated نامیده شود.",
+      "capability_status": "DESIGNED_ONLY",
+      "status_meaning": "قابلیت به‌عنوان نیاز/قرارداد تعریف شده، اما پیاده‌سازی کامل تأیید نشده است.",
+      "ui_states": {
+        "loading": "در حال انجام عملیات؛ از نمایش مقدار قبلی به‌جای نتیجه جاری خودداری شود.",
+        "empty": "در نبود داده/رکورد، Empty state با اقدام مجاز و توضیح محدودیت نمایش داده شود.",
+        "error": "خطای ساختاریافته با request_id یا شناسه قابل پیگیری؛ بدون افشای Secret.",
+        "stale": "اگر داده یا Snapshot از محدوده تازگی پیکربندی‌شده خارج است، زمان واقعی و برچسب STALE نشان داده شود.",
+        "disabled": "قابلیت با علت dependency/permission/data gate غیرفعال و بدون KPI یا داده ساختگی نمایش داده شود."
+      }
+    },
+    {
+      "id": "SIG-001",
+      "name": "سیگنال‌های deterministic و markerهای مبتنی بر داده",
+      "priority": "MUST",
+      "release": "RELEASE_V1",
+      "owner": "Quant Domain / API",
+      "phase": "Phase 12",
+      "inputs": [
+        "Dataset ID/hash",
+        "StrategySpec/hash",
+        "closed bars"
+      ],
+      "output": "signal markers، effective/execution timestamp، direction/reason و strategy/dataset hashes",
+      "evidence": "route /market/signals و SignalMarkerResponse موجودند؛ Fusion schema کامل در سطح مگاپرامپت هنوز تکمیل نشده.",
+      "refs": [
+        "مگاپرامپت §6",
+        "services/api/app/schemas.py",
+        "services/api/app/domain/signals.py"
+      ],
+      "tests": [
+        "services/api/tests/test_quant_phase09.py",
+        "signal expiry/stale-data tests"
+      ],
+      "acceptance": [
+        "Signal فقط از داده/قواعد واقعی ساخته شود.",
+        "شواهد موافق/مخالف و invalidation/expiry طبق قرارداد کامل ثبت شوند.",
+        "در شک یا داده نامعتبر، خروجی ایمن با دلیل بدهد."
+      ],
+      "note": "وجود marker به‌معنی signal fusion، confidence calibration یا risk approval نیست.",
+      "capability_status": "WORKING",
+      "status_meaning": "قابلیت در کد وجود دارد؛ محدودیت پذیرش در یادداشت و معیارها مشخص است.",
+      "ui_states": {
+        "loading": "در حال انجام عملیات؛ از نمایش مقدار قبلی به‌جای نتیجه جاری خودداری شود.",
+        "empty": "در نبود داده/رکورد، Empty state با اقدام مجاز و توضیح محدودیت نمایش داده شود.",
+        "error": "خطای ساختاریافته با request_id یا شناسه قابل پیگیری؛ بدون افشای Secret.",
+        "stale": "اگر داده یا Snapshot از محدوده تازگی پیکربندی‌شده خارج است، زمان واقعی و برچسب STALE نشان داده شود.",
+        "disabled": "قابلیت با علت dependency/permission/data gate غیرفعال و بدون KPI یا داده ساختگی نمایش داده شود."
+      }
+    },
+    {
+      "id": "RISK-001",
+      "name": "Risk Gate و Portfolio Circuit Breaker",
+      "priority": "MUST",
+      "release": "RELEASE_V1",
+      "owner": "Risk / Execution Domain",
+      "phase": "Phase 12",
+      "inputs": [
+        "risk policy",
+        "SL distance",
+        "tick/contract value",
+        "equity/margin",
+        "spread/freshness/session",
+        "open exposure"
+      ],
+      "output": "RiskDecision، reject reason، sizing و audit event",
+      "evidence": "معماری و نیازمندی در مگاپرامپت ثبت است؛ Risk Gate کامل end-to-end در کد تأیید نشده.",
+      "refs": [
+        "مگاپرامپت §9 و §10.2",
+        "docs/security.md"
+      ],
+      "tests": [
+        "sizing/lot-step/margin tests",
+        "daily/weekly loss circuit tests",
+        "stale/spec/spread rejection tests"
+      ],
+      "acceptance": [
+        "هر reject با علت ثبت شود.",
+        "Spread غیرعادی/داده stale/spec ناقص به عدم اجرا منتهی شود.",
+        "هیچ UI یا AI نتواند Risk Gate را دور بزند."
+      ],
+      "note": "پارامترهای ریسک نمونه فقط برای تست/دمو و هرگز به‌عنوان توصیه مالی نیستند.",
+      "capability_status": "DESIGNED_ONLY",
+      "status_meaning": "قابلیت به‌عنوان نیاز/قرارداد تعریف شده، اما پیاده‌سازی کامل تأیید نشده است.",
+      "ui_states": {
+        "loading": "در حال انجام عملیات؛ از نمایش مقدار قبلی به‌جای نتیجه جاری خودداری شود.",
+        "empty": "در نبود داده/رکورد، Empty state با اقدام مجاز و توضیح محدودیت نمایش داده شود.",
+        "error": "خطای ساختاریافته با request_id یا شناسه قابل پیگیری؛ بدون افشای Secret.",
+        "stale": "اگر داده یا Snapshot از محدوده تازگی پیکربندی‌شده خارج است، زمان واقعی و برچسب STALE نشان داده شود.",
+        "disabled": "قابلیت با علت dependency/permission/data gate غیرفعال و بدون KPI یا داده ساختگی نمایش داده شود."
+      }
+    },
+    {
+      "id": "PAPER-001",
+      "name": "Shadow / Paper / Closed-bar Forward Simulation",
+      "priority": "MUST",
+      "release": "RELEASE_V1",
+      "owner": "Quant Domain / QA Statistics",
+      "phase": "Phase 12",
+      "inputs": [
+        "StrategySpec version",
+        "dataset Snapshot جدید",
+        "closed bars پس از checkpoint",
+        "ExecutionModel"
+      ],
+      "output": "forward session state، simulated trades و reconciliation state",
+      "evidence": "LiveForward و routeهای live-backtests وجود دارند؛ این مسیر شبیه‌سازی است و سفارش بروکری ارسال نمی‌کند.",
+      "refs": [
+        "مگاپرامپت §2 و §8.4",
+        "services/api/app/domain/live_forward.py"
+      ],
+      "tests": [
+        "forward checkpoint/repeated snapshot tests",
+        "overlap/revision/stale tests",
+        "assert-no-broker-order boundary"
+      ],
+      "acceptance": [
+        "فقط کندل بسته جدید پس از checkpoint پردازش شود.",
+        "تکرار Snapshot معامله تکراری نسازد.",
+        "Snapshot stale یا تغییر checkpoint به وضعیت ایمن/نیازمند reconciliation منتهی شود."
+      ],
+      "note": "این قابلیت معادل Demo Account Execution نیست.",
+      "capability_status": "WORKING",
+      "status_meaning": "قابلیت در کد وجود دارد؛ محدودیت پذیرش در یادداشت و معیارها مشخص است.",
+      "ui_states": {
+        "loading": "در حال انجام عملیات؛ از نمایش مقدار قبلی به‌جای نتیجه جاری خودداری شود.",
+        "empty": "در نبود داده/رکورد، Empty state با اقدام مجاز و توضیح محدودیت نمایش داده شود.",
+        "error": "خطای ساختاریافته با request_id یا شناسه قابل پیگیری؛ بدون افشای Secret.",
+        "stale": "اگر داده یا Snapshot از محدوده تازگی پیکربندی‌شده خارج است، زمان واقعی و برچسب STALE نشان داده شود.",
+        "disabled": "قابلیت با علت dependency/permission/data gate غیرفعال و بدون KPI یا داده ساختگی نمایش داده شود."
+      }
+    },
+    {
+      "id": "AI-001",
+      "name": "AI Strategy Lab با خروجی declarative",
+      "priority": "SHOULD",
+      "release": "RELEASE_V1",
+      "owner": "AI Platform / Quant Domain",
+      "phase": "Phase 13",
+      "inputs": [
+        "گفت‌وگوی کاربر",
+        "StrategySpec schema",
+        "supported capability registry",
+        "provider config"
+      ],
+      "output": "draft StrategySpec، assumptions، uncertainty، validation errors و diff",
+      "evidence": "interface/provider و جریان end-to-end کامل در پروژه تأیید نشده.",
+      "refs": [
+        "مگاپرامپت §7",
+        "docs/model-providers.md"
+      ],
+      "tests": [
+        "provider disabled test",
+        "invalid JSON/timeout/rate tests",
+        "prompt-injection tests"
+      ],
+      "acceptance": [
+        "AI خاموش باشد، core همچنان کار کند.",
+        "خروجی AI فقط draft باشد و قبل از ذخیره/اجرا Schema و تأیید انسان لازم باشد.",
+        "هیچ کد آزاد یا دستور حساس اجرا نشود."
+      ],
+      "note": "AI فقط پیشنهاد/ترجمه می‌کند؛ موتور قطعی مرجع محاسبات است.",
+      "capability_status": "DESIGNED_ONLY",
+      "status_meaning": "قابلیت به‌عنوان نیاز/قرارداد تعریف شده، اما پیاده‌سازی کامل تأیید نشده است.",
+      "ui_states": {
+        "loading": "در حال انجام عملیات؛ از نمایش مقدار قبلی به‌جای نتیجه جاری خودداری شود.",
+        "empty": "در نبود داده/رکورد، Empty state با اقدام مجاز و توضیح محدودیت نمایش داده شود.",
+        "error": "خطای ساختاریافته با request_id یا شناسه قابل پیگیری؛ بدون افشای Secret.",
+        "stale": "اگر داده یا Snapshot از محدوده تازگی پیکربندی‌شده خارج است، زمان واقعی و برچسب STALE نشان داده شود.",
+        "disabled": "قابلیت با علت dependency/permission/data gate غیرفعال و بدون KPI یا داده ساختگی نمایش داده شود."
+      }
+    },
+    {
+      "id": "EXP-001",
+      "name": "ChatGPT Export/Import Bundle",
+      "priority": "SHOULD",
+      "release": "RELEASE_V1",
+      "owner": "API / Security",
+      "phase": "Phase 13",
+      "inputs": [
+        "dataset/run/version IDs",
+        "date/timeframe selection",
+        "max rows",
+        "bundle format"
+      ],
+      "output": "manifest، summaries، CSV/JSONL و checksums؛ import preview/diff",
+      "evidence": "مگاپرامپت script و bundle contract را تعریف کرده؛ مسیر کامل export/import هنوز تأیید نشده.",
+      "refs": [
+        "مگاپرامپت §15",
+        "docs/data-dictionary.md"
+      ],
+      "tests": [
+        "bundle checksum tests",
+        "null-preservation tests",
+        "secret scan",
+        "import schema/diff tests"
+      ],
+      "acceptance": [
+        "هیچ Secret/credential/account identifier حساس در Bundle نباشد.",
+        "مقدار ناموجود null بماند.",
+        "Import کد اجرا نکند و قبل از اعمال تغییر تأیید لازم باشد."
+      ],
+      "note": "Export باید قابل ممیزی باشد؛ خروجی ناقص به‌عنوان Full معرفی نشود.",
+      "capability_status": "DESIGNED_ONLY",
+      "status_meaning": "قابلیت به‌عنوان نیاز/قرارداد تعریف شده، اما پیاده‌سازی کامل تأیید نشده است.",
+      "ui_states": {
+        "loading": "در حال انجام عملیات؛ از نمایش مقدار قبلی به‌جای نتیجه جاری خودداری شود.",
+        "empty": "در نبود داده/رکورد، Empty state با اقدام مجاز و توضیح محدودیت نمایش داده شود.",
+        "error": "خطای ساختاریافته با request_id یا شناسه قابل پیگیری؛ بدون افشای Secret.",
+        "stale": "اگر داده یا Snapshot از محدوده تازگی پیکربندی‌شده خارج است، زمان واقعی و برچسب STALE نشان داده شود.",
+        "disabled": "قابلیت با علت dependency/permission/data gate غیرفعال و بدون KPI یا داده ساختگی نمایش داده شود."
+      }
+    },
+    {
+      "id": "EXEC-001",
+      "name": "Demo Account Execution Core",
+      "priority": "MUST",
+      "release": "DEMO_RELEASE_V1",
+      "owner": "Execution / Security / QA",
+      "phase": "Phase 15",
+      "inputs": [
+        "Demo broker/MT5 terminal",
+        "approved signal",
+        "RiskDecision",
+        "Mode Ladder state"
+      ],
+      "output": "order state machine، broker acknowledgements، fills، reconciliation و kill-switch audit",
+      "evidence": "execution-service مستقل و دمو end-to-end در نسخه فعلی اثبات نشده؛ order_send واقعی در مخزن گزارش نشده.",
+      "refs": [
+        "مگاپرامپت §10 و §18 item 9",
+        "docs/adr/ADR-004-no-live-execution.md"
+      ],
+      "tests": [
+        "تمام سناریوهای §10.6 روی حساب Demo",
+        "idempotency/UNKNOWN/reconcile tests",
+        "Kill Switch tests"
+      ],
+      "acceptance": [
+        "فقط بعد از Validation/Paper Gate؛ هر سفارش با SL server-side و pre-trade check.",
+        "UNKNOWN قبل از ارسال مجدد reconcile شود.",
+        "Kill Switch مستقل از مسیر عادی عمل کند."
+      ],
+      "note": "این capability هنوز نباید UI عملیاتی یا ارسال سفارش فعال داشته باشد.",
+      "capability_status": "DESIGNED_ONLY",
+      "status_meaning": "قابلیت به‌عنوان نیاز/قرارداد تعریف شده، اما پیاده‌سازی کامل تأیید نشده است.",
+      "ui_states": {
+        "loading": "در حال انجام عملیات؛ از نمایش مقدار قبلی به‌جای نتیجه جاری خودداری شود.",
+        "empty": "در نبود داده/رکورد، Empty state با اقدام مجاز و توضیح محدودیت نمایش داده شود.",
+        "error": "خطای ساختاریافته با request_id یا شناسه قابل پیگیری؛ بدون افشای Secret.",
+        "stale": "اگر داده یا Snapshot از محدوده تازگی پیکربندی‌شده خارج است، زمان واقعی و برچسب STALE نشان داده شود.",
+        "disabled": "قابلیت با علت dependency/permission/data gate غیرفعال و بدون KPI یا داده ساختگی نمایش داده شود."
+      }
+    },
+    {
+      "id": "EXEC-002",
+      "name": "Live / LIVE_MICRO Execution",
+      "priority": "OUT_OF_SCOPE",
+      "release": "LIVE_POST_V1",
+      "owner": "Execution / Risk / Security",
+      "phase": "Phase 19+",
+      "inputs": [
+        "تمام evidence مرحله Demo",
+        "تأیید تایپی انسانی",
+        "risk ceilings مستقل",
+        "2FA و Kill Switch"
+      ],
+      "output": "Live mode transitions و live order ledger فقط در دامنه آینده",
+      "evidence": "خارج از Scope Release 1؛ هیچ مسیر سفارش واقعی نباید اضافه/فعال شود.",
+      "refs": [
+        "مگاپرامپت §2 و §10.4.1 و §19",
+        "docs/adr/ADR-004-no-live-execution.md"
+      ],
+      "tests": [
+        "در Scope فعلی فقط آزمون اثبات نبود route/order_send و default-off"
+      ],
+      "acceptance": [
+        "هیچ Agent یا AI نتواند خودکار Live را فعال کند.",
+        "فقط پس از Gate مستقل، تأیید صریح انسان و ثبت Audit قابل بررسی باشد."
+      ],
+      "note": "خارج از Scope است؛ status BLOCKED به معنی عدم مجوز توسعه/فعال‌سازی در فازهای فعلی است.",
+      "capability_status": "BLOCKED",
+      "status_meaning": "به وابستگی، گیت یا شواهد تأییدنشده نیاز دارد؛ فعلاً آماده ادعای تکمیل نیست.",
+      "ui_states": {
+        "loading": "در حال انجام عملیات؛ از نمایش مقدار قبلی به‌جای نتیجه جاری خودداری شود.",
+        "empty": "در نبود داده/رکورد، Empty state با اقدام مجاز و توضیح محدودیت نمایش داده شود.",
+        "error": "خطای ساختاریافته با request_id یا شناسه قابل پیگیری؛ بدون افشای Secret.",
+        "stale": "اگر داده یا Snapshot از محدوده تازگی پیکربندی‌شده خارج است، زمان واقعی و برچسب STALE نشان داده شود.",
+        "disabled": "قابلیت با علت dependency/permission/data gate غیرفعال و بدون KPI یا داده ساختگی نمایش داده شود."
+      }
+    },
+    {
+      "id": "OPS-001",
+      "name": "Audit، Backup/Restore و Recovery",
+      "priority": "MUST",
+      "release": "RELEASE_V1",
+      "owner": "Operations / Security",
+      "phase": "Phase 5 و 17",
+      "inputs": [
+        "PostgreSQL target",
+        "migration revision",
+        "backup destination",
+        "checksum",
+        "audit events"
+      ],
+      "output": "append-only audit، backup artifact/checksum، restore verification و recovery report",
+      "evidence": "CLI/Audit و backup/restore scripts موجودند؛ PostgreSQL/Compose مقصد و Restore واقعی در محیط هدف تأیید نشده.",
+      "refs": [
+        "مگاپرامپت §12–14",
+        "docs/operations.md",
+        "scripts/db/backup_postgres.sh",
+        "scripts/db/restore_postgres.sh"
+      ],
+      "tests": [
+        "test_audit.py",
+        "PostgreSQL trigger tests",
+        "backup/restore smoke test روی DB ایزوله"
+      ],
+      "acceptance": [
+        "UPDATE/DELETE غیرمجاز روی audit/versions رد شود.",
+        "Restore فقط روی مقصد خالی/ایزوله و پس از تأیید انجام شود.",
+        "پس از Restore checksum و API smoke test پاس شود."
+      ],
+      "note": "اسکریپت موجود جایگزین اجرای Restore واقعی نیست.",
+      "capability_status": "BLOCKED",
+      "status_meaning": "به وابستگی، گیت یا شواهد تأییدنشده نیاز دارد؛ فعلاً آماده ادعای تکمیل نیست.",
+      "ui_states": {
+        "loading": "در حال انجام عملیات؛ از نمایش مقدار قبلی به‌جای نتیجه جاری خودداری شود.",
+        "empty": "در نبود داده/رکورد، Empty state با اقدام مجاز و توضیح محدودیت نمایش داده شود.",
+        "error": "خطای ساختاریافته با request_id یا شناسه قابل پیگیری؛ بدون افشای Secret.",
+        "stale": "اگر داده یا Snapshot از محدوده تازگی پیکربندی‌شده خارج است، زمان واقعی و برچسب STALE نشان داده شود.",
+        "disabled": "قابلیت با علت dependency/permission/data gate غیرفعال و بدون KPI یا داده ساختگی نمایش داده شود."
+      }
+    },
+    {
+      "id": "UI-001",
+      "name": "Institutional Workbench Design System",
+      "priority": "MUST",
+      "release": "RELEASE_V1",
+      "owner": "Frontend / UX / Accessibility",
+      "phase": "Phase 2 و 8",
+      "inputs": [
+        "مگاپرامپت و User Flows",
+        "design tokens",
+        "RTL copy",
+        "states و viewport targets"
+      ],
+      "output": "Design tokens، prototype Dark/Light، responsive layouts و accessibility review",
+      "evidence": "Dark RTL UI و Vazirmatn موجود است؛ redesign و parity کامل Dark/Light و تست browser/accessibility هنوز انجام نشده.",
+      "refs": [
+        "مگاپرامپت §11",
+        "docs/ux-and-design-system.md"
+      ],
+      "tests": [
+        "Playwright desktop/tablet/mobile",
+        "keyboard-only walkthrough",
+        "contrast + reduced-motion checks"
+      ],
+      "acceptance": [
+        "Dark و Light خوانایی هم‌سطح داشته باشند.",
+        "هیچ عنوان دامنه‌ای فعلی بدون تصمیم مستند تغییر نکند.",
+        "هیچ control بی‌عملکرد/داده تزئینی وجود نداشته باشد."
+      ],
+      "note": "این آیتم با اصلاح UIهای دیگر انجام می‌شود؛ تصویر مرجع جای تست تعامل را نمی‌گیرد.",
+      "capability_status": "BLOCKED",
+      "status_meaning": "به وابستگی، گیت یا شواهد تأییدنشده نیاز دارد؛ فعلاً آماده ادعای تکمیل نیست.",
+      "ui_states": {
+        "loading": "در حال انجام عملیات؛ از نمایش مقدار قبلی به‌جای نتیجه جاری خودداری شود.",
+        "empty": "در نبود داده/رکورد، Empty state با اقدام مجاز و توضیح محدودیت نمایش داده شود.",
+        "error": "خطای ساختاریافته با request_id یا شناسه قابل پیگیری؛ بدون افشای Secret.",
+        "stale": "اگر داده یا Snapshot از محدوده تازگی پیکربندی‌شده خارج است، زمان واقعی و برچسب STALE نشان داده شود.",
+        "disabled": "قابلیت با علت dependency/permission/data gate غیرفعال و بدون KPI یا داده ساختگی نمایش داده شود."
+      }
+    },
+    {
+      "id": "OPS-002",
+      "name": "Frontend reproducible install و CI quality gates",
+      "priority": "MUST",
+      "release": "MVP_CORE",
+      "owner": "Frontend / DevEx",
+      "phase": "Phase 4",
+      "inputs": [
+        "package.json",
+        "npm registry",
+        "Node pinned",
+        "committed lockfile"
+      ],
+      "output": "package-lock.json، npm ci، typecheck، lint و production build evidence",
+      "evidence": "package-lock.json در نسخه تحویلی وجود ندارد؛ install/build کامل در این محیط اجرا نشده است.",
+      "refs": [
+        "مگاپرامپت §3.2 و §14",
+        ".github/workflows/quality.yml"
+      ],
+      "tests": [
+        "npm ci --no-audit --no-fund",
+        "npm run typecheck",
+        "npm run lint",
+        "npm run build"
+      ],
+      "acceptance": [
+        "Lockfile واقعی از رجیستری تولید و Commit شود؛ جعل دستی ممنوع.",
+        "چهار quality gate در clean environment موفق شوند.",
+        "CI در نبود Lockfile آشکارا Fail کند."
+      ],
+      "note": "بسته شدن این مورد بخشی از Gate فنی Phase 0 است.",
+      "capability_status": "BLOCKED",
+      "status_meaning": "به وابستگی، گیت یا شواهد تأییدنشده نیاز دارد؛ فعلاً آماده ادعای تکمیل نیست.",
+      "ui_states": {
+        "loading": "در حال انجام عملیات؛ از نمایش مقدار قبلی به‌جای نتیجه جاری خودداری شود.",
+        "empty": "در نبود داده/رکورد، Empty state با اقدام مجاز و توضیح محدودیت نمایش داده شود.",
+        "error": "خطای ساختاریافته با request_id یا شناسه قابل پیگیری؛ بدون افشای Secret.",
+        "stale": "اگر داده یا Snapshot از محدوده تازگی پیکربندی‌شده خارج است، زمان واقعی و برچسب STALE نشان داده شود.",
+        "disabled": "قابلیت با علت dependency/permission/data gate غیرفعال و بدون KPI یا داده ساختگی نمایش داده شود."
+      }
+    },
+    {
+      "id": "DATA-005",
+      "name": "Order Flow / Depth / Options و ماژول‌های T3",
+      "priority": "LATER",
+      "release": "CONDITIONAL",
+      "owner": "Market Data / Quant Research",
+      "phase": "Phase 16",
+      "inputs": [
+        "feed دارای مجوز و provenance",
+        "trade-level Bid/Ask یا market depth",
+        "contract-specific options data حسب ماژول"
+      ],
+      "output": "فقط metricهای دارای backing data و source classification",
+      "evidence": "Data feed واقعی/مجوز و coverage برای این قابلیت‌ها تأیید نشده است.",
+      "refs": [
+        "مگاپرامپت §4.4 و §5.F و §5.G و §16",
+        "docs/phase-status.md"
+      ],
+      "tests": [
+        "provider readiness tests",
+        "source/coverage/freshness/permission gates",
+        "no-data UI test"
+      ],
+      "acceptance": [
+        "در نبود داده واقعی `DISABLED_DATA_UNAVAILABLE` نمایش داده شود.",
+        "Delta تخمینی با Delta واقعی اشتباه نشود.",
+        "Options طلا از GEX مربوط به SPX مشتق یا جعل نشود."
+      ],
+      "note": "تنها بعد از Data Readiness Gate و ADR مستقل فعال می‌شود.",
+      "capability_status": "DISABLED_DATA_UNAVAILABLE",
+      "status_meaning": "بدون منبع معتبر/مجوز/پوشش داده غیرفعال می‌ماند.",
+      "ui_states": {
+        "loading": "در حال انجام عملیات؛ از نمایش مقدار قبلی به‌جای نتیجه جاری خودداری شود.",
+        "empty": "در نبود داده/رکورد، Empty state با اقدام مجاز و توضیح محدودیت نمایش داده شود.",
+        "error": "خطای ساختاریافته با request_id یا شناسه قابل پیگیری؛ بدون افشای Secret.",
+        "stale": "اگر داده یا Snapshot از محدوده تازگی پیکربندی‌شده خارج است، زمان واقعی و برچسب STALE نشان داده شود.",
+        "disabled": "قابلیت با علت dependency/permission/data gate غیرفعال و بدون KPI یا داده ساختگی نمایش داده شود."
+      }
+    },
+    {
+      "id": "OPS-003",
+      "name": "Worker/Background jobs با progress/cancel",
+      "priority": "SHOULD",
+      "release": "RELEASE_V1",
+      "owner": "Platform / API",
+      "phase": "Phase 4 و 10",
+      "inputs": [
+        "long-running backtest/validation job",
+        "job idempotency key",
+        "progress/cancel request"
+      ],
+      "output": "job state، progress، lease، cancellation و structured failure",
+      "evidence": "بک‌تست در API قابل اجراست؛ worker/queue پایدار با progress/cancel هنوز پیاده نشده.",
+      "refs": [
+        "مگاپرامپت §3.1 و §12",
+        "docs/architecture.md"
+      ],
+      "tests": [
+        "job retry/lease/cancel tests",
+        "worker restart/recovery tests",
+        "duplicate request idempotency tests"
+      ],
+      "acceptance": [
+        "کار طولانی در HTTP synchronous نگه داشته نشود.",
+        "retry باعث اجرای دوباره ناخواسته نشود.",
+        "Cancel وضعیت و نتیجه partial را صریح اعلام کند."
+      ],
+      "note": "زیرساخت توزیع‌شده بدون benchmark اضافه نمی‌شود.",
+      "capability_status": "DESIGNED_ONLY",
+      "status_meaning": "قابلیت به‌عنوان نیاز/قرارداد تعریف شده، اما پیاده‌سازی کامل تأیید نشده است.",
+      "ui_states": {
+        "loading": "در حال انجام عملیات؛ از نمایش مقدار قبلی به‌جای نتیجه جاری خودداری شود.",
+        "empty": "در نبود داده/رکورد، Empty state با اقدام مجاز و توضیح محدودیت نمایش داده شود.",
+        "error": "خطای ساختاریافته با request_id یا شناسه قابل پیگیری؛ بدون افشای Secret.",
+        "stale": "اگر داده یا Snapshot از محدوده تازگی پیکربندی‌شده خارج است، زمان واقعی و برچسب STALE نشان داده شود.",
+        "disabled": "قابلیت با علت dependency/permission/data gate غیرفعال و بدون KPI یا داده ساختگی نمایش داده شود."
+      }
+    },
+    {
+      "id": "PORT-001",
+      "name": "Portfolio risk budget و correlation",
+      "priority": "LATER",
+      "release": "POST_V1",
+      "owner": "Risk / Quant Research",
+      "phase": "Phase 19+",
+      "inputs": [
+        "validated strategy OOS performance",
+        "correlation windows",
+        "risk budgets",
+        "exposure snapshots"
+      ],
+      "output": "portfolio allocation، correlated exposure و circuit breaker decisions",
+      "evidence": "نیازمندی در مگاپرامپت آمده؛ portfolio allocation کامل در مسیر فعلی تأیید نشده.",
+      "refs": [
+        "مگاپرامپت §5.J و §9",
+        "docs/architecture.md"
+      ],
+      "tests": [
+        "correlation lookback tests",
+        "risk budget bounds",
+        "circuit breaker portfolio tests"
+      ],
+      "acceptance": [
+        "وزن‌ها از داده OOS مستند باشند.",
+        "شواهد وابسته دوبار شمرده نشوند.",
+        "محدودیت Exposure در سطح کل پورتفوی اعمال شود."
+      ],
+      "note": "بعد از اثبات Release 1 و با ADR مستقل توسعه می‌یابد.",
+      "capability_status": "DESIGNED_ONLY",
+      "status_meaning": "قابلیت به‌عنوان نیاز/قرارداد تعریف شده، اما پیاده‌سازی کامل تأیید نشده است.",
+      "ui_states": {
+        "loading": "در حال انجام عملیات؛ از نمایش مقدار قبلی به‌جای نتیجه جاری خودداری شود.",
+        "empty": "در نبود داده/رکورد، Empty state با اقدام مجاز و توضیح محدودیت نمایش داده شود.",
+        "error": "خطای ساختاریافته با request_id یا شناسه قابل پیگیری؛ بدون افشای Secret.",
+        "stale": "اگر داده یا Snapshot از محدوده تازگی پیکربندی‌شده خارج است، زمان واقعی و برچسب STALE نشان داده شود.",
+        "disabled": "قابلیت با علت dependency/permission/data gate غیرفعال و بدون KPI یا داده ساختگی نمایش داده شود."
+      }
+    },
+    {
+      "id": "REL-001",
+      "name": "Release 1 end-to-end acceptance",
+      "priority": "MUST",
+      "release": "RELEASE_V1",
+      "owner": "Product / QA / Operations",
+      "phase": "Phase 18",
+      "inputs": [
+        "تمام artifacts هر فاز",
+        "CI evidence",
+        "audit logs",
+        "fresh/fixture datasets"
+      ],
+      "output": "Release acceptance report و capability matrix نسخه‌دار",
+      "evidence": "سناریوها در Phase 1 تعریف شده‌اند؛ اجرای کامل end-to-end هنوز انجام نشده.",
+      "refs": [
+        "مگاپرامپت §18",
+        "docs/phase-01/acceptance-test-plan.md"
+      ],
+      "tests": [
+        "AT-001 تا AT-024",
+        "clean environment end-to-end"
+      ],
+      "acceptance": [
+        "تمام سناریوهای اجباری مگاپرامپت مدرک اجرایی داشته باشند.",
+        "هیچ Critical/High open باقی نماند.",
+        "Live به صورت پیش‌فرض خاموش و خارج از این پذیرش باقی بماند."
+      ],
+      "note": "این ردیف هدف پذیرش است، نه ادعای آماده‌بودن Release.",
+      "capability_status": "DESIGNED_ONLY",
+      "status_meaning": "قابلیت به‌عنوان نیاز/قرارداد تعریف شده، اما پیاده‌سازی کامل تأیید نشده است.",
+      "ui_states": {
+        "loading": "در حال انجام عملیات؛ از نمایش مقدار قبلی به‌جای نتیجه جاری خودداری شود.",
+        "empty": "در نبود داده/رکورد، Empty state با اقدام مجاز و توضیح محدودیت نمایش داده شود.",
+        "error": "خطای ساختاریافته با request_id یا شناسه قابل پیگیری؛ بدون افشای Secret.",
+        "stale": "اگر داده یا Snapshot از محدوده تازگی پیکربندی‌شده خارج است، زمان واقعی و برچسب STALE نشان داده شود.",
+        "disabled": "قابلیت با علت dependency/permission/data gate غیرفعال و بدون KPI یا داده ساختگی نمایش داده شود."
+      }
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+[project]
+name = "xauusd-mt5-readonly-agent"
+version = "0.2.0"
+description = "Read-only Windows MetaTrader 5 data agent for XAUUSD Quant Intelligence"
+requires-python = ">=3.13,<3.14"
+dependencies = [
+  "httpx==0.28.1",
+  "pydantic==2.13.5",
+  "MetaTrader5==5.0.6231; sys_platform == 'win32' and platform_machine == 'AMD64'",
+]
+
+[tool.ruff]
+target-version = "py313"
+line-length = 100
+src = ["mt5_agent", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+ignore = ["E501", "B008"]

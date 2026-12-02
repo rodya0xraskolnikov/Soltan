@@ -1,0 +1,239 @@
+/* QuantumTrade · Liquidity Heatmap workstation. All selectors are module-scoped. */
+.reference-terminal .reference-page-content.is-liquidity-heatmap-page {
+  height: calc(100vh - 78px); min-height: 720px; overflow: auto; padding: 8px 10px 18px 8px; margin-top: 0;
+  direction: rtl; color: #EAF0FF; scrollbar-width: thin; scrollbar-color: rgba(111,132,239,.38) transparent;
+}
+.reference-terminal .lh-page {
+  --lh-panel: linear-gradient(145deg,rgba(12,25,61,.93),rgba(7,17,48,.94));
+  --lh-border: rgba(112,139,255,.29); --lh-muted: #879CC4; --lh-text: #ECF2FF;
+  --lh-cyan: #16D9E8; --lh-blue: #287CFF; --lh-purple: #A855F7; --lh-green: #00D6A0; --lh-red: #FF5267;
+  display:flex; flex-direction:column; gap:9px; min-width:0; direction:rtl; color:var(--lh-text); font-family:"Vazirmatn Variable",Vazirmatn,sans-serif;
+}
+.reference-terminal .lh-page button,.reference-terminal .lh-page select,.reference-terminal .lh-page input {font:inherit}
+.reference-terminal .lh-topbar,.reference-terminal .lh-title-block,.reference-terminal .lh-actions,.reference-terminal .lh-module-nav,.reference-terminal .lh-panel-head,.reference-terminal .lh-panel-head>div,.reference-terminal .lh-chart-toolbar,.reference-terminal .lh-legend,.reference-terminal .lh-chart-foot {display:flex;align-items:center}
+.reference-terminal .lh-topbar {justify-content:space-between;gap:12px;min-height:48px;padding:4px 2px 7px}
+.reference-terminal .lh-title-block {gap:10px;min-width:0}
+.reference-terminal .lh-title-icon,.reference-terminal .lh-kpi-icon,.reference-terminal .lh-panel-icon {display:grid;place-items:center;flex:0 0 auto;border:1px solid rgba(94,130,255,.38);background:linear-gradient(145deg,rgba(36,91,255,.28),rgba(85,38,213,.2));box-shadow:inset 0 0 14px rgba(54,104,255,.16),0 0 16px rgba(68,83,255,.12)}
+.reference-terminal .lh-title-icon {width:38px;height:38px;border-radius:12px;color:#8D9FFF}
+.reference-terminal .lh-title-icon svg,.reference-terminal .lh-kpi-icon svg,.reference-terminal .lh-panel-icon svg,.reference-terminal .lh-button svg,.reference-terminal .lh-icon-button svg {width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.reference-terminal .lh-title-block>div {display:flex;flex-direction:column;gap:1px;align-items:flex-start}
+.reference-terminal .lh-eyebrow {color:#7F95C2;font:8px/1.4 Inter,sans-serif;letter-spacing:1.05px}
+.reference-terminal .lh-title-block h1 {margin:0;color:#F4F6FF;font-size:17px;line-height:1.5;font-weight:750}
+.reference-terminal .lh-demo-pill {display:inline-flex;align-items:center;gap:6px;margin-inline-start:5px;border:1px solid rgba(255,181,71,.25);border-radius:30px;padding:4px 9px;color:#FFC879;background:rgba(255,181,71,.075);font-size:9px;white-space:nowrap}
+.reference-terminal .lh-demo-pill i,.reference-terminal .lh-module-nav small b,.reference-terminal .lh-data-footer i {width:6px;height:6px;border-radius:50%;background:#FFB547;box-shadow:0 0 8px currentColor}
+.reference-terminal .lh-actions {gap:7px;flex-wrap:wrap}
+.reference-terminal .lh-button,.reference-terminal .lh-icon-button,.reference-terminal .lh-collapse {display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:31px;border:1px solid rgba(116,143,255,.25);border-radius:8px;color:#BAC9ED;background:rgba(21,35,82,.55);padding:5px 10px;font-size:10px;cursor:pointer;transition:all .16s ease}
+.reference-terminal .lh-button:hover,.reference-terminal .lh-icon-button:hover,.reference-terminal .lh-collapse:hover {border-color:rgba(74,143,255,.72);background:rgba(38,69,151,.42)}
+.reference-terminal .lh-button.primary {color:white;border-color:rgba(103,78,255,.76);background:linear-gradient(110deg,#6B25E9,#315BFF);box-shadow:0 5px 16px rgba(81,56,240,.23),inset 0 1px 0 rgba(255,255,255,.16);padding-inline:14px}
+.reference-terminal .lh-module-nav {gap:5px;min-height:38px;padding:4px 7px;border:1px solid rgba(91,113,229,.25);border-radius:11px;background:linear-gradient(100deg,rgba(14,26,67,.85),rgba(11,20,57,.74));box-shadow:inset 0 1px 0 rgba(255,255,255,.035);overflow:hidden;white-space:nowrap}
+.reference-terminal .lh-module-nav>span {display:inline-flex;align-items:center;min-height:27px;padding:4px 12px;border:1px solid transparent;border-radius:7px;color:#AABBE0;font-size:9px}
+.reference-terminal .lh-module-nav .lh-nav-selected {gap:6px;color:white;border-color:rgba(58,143,255,.54);background:linear-gradient(110deg,rgba(18,105,255,.65),rgba(91,38,224,.5));box-shadow:0 0 15px rgba(53,92,255,.14)}
+.reference-terminal .lh-module-nav .lh-nav-selected svg {width:14px;height:14px}
+.reference-terminal .lh-module-nav>i {flex:1}
+.reference-terminal .lh-module-nav small {display:flex;align-items:center;gap:6px;color:#91A9D8;font:8px Inter,sans-serif}
+.reference-terminal .lh-module-nav small b {background:#8AA4FF}
+.reference-terminal .lh-kpis {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}
+.reference-terminal .lh-kpi-card,.reference-terminal .lh-panel {position:relative;min-width:0;overflow:hidden;border:1px solid var(--lh-border);border-radius:12px;background:var(--lh-panel);box-shadow:inset 0 1px 0 rgba(255,255,255,.045),0 7px 20px rgba(0,0,0,.16),0 0 14px rgba(50,76,205,.07);backdrop-filter:blur(15px);-webkit-backdrop-filter:blur(15px)}
+.reference-terminal .lh-kpi-card {display:flex;align-items:center;gap:11px;min-height:85px;padding:10px 13px}
+.reference-terminal .lh-kpi-card:after {content:"";position:absolute;inset:auto 0 0;height:1px;background:linear-gradient(90deg,transparent,rgba(82,136,255,.4),transparent)}
+.reference-terminal .lh-kpi-icon {width:38px;height:38px;border-radius:10px;color:#26D6E9;background:rgba(0,178,220,.12);border-color:rgba(14,202,239,.28);font:700 22px Inter,sans-serif}
+.reference-terminal .lh-kpi-card>div:nth-child(2) {display:flex;flex:1;min-width:0;flex-direction:column;gap:1px}
+.reference-terminal .lh-kpi-card small {color:#A9B9DE;font-size:10px}
+.reference-terminal .lh-kpi-card strong {color:#F4F7FF;font:700 23px/1.35 Inter,sans-serif;letter-spacing:-.4px}
+.reference-terminal .lh-kpi-card em {color:#8299C7;font-size:8px;font-style:normal}
+.reference-terminal .kpi-bid .lh-kpi-icon {color:#17D5E8;background:rgba(0,191,225,.12)}
+.reference-terminal .kpi-bid em {color:#1BE0CA}
+.reference-terminal .kpi-ask .lh-kpi-icon {color:#FF6682;background:rgba(255,65,110,.12);border-color:rgba(255,65,110,.29)}
+.reference-terminal .kpi-ask em {color:#FF7189}
+.reference-terminal .kpi-events .lh-kpi-icon {color:#B68AFF;background:rgba(139,92,246,.13);border-color:rgba(158,102,255,.31)}
+.reference-terminal .lh-spark {display:flex;align-items:flex-end;justify-content:flex-end;gap:3px;width:78px;height:39px;margin-inline-start:auto}
+.reference-terminal .lh-spark i {flex:1;min-width:3px;border-radius:2px 2px 0 0;background:linear-gradient(180deg,#14CFFF,rgba(22,117,255,.16));height:calc(22% + (var(--n,1) * 5%));box-shadow:0 0 8px rgba(0,214,255,.1)}
+.reference-terminal .lh-spark i:nth-child(2){height:35%}.reference-terminal .lh-spark i:nth-child(3){height:28%}.reference-terminal .lh-spark i:nth-child(4){height:44%}.reference-terminal .lh-spark i:nth-child(5){height:51%}.reference-terminal .lh-spark i:nth-child(6){height:45%}.reference-terminal .lh-spark i:nth-child(7){height:68%}.reference-terminal .lh-spark i:nth-child(8){height:82%}.reference-terminal .lh-spark i:nth-child(9){height:93%}
+.reference-terminal .lh-spark.purple i {background:linear-gradient(180deg,#BC65FF,rgba(92,38,194,.2))}
+.reference-terminal .lh-wave {margin-inline-start:auto;color:#12DCE5;font:42px/1 Inter,sans-serif;text-shadow:0 0 12px rgba(20,218,211,.4)}
+.reference-terminal .lh-main-grid {display:grid;grid-template-columns:minmax(430px,1fr) 230px 205px;gap:9px;direction:ltr;min-height:0}
+.reference-terminal .lh-map-panel,.reference-terminal .lh-dom-panel,.reference-terminal .lh-settings-panel {direction:rtl}
+.reference-terminal .lh-map-panel {padding:0 9px 7px;min-height:0}
+.reference-terminal .lh-chart-toolbar {min-height:40px;gap:6px;border-bottom:1px solid rgba(125,146,238,.14);overflow:hidden}
+.reference-terminal .lh-timeframes,.reference-terminal .lh-mode-switch {display:flex;align-items:center;gap:2px;flex:0 0 auto}
+.reference-terminal .lh-timeframes button,.reference-terminal .lh-mode-switch button {min-width:31px;height:26px;padding:2px 7px;border:1px solid transparent;border-radius:7px;color:#A8B8DB;background:transparent;font-size:9px;cursor:pointer}
+.reference-terminal .lh-mode-switch button {min-width:42px}
+.reference-terminal .lh-timeframes button.active,.reference-terminal .lh-mode-switch button.active {color:#fff;border-color:rgba(48,142,255,.72);background:linear-gradient(110deg,#1269FF,#5930D8);box-shadow:0 0 14px rgba(52,106,255,.2)}
+.reference-terminal .lh-toolbar-divider {width:1px;height:19px;background:rgba(125,146,238,.2)}
+.reference-terminal .lh-icon-button {width:27px;min-height:27px;padding:4px}
+.reference-terminal .lh-icon-button svg {width:14px;height:14px}
+.reference-terminal .lh-spacer {flex:1;min-width:2px}
+.reference-terminal .lh-chart-meta {color:#879CC4;font:8px Inter,sans-serif;direction:ltr;white-space:nowrap}
+.reference-terminal .lh-chart-heading {display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:35px;padding:0 4px}
+.reference-terminal .lh-chart-heading>div {display:flex;flex-wrap:wrap;align-items:center;gap:6px;min-width:0}
+.reference-terminal .lh-chart-heading b {font-size:10px;color:#E7EEFF}
+.reference-terminal .lh-chart-heading span {color:#9CB1DA;font:8px Inter,sans-serif;direction:ltr}
+.reference-terminal .lh-chart-heading span strong {color:#18DAB7}
+.reference-terminal .lh-price-pill {padding:4px 8px;border:1px solid rgba(28,218,181,.28);border-radius:6px;color:#1BE0C0!important;background:rgba(0,183,155,.12);font:700 10px Inter,sans-serif!important}
+.reference-terminal .lh-chart-frame {display:grid;grid-template-columns:54px minmax(0,1fr);gap:3px;min-width:0}
+.reference-terminal .lh-y-axis {display:flex;flex-direction:column;justify-content:space-between;padding:5px 0 24px;text-align:center;color:#96A9D1;font:8px Inter,sans-serif;direction:ltr}
+.reference-terminal .lh-plot-column {min-width:0}
+.reference-terminal .lh-heatmap-plot {position:relative;height:410px;overflow:hidden;border:1px solid rgba(81,122,236,.19);border-radius:3px;background:linear-gradient(180deg,rgba(3,11,35,.86),rgba(5,15,43,.92));isolation:isolate}
+.reference-terminal .lh-heatmap-rows {position:absolute;inset:0;display:grid;grid-template-rows:repeat(17,minmax(0,1fr));z-index:1}
+.reference-terminal .lh-heat-row {display:grid;grid-template-columns:repeat(16,minmax(0,1fr));border-bottom:1px solid rgba(89,117,195,.12)}
+.reference-terminal .lh-heat-cell {position:relative;min-width:0;padding:0;border:0;border-inline-end:1px solid rgba(57,90,156,.1);border-radius:0;cursor:crosshair;transition:filter .12s ease,box-shadow .12s ease}
+.reference-terminal .lh-heat-cell:hover {filter:brightness(1.6);box-shadow:inset 0 0 0 1px rgba(255,255,255,.65);z-index:2}
+.reference-terminal .lh-heat-cell.selected {box-shadow:inset 0 1px 0 rgba(255,255,255,.18),inset 0 -1px 0 rgba(255,255,255,.18)}
+.reference-terminal .lh-plot-gridlines {position:absolute;inset:0;display:flex;flex-direction:column;justify-content:space-around;pointer-events:none;z-index:2}
+.reference-terminal .lh-plot-gridlines i {height:1px;background:rgba(90,125,205,.22)}
+.reference-terminal .lh-wall {position:absolute;left:0;right:0;height:17px;z-index:3;pointer-events:none}
+.reference-terminal .lh-wall:before {content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(171,70,255,.28),rgba(171,70,255,.7),transparent);border-block:1px solid rgba(185,90,255,.65);box-shadow:0 0 14px rgba(157,62,255,.28)}
+.reference-terminal .lh-wall span {position:absolute;right:9px;top:-24px;border:1px solid rgba(182,100,255,.4);border-radius:6px;padding:3px 7px;background:rgba(30,15,72,.88);color:#D7B7FF;font:8px Inter,sans-serif;white-space:nowrap}
+.reference-terminal .lh-wall.wall-ask {top:14%}.reference-terminal .lh-wall.wall-bid {top:79%}
+.reference-terminal .lh-wall.wall-bid:before {background:linear-gradient(90deg,transparent,rgba(9,204,232,.24),rgba(9,204,232,.65),transparent);border-color:rgba(11,213,232,.55);box-shadow:0 0 14px rgba(9,204,232,.25)}
+.reference-terminal .lh-wall.wall-bid span {top:auto;bottom:-24px;color:#75F2F5;border-color:rgba(11,213,232,.4);background:rgba(4,37,69,.9)}
+.reference-terminal .lh-candle-overlay {position:absolute;inset:0;width:100%;height:100%;z-index:5;pointer-events:none}
+.reference-terminal .lh-candle-up line,.reference-terminal .lh-candle-up rect {stroke:#11DAB2;fill:#11DAB2}
+.reference-terminal .lh-candle-down line,.reference-terminal .lh-candle-down rect {stroke:#FF5267;fill:#FF5267}
+.reference-terminal .lh-current-price-line {position:absolute;left:0;right:0;top:28.5%;height:1px;border-top:1px dashed rgba(19,226,201,.8);z-index:6;pointer-events:none}
+.reference-terminal .lh-current-price-line span {position:absolute;right:3px;top:-12px;border-radius:4px;padding:3px 6px;background:#00BFA5;color:white;font:700 9px Inter,sans-serif}
+.reference-terminal .lh-trade-dots {position:absolute;z-index:4;inset:0;pointer-events:none}
+.reference-terminal .lh-trade-dots i {position:absolute;width:7px;height:7px;border-radius:50%;background:#FF4F91;box-shadow:0 0 9px #FF4F91;left:calc(12% + var(--dot,0) * 8%);top:calc(45% + var(--dot,0) * 3%)}
+.reference-terminal .lh-trade-dots i:nth-child(2){left:28%;top:62%}.reference-terminal .lh-trade-dots i:nth-child(3){left:43%;top:51%}.reference-terminal .lh-trade-dots i:nth-child(4){left:55%;top:32%}.reference-terminal .lh-trade-dots i:nth-child(5){left:67%;top:41%}.reference-terminal .lh-trade-dots i:nth-child(6){left:76%;top:56%}.reference-terminal .lh-trade-dots i:nth-child(7){left:85%;top:47%}.reference-terminal .lh-trade-dots i:nth-child(8){left:92%;top:39%}
+.reference-terminal .lh-large-trade {position:absolute;z-index:6;left:69%;top:36%;width:21px;height:21px;border:2px solid rgba(255,255,255,.8);border-radius:50%;display:grid;place-items:center;color:#FFB64A;background:rgba(255,177,57,.27);box-shadow:0 0 16px rgba(255,181,71,.5);font-size:9px}
+.reference-terminal .lh-iceberg-mark,.reference-terminal .lh-spoofing-mark {position:absolute;z-index:8;top:20%;left:45%;border:1px solid rgba(255,181,71,.48);border-radius:5px;padding:4px 7px;background:rgba(54,39,13,.86);color:#FFD48A;font:8px Inter,sans-serif}
+.reference-terminal .lh-spoofing-mark {top:27%;left:58%;color:#FF8EA3;border-color:rgba(255,82,103,.5);background:rgba(62,17,38,.9)}
+.reference-terminal .lh-time-axis {display:flex;justify-content:space-around;padding:5px 0 4px;color:#90A5D0;font:8px Inter,sans-serif;direction:ltr}
+.reference-terminal .lh-legend {gap:13px;flex-wrap:wrap;min-height:27px;padding:3px 5px;color:#9CB0D7;font-size:8px}
+.reference-terminal .lh-legend span {display:inline-flex;align-items:center;gap:5px}
+.reference-terminal .lh-legend i,.reference-terminal .lh-chart-foot i {width:7px;height:7px;border-radius:2px;background:#16D9E8}
+.reference-terminal .lh-legend i.ask,.reference-terminal .lh-chart-foot i.pull {background:#A855F7}
+.reference-terminal .lh-legend i.price {width:13px;height:1px;background:#19DCC0}
+.reference-terminal .lh-legend i.trade {border-radius:50%;background:#FF4F91}
+.reference-terminal .lh-legend .lh-selected-level {margin-inline-start:auto;color:#7D94C1}
+.reference-terminal .lh-legend .lh-selected-level b {color:#D7E4FF;font:9px Inter,sans-serif}
+.reference-terminal .lh-integrity-strip {display:flex;justify-content:space-between;gap:8px;padding:5px 5px 0;border-top:1px solid rgba(106,131,223,.14);color:#768BB7;font-size:7px}
+.reference-terminal .lh-integrity-strip span:first-child {display:flex;align-items:center;gap:6px}
+.reference-terminal .lh-integrity-strip i {width:6px;height:6px;border-radius:50%;background:#FFB547;box-shadow:0 0 7px rgba(255,181,71,.5)}
+.reference-terminal .lh-integrity-strip span:last-child {font:7px Inter,sans-serif;direction:ltr}
+.reference-terminal .lh-panel-head {min-height:39px;justify-content:space-between;gap:7px;border-bottom:1px solid rgba(118,137,233,.14);padding:0 2px}
+.reference-terminal .lh-panel-head>div {gap:7px;min-width:0}
+.reference-terminal .lh-panel-icon {width:25px;height:25px;border-radius:8px;color:#19D8E8;background:rgba(0,178,220,.1);font-size:14px}
+.reference-terminal .lh-panel-icon svg {width:14px;height:14px}
+.reference-terminal .lh-panel-icon.purple {color:#BD88FF;background:rgba(139,92,246,.14);border-color:rgba(158,102,255,.28)}
+.reference-terminal .lh-panel-head h2 {margin:0;color:#DBE5FF;font-size:10px;font-weight:700;white-space:nowrap}
+.reference-terminal .lh-panel-meta {color:#7188B5;font:7px Inter,sans-serif;white-space:nowrap}
+.reference-terminal .lh-dom-panel,.reference-terminal .lh-settings-panel {padding:0 8px 8px;min-height:0}
+.reference-terminal .lh-dom-head,.reference-terminal .lh-dom-row {display:grid;grid-template-columns:1fr 1fr 1fr;align-items:center;gap:3px;direction:rtl}
+.reference-terminal .lh-dom-head {padding:7px 3px;color:#8CA3CE;font-size:8px;text-align:center}
+.reference-terminal .lh-dom-rows {display:flex;flex-direction:column;gap:2px}
+.reference-terminal .lh-dom-row {position:relative;width:100%;min-height:27px;padding:2px;border:1px solid transparent;border-radius:4px;color:#C8D8F9;background:rgba(14,36,83,.55);cursor:pointer}
+.reference-terminal .lh-dom-row:hover,.reference-terminal .lh-dom-row.selected {border-color:rgba(55,142,255,.64);background:rgba(29,67,142,.55)}
+.reference-terminal .lh-dom-row strong {z-index:1;text-align:center;color:#EAF1FF;font:9px Inter,sans-serif}
+.reference-terminal .lh-depth-bar {position:relative;display:flex;align-items:center;justify-content:center;min-width:0;height:21px;overflow:hidden;border-radius:3px;background:rgba(17,37,84,.78);font:8px Inter,sans-serif}
+.reference-terminal .lh-depth-bar i {position:absolute;top:0;bottom:0;right:0;opacity:.48}
+.reference-terminal .lh-depth-bar.bid i {background:#08CBE1}.reference-terminal .lh-depth-bar.ask i {background:#FF416F}
+.reference-terminal .lh-depth-bar b {position:relative;z-index:1;color:#D9E6FF;font-weight:600}
+.reference-terminal .lh-dom-footer {display:flex;justify-content:space-between;gap:5px;padding:8px 2px 3px;border-top:1px solid rgba(115,139,220,.15);color:#8299C3;font-size:7px}
+.reference-terminal .lh-dom-footer b {color:#E1E9FF;font:8px Inter,sans-serif}
+.reference-terminal .lh-dom-ratio {display:flex;flex-direction:column;gap:4px;padding:6px 4px 0;color:#7F94BF;font-size:7px}
+.reference-terminal .lh-dom-ratio strong {color:#D6E4FF;font:8px Inter,sans-serif;direction:ltr}
+.reference-terminal .lh-dom-ratio i {height:5px;border-radius:5px;background:linear-gradient(90deg,#12CDE5 0 48.3%,#A855F7 48.3% 100%);box-shadow:0 0 9px rgba(30,190,240,.13)}
+.reference-terminal .lh-collapse {min-height:23px;width:24px;padding:2px}
+.reference-terminal .lh-layer-list {display:flex;flex-direction:column;gap:0;padding-top:5px}
+.reference-terminal .lh-layer-list>b {padding:3px 1px 5px;color:#8299C3;font-size:8px}
+.reference-terminal .lh-toggle {display:flex;align-items:center;justify-content:space-between;gap:5px;min-height:28px;padding:3px 2px;border-bottom:1px solid rgba(104,127,218,.1);color:#C3D2F0;font-size:8px;cursor:pointer}
+.reference-terminal .lh-toggle input {position:absolute;opacity:0;width:1px;height:1px}
+.reference-terminal .lh-toggle i {position:relative;width:27px;height:14px;border:1px solid rgba(115,139,209,.34);border-radius:20px;background:rgba(40,55,91,.8);transition:all .15s ease;flex:0 0 auto}
+.reference-terminal .lh-toggle i:after {content:"";position:absolute;top:2px;left:2px;width:8px;height:8px;border-radius:50%;background:#8295C0;transition:all .15s ease}
+.reference-terminal .lh-toggle input:checked+i {border-color:rgba(39,149,255,.68);background:rgba(14,119,255,.58);box-shadow:0 0 10px rgba(36,130,255,.14)}
+.reference-terminal .lh-toggle input:checked+i:after {left:15px;background:#E6F4FF;box-shadow:0 0 7px rgba(255,255,255,.48)}
+.reference-terminal .lh-toggle input:focus-visible+i {outline:2px solid #8AB7FF;outline-offset:2px}
+.reference-terminal .lh-config-grid {display:grid;grid-template-columns:1fr 1fr;gap:7px 6px;padding-top:9px}
+.reference-terminal .lh-config-grid label {display:flex;flex-direction:column;gap:4px;color:#8DA4D0;font-size:8px}
+.reference-terminal .lh-config-grid select,.reference-terminal .lh-event-filter {width:100%;min-width:0;min-height:26px;padding:3px 5px;border:1px solid rgba(106,135,221,.23);border-radius:6px;color:#CBD9F7;background:rgba(10,24,63,.8);font-size:8px}
+.reference-terminal .lh-intensity {display:flex;flex-direction:column;gap:6px;padding-top:10px;color:#8DA4D0;font-size:8px}
+.reference-terminal .lh-intensity span {display:flex;justify-content:space-between}
+.reference-terminal .lh-intensity b {color:#D9E5FF;font:8px Inter,sans-serif}
+.reference-terminal .lh-intensity input {width:100%;accent-color:#8B5CF6}
+.reference-terminal .lh-reset {width:100%;min-height:27px;margin-top:8px;border:1px solid rgba(115,137,232,.22);border-radius:6px;color:#9CB1DA;background:rgba(39,51,104,.32);font-size:8px;cursor:pointer}
+.reference-terminal .lh-reset:hover {border-color:rgba(116,96,255,.6);color:white}
+.reference-terminal .lh-collapsed {padding:10px;color:#879CC4;font-size:8px}
+.reference-terminal .lh-analytics-grid {display:grid;grid-template-columns:minmax(190px,.9fr) minmax(230px,1fr) minmax(260px,1.15fr) minmax(300px,1.35fr);gap:9px;direction:ltr}
+.reference-terminal .lh-analytics-grid>.lh-panel {direction:rtl;padding:0 9px 8px;min-height:190px}
+.reference-terminal .lh-demo-box {display:flex;align-items:center;gap:10px;padding:11px 3px;border-bottom:1px solid rgba(106,127,214,.15)}
+.reference-terminal .lh-demo-box strong {display:inline-grid;place-items:center;min-width:61px;min-height:28px;border:1px solid rgba(139,92,246,.45);border-radius:7px;color:#E6D5FF;background:rgba(107,39,211,.22);font:700 12px Inter,sans-serif}
+.reference-terminal .lh-demo-box span {color:#AABCE2;font-size:8px}
+.reference-terminal .lh-provenance-row {display:flex;justify-content:space-between;gap:5px;padding:7px 2px;border-bottom:1px solid rgba(106,127,214,.1);color:#8399C4;font-size:8px}
+.reference-terminal .lh-provenance-row b {color:#D1DDF5;font:8px Inter,sans-serif}
+.reference-terminal .lh-bar-chart {position:relative;display:flex;align-items:flex-end;height:126px;margin:10px 4px 0 26px;border-bottom:1px solid rgba(104,132,219,.3);background:repeating-linear-gradient(to bottom,transparent 0,transparent 30px,rgba(89,116,196,.14) 31px)}
+.reference-terminal .lh-bar-labels {position:absolute;left:-28px;top:0;bottom:0;display:flex;flex-direction:column;justify-content:space-between;color:#8096C2;font:7px Inter,sans-serif}
+.reference-terminal .lh-bars {display:flex;align-items:flex-end;gap:5px;width:100%;height:100%;overflow:hidden}
+.reference-terminal .lh-bars i {flex:1;min-width:3px;max-height:100%;border-radius:2px 2px 0 0}
+.reference-terminal .lh-bars .stack {background:linear-gradient(180deg,#19D9EC,rgba(10,146,201,.22));box-shadow:0 0 9px rgba(15,199,233,.13)}
+.reference-terminal .lh-bars .pull {background:linear-gradient(180deg,#B65EFF,rgba(114,48,194,.22));box-shadow:0 0 9px rgba(171,88,255,.12)}
+.reference-terminal .lh-chart-foot {justify-content:center;gap:15px;padding:8px 3px 0;color:#8EA5D1;font-size:8px}
+.reference-terminal .lh-chart-foot span {display:inline-flex;align-items:center;gap:5px}
+.reference-terminal .lh-chart-foot i {display:inline-block}
+.reference-terminal .lh-line-chart {height:135px;margin:9px 2px 0;border-bottom:1px solid rgba(105,130,213,.25);background:repeating-linear-gradient(to bottom,transparent 0,transparent 32px,rgba(89,116,196,.13) 33px)}
+.reference-terminal .lh-line-chart svg {width:100%;height:100%;overflow:visible}
+.reference-terminal .lh-event-filter {width:auto;min-width:100px;max-width:125px}
+.reference-terminal .lh-event-table {display:flex;flex-direction:column}
+.reference-terminal .lh-event-head,.reference-terminal .lh-event-row {display:grid;grid-template-columns:.9fr 1.1fr .8fr .7fr;align-items:center;gap:5px;padding:8px 2px;border-bottom:1px solid rgba(105,130,213,.12);font-size:8px}
+.reference-terminal .lh-event-head {color:#849AC5;font-size:7px}
+.reference-terminal .lh-event-row {color:#B8C9EA;font-family:Inter,"Vazirmatn Variable",sans-serif}
+.reference-terminal .lh-event-row b {color:#E3ECFF;font:9px Inter,sans-serif}
+.reference-terminal .lh-event-kind {justify-self:start;padding:2px 5px;border-radius:4px;font:7px Inter,sans-serif}
+.reference-terminal .lh-event-kind.add {color:#20D8CB;background:rgba(10,193,180,.12)}
+.reference-terminal .lh-event-kind.modify {color:#77B9FF;background:rgba(40,130,255,.13)}
+.reference-terminal .lh-event-kind.cancel {color:#FFBF68;background:rgba(255,173,61,.12)}
+.reference-terminal .lh-event-kind.execute {color:#FF7C9A;background:rgba(255,70,111,.13)}
+.reference-terminal .lh-events-panel .lh-chart-foot {justify-content:flex-start;color:#7289B7}
+.reference-terminal .lh-data-footer {display:flex;justify-content:space-between;gap:10px;padding:3px 4px 0;color:#7187B2;font-size:8px}
+.reference-terminal .lh-data-footer span:first-child {display:flex;align-items:center;gap:6px}
+.reference-terminal .lh-data-footer i {display:inline-block;flex:0 0 auto}
+.reference-terminal .lh-data-footer span:last-child {font:7px Inter,sans-serif;direction:ltr}
+.reference-terminal .lh-toast {position:fixed;z-index:160;left:28px;bottom:24px;display:flex;align-items:center;gap:15px;max-width:min(440px,calc(100vw - 36px));padding:10px 13px;border:1px solid rgba(67,145,255,.4);border-radius:9px;color:#E5EDFF;background:rgba(9,22,61,.96);box-shadow:0 12px 30px rgba(0,0,0,.3),0 0 20px rgba(54,93,255,.12);font-size:10px}
+.reference-terminal .lh-toast button {border:0;color:#AFC1ED;background:transparent;font-size:17px;cursor:pointer}
+@media (max-width:1500px) {
+  .reference-terminal .lh-main-grid {grid-template-columns:minmax(360px,1fr) 210px 190px;gap:7px}
+  .reference-terminal .lh-analytics-grid {grid-template-columns:minmax(175px,.8fr) minmax(205px,1fr) minmax(235px,1.05fr) minmax(270px,1.2fr);gap:7px}
+  .reference-terminal .lh-kpi-card {gap:8px;padding-inline:9px}.reference-terminal .lh-spark {width:58px}
+  .reference-terminal .lh-settings-panel {padding-inline:6px}
+}
+@media (max-width:1220px) {
+  .reference-terminal .reference-page-content.is-liquidity-heatmap-page {height:auto;min-height:calc(100vh - 90px);overflow:visible;padding:8px 8px 80px}
+  .reference-terminal .lh-main-grid {grid-template-columns:minmax(0,1fr) 215px}
+  .reference-terminal .lh-settings-panel {grid-column:1/-1}
+  .reference-terminal .lh-layer-list {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:12px}
+  .reference-terminal .lh-layer-list>b {grid-column:1/-1}
+  .reference-terminal .lh-analytics-grid {grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (max-width:780px) {
+  .reference-terminal .reference-page-content.is-liquidity-heatmap-page {padding:7px 7px 80px}
+  .reference-terminal .lh-topbar {align-items:flex-start;flex-direction:column}
+  .reference-terminal .lh-actions {width:100%}.reference-terminal .lh-actions>.lh-button {flex:1}
+  .reference-terminal .lh-demo-pill {font-size:8px}
+  .reference-terminal .lh-module-nav {overflow-x:auto}.reference-terminal .lh-module-nav>span {padding-inline:8px;font-size:8px}
+  .reference-terminal .lh-module-nav small {display:none}
+  .reference-terminal .lh-kpis {grid-template-columns:repeat(2,minmax(0,1fr))}.reference-terminal .lh-kpi-card {min-height:73px;padding:8px}
+  .reference-terminal .lh-spark {display:none}.reference-terminal .lh-kpi-card strong {font-size:18px}
+  .reference-terminal .lh-main-grid {grid-template-columns:minmax(0,1fr)}
+  .reference-terminal .lh-chart-toolbar {overflow-x:auto}.reference-terminal .lh-chart-meta {display:none}
+  .reference-terminal .lh-heatmap-plot {height:330px}.reference-terminal .lh-y-axis {font-size:7px;grid-template-columns:45px minmax(0,1fr)}
+  .reference-terminal .lh-settings-panel {grid-column:auto}.reference-terminal .lh-layer-list {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .reference-terminal .lh-analytics-grid {grid-template-columns:minmax(0,1fr)}
+  .reference-terminal .lh-data-footer {flex-direction:column}
+}
+@media (max-width:420px) {
+  .reference-terminal .lh-kpi-icon {width:30px;height:30px}.reference-terminal .lh-kpi-card small {font-size:8px}
+  .reference-terminal .lh-kpi-card strong {font-size:16px}.reference-terminal .lh-kpi-card em {font-size:7px}
+  .reference-terminal .lh-timeframes button {min-width:27px;padding-inline:5px}.reference-terminal .lh-mode-switch button {min-width:38px;padding-inline:4px}
+  .reference-terminal .lh-toolbar-divider {display:none}.reference-terminal .lh-chart-frame {grid-template-columns:43px minmax(0,1fr)}
+  .reference-terminal .lh-legend {gap:7px;font-size:7px}.reference-terminal .lh-legend .lh-selected-level {width:100%;margin:0}
+  .reference-terminal .lh-event-head,.reference-terminal .lh-event-row {grid-template-columns:.8fr 1fr .7fr .6fr;gap:3px;font-size:7px}
+}
+html[data-theme="light"] .reference-terminal .lh-page {color:#17243B}
+html[data-theme="light"] .reference-terminal .lh-panel,html[data-theme="light"] .reference-terminal .lh-kpi-card {background:linear-gradient(145deg,rgba(244,248,255,.98),rgba(232,240,253,.98));border-color:rgba(89,118,185,.27);box-shadow:0 5px 18px rgba(43,69,117,.1),inset 0 1px 0 white}
+html[data-theme="light"] .reference-terminal .lh-title-block h1,html[data-theme="light"] .reference-terminal .lh-kpi-card strong,html[data-theme="light"] .reference-terminal .lh-panel-head h2 {color:#1B2C4A}
+html[data-theme="light"] .reference-terminal .lh-toggle,html[data-theme="light"] .reference-terminal .lh-provenance-row {color:#415777}
+.reference-terminal .lh-update-markers {position:absolute;z-index:7;inset:0;pointer-events:none}
+.reference-terminal .lh-update-markers i {position:absolute;left:19%;top:29%;display:grid;place-items:center;width:17px;height:17px;border:1px solid rgba(57,168,255,.7);border-radius:50%;color:#B8E5FF;background:rgba(12,82,158,.85);font:10px Inter,sans-serif;font-style:normal;box-shadow:0 0 10px rgba(45,157,255,.5)}
+.reference-terminal .lh-update-markers i:nth-child(2){left:39%;top:58%;color:#DCC3FF;border-color:rgba(167,104,255,.7);background:rgba(80,35,143,.88)}
+.reference-terminal .lh-update-markers i:nth-child(3){left:72%;top:22%;color:#FFD48A;border-color:rgba(255,181,71,.65);background:rgba(112,71,18,.85)}
+.reference-terminal .lh-update-markers i:nth-child(4){left:88%;top:67%}

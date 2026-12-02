@@ -1,0 +1,102 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "commission_per_lot_per_side": {
+      "anyOf": [
+        {
+          "minimum": 0.0,
+          "type": "number"
+        },
+        {
+          "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,8}|(?=[\\d.]{1,15}0*$)\\d{0,8}\\.\\d{0,6}0*$)",
+          "type": "string"
+        }
+      ],
+      "title": "Commission Per Lot Per Side"
+    },
+    "contract_size_units_per_lot": {
+      "anyOf": [
+        {
+          "exclusiveMinimum": 0.0,
+          "type": "number"
+        },
+        {
+          "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,12}|(?=[\\d.]{1,19}0*$)\\d{0,12}\\.\\d{0,6}0*$)",
+          "type": "string"
+        }
+      ],
+      "title": "Contract Size Units Per Lot"
+    },
+    "quantity_lots": {
+      "anyOf": [
+        {
+          "exclusiveMinimum": 0.0,
+          "type": "number"
+        },
+        {
+          "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,6}|(?=[\\d.]{1,13}0*$)\\d{0,6}\\.\\d{0,6}0*$)",
+          "type": "string"
+        }
+      ],
+      "title": "Quantity Lots"
+    },
+    "quote_currency": {
+      "default": "USD",
+      "enum": [
+        "USD",
+        "UNKNOWN"
+      ],
+      "title": "Quote Currency",
+      "type": "string"
+    },
+    "slippage_price_per_side": {
+      "anyOf": [
+        {
+          "minimum": 0.0,
+          "type": "number"
+        },
+        {
+          "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,6}|(?=[\\d.]{1,15}0*$)\\d{0,6}\\.\\d{0,8}0*$)",
+          "type": "string"
+        }
+      ],
+      "title": "Slippage Price Per Side"
+    },
+    "spread_price": {
+      "anyOf": [
+        {
+          "minimum": 0.0,
+          "type": "number"
+        },
+        {
+          "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,6}|(?=[\\d.]{1,15}0*$)\\d{0,6}\\.\\d{0,8}0*$)",
+          "type": "string"
+        }
+      ],
+      "title": "Spread Price"
+    },
+    "starting_capital": {
+      "anyOf": [
+        {
+          "exclusiveMinimum": 0.0,
+          "type": "number"
+        },
+        {
+          "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,16}|(?=[\\d.]{1,19}0*$)\\d{0,16}\\.\\d{0,2}0*$)",
+          "type": "string"
+        }
+      ],
+      "title": "Starting Capital"
+    }
+  },
+  "required": [
+    "starting_capital",
+    "quantity_lots",
+    "contract_size_units_per_lot",
+    "spread_price",
+    "slippage_price_per_side",
+    "commission_per_lot_per_side"
+  ],
+  "title": "ExecutionModel",
+  "type": "object"
+}

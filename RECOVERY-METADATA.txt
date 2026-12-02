@@ -1,0 +1,35 @@
+QuantumTrade Phase 0/1 recovery package
+Created: 2026-11-05
+Source baseline: quantumtrade-live-trading-build-fix.zip
+Source baseline SHA-256: d3efe96c4471b8ea4ff8025e21e7fe4aeaf4e437aff244720006d117e906afca
+
+Scope:
+- Architecture documentation and repository recovery (Phase 0)
+- Foundation/version pins, API domain router extraction, CI definition and quality contracts (Phase 1)
+- No new strategy families, AI provider, L2/footprint provider, Paper Trading engine or live broker execution was activated.
+
+Verified locally:
+- API tests: 94 passed, 2 PostgreSQL integration tests skipped without TEST_POSTGRES_URL
+- MT5 Agent tests: 21 passed
+- Repository quality suite: 29 passed, 5 subtests passed
+- OpenAPI/JSON Schema snapshots unchanged
+- Python compileall passed
+- SQLite Alembic migration round-trip passed
+- Static phase/manifest/router/UI/typography/Compose-env checks passed
+- GitHub Actions workflow YAML parsed with 3 jobs
+
+Not verified in the build environment:
+- npm ci / Frontend typecheck / ESLint / Next.js production build (npm registry DNS failure: EAI_AGAIN)
+- Ruff lint (package index DNS failure)
+- PostgreSQL integration and Docker Compose runtime (Docker and TEST_POSTGRES_URL unavailable)
+- Hosted GitHub Actions execution, browser E2E/accessibility, real Windows MT5 terminal/broker
+
+The supplied source archive had no .git directory; original Git history and remotes cannot be reconstructed from this artifact.
+Default trading mode remains ANALYSIS_ONLY. MT5 remains read-only. Live order submission is not implemented.
+
+Frontend build repair follow-up: 2026-11-06
+- 30 repository quality unit tests pass.
+- 10 frontend build contracts pass.
+- TypeScript/TSX syntax parse passes for 25 files (syntax-only; not a strict typecheck).
+- Next ESLint flat configuration includes both core-web-vitals and TypeScript rules.
+- npm ci, typecheck, lint and production build require a network-enabled target environment; they are not claimed as passed.
