@@ -76,7 +76,7 @@ export function TerminalSidebar({ apiReady, databaseReady, mt5Ready, marketFeedS
     <>
       <div className="reference-top-brand" aria-label="QuantumTrade brand">
         <BrandMark />
-        <div><strong>QuantumTrade</strong><small>هوشمندانه‌تر معامله کنید؛ بهتر سود بگیرید.</small></div>
+        <div><strong>QuantumTrade</strong><small>پلتفرم هوشمند تحلیل بازار</small></div>
       </div>
 
       <aside className="terminal-sidebar" aria-label="ناوبری کوانتوم‌ترید">

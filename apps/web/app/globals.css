@@ -4868,7 +4868,7 @@ html[data-theme="light"] .reference-terminal {
 ) { font-family: "Vazirmatn Variable", Vazirmatn, sans-serif; }
 
 .reference-terminal *:not(svg):not(svg *):not(canvas):not(.chart-shell):not(.chart-shell *):not(.reference-chart-shell):not(.reference-chart-shell *):not(.reference-chart-panel):not(.reference-chart-panel *):not(.market-chart):not(.market-chart *):not(.chart-canvas):not(.chart-axis):not(.price-axis):not(.time-axis):not(.chart-drawing-toolbar):not(.chart-drawing-toolbar *):not(.ict-chart-panel):not(.ict-chart-panel *):not(.tradingview-chart-container):not(.tradingview-chart-container *):not(.ma-chart):not(.ma-chart *):not(.ma-mini-chart):not(.ma-mini-chart *):not(.ma-sparkline):not(.ma-sparkline *):not(.ma-profile-plot):not(.ma-profile-plot *):not(.qd-chart-svg-wrap):not(.qd-chart-svg-wrap *) {
-  font-family: "Vazirmatn Variable", Vazirmatn, sans-serif !important;
+  font-family: "Vazirmatn Variable", Vazirmatn, sans-serif;
 }
 
 /* Desktop geometry: 18px outer edge + 208px rail + 14px gutter. */
@@ -7316,3 +7316,569 @@ html[data-theme="light"] .reference-terminal .ict-card-header h2 { color: #20325
 .reference-terminal[data-theme="light"] .vp-kpi-content strong,
 .reference-terminal[data-theme="light"] .vp-summary-levels b,
 .reference-terminal[data-theme="light"] .vp-profile-kpis b { color: #162647; }
+
+/* -------------------------------------------------------------------------- */
+/* QuantumTrade · Authoritative Reference Refinement Layer                    */
+/* Fixes legacy overlaps, proportional SVG sizing, gauge & luminous accents.  */
+/* -------------------------------------------------------------------------- */
+.reference-terminal .reference-user-avatar {
+  background: url("/quantumtrade-reference-avatar.png") center / cover no-repeat;
+  box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.35), 0 0 12px rgba(96, 165, 250, 0.25);
+}
+
+.reference-terminal .reference-bell-badge {
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  display: grid;
+  place-items: center;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 4px;
+  border: 1.5px solid #09102C;
+  border-radius: 99px;
+  background: linear-gradient(135deg, #FF4D6D, #E11D48);
+  color: #FFFFFF;
+  font: 700 10px/1 Inter, sans-serif;
+  box-shadow: 0 0 8px rgba(255, 77, 109, 0.55);
+}
+
+.reference-terminal .terminal-market-header {
+  grid-template-columns: minmax(150px, 1.02fr) minmax(215px, 1.35fr) minmax(195px, 1.25fr) minmax(145px, 1fr) minmax(115px, 0.85fr) auto;
+  padding: 0 14px;
+}
+
+.reference-terminal .terminal-price-block {
+  flex-flow: row nowrap;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+
+.reference-terminal .terminal-live-price {
+  font-family: Inter, "Vazirmatn Variable", sans-serif;
+  font-size: clamp(22px, 1.65vw, 27px);
+  font-weight: 800;
+  letter-spacing: -0.6px;
+  font-variant-numeric: tabular-nums;
+}
+
+.reference-terminal .terminal-price-change {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 7px;
+  border-radius: 7px;
+  background: rgba(0, 214, 160, 0.10);
+  font-family: Inter, "Vazirmatn Variable", sans-serif;
+  font-size: 11px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.reference-terminal .terminal-price-change.is-negative {
+  background: rgba(255, 82, 109, 0.12);
+}
+
+.reference-terminal .terminal-price-change.is-muted {
+  background: rgba(145, 160, 200, 0.10);
+  color: #9EB0D8;
+  font-size: 10px;
+}
+
+.reference-terminal .terminal-price-triangle.is-down {
+  transform: rotate(180deg);
+  border-top-color: #FF526D;
+}
+
+.reference-terminal .terminal-quote-group strong {
+  font-family: Inter, "Vazirmatn Variable", sans-serif;
+  font-size: 12.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.reference-terminal .terminal-session-block div span {
+  font-family: Inter, "Vazirmatn Variable", sans-serif;
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+}
+
+.reference-terminal .terminal-regime-block {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.reference-terminal .terminal-regime-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.reference-terminal .terminal-regime-copy > span {
+  color: var(--qt-text-muted);
+  font-size: 10px;
+}
+
+.reference-terminal .terminal-regime-copy strong {
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.reference-terminal .terminal-regime-copy strong.is-bullish { color: #00D8A4; }
+.reference-terminal .terminal-regime-copy strong.is-bearish { color: #FF526D; }
+.reference-terminal .terminal-regime-copy strong.is-neutral { color: #FFB547; }
+.reference-terminal .terminal-regime-copy strong.is-unavailable { color: #8FA2C9; }
+
+.reference-terminal .terminal-regime-bars {
+  width: 28px;
+  height: 24px;
+  flex: 0 0 28px;
+  filter: drop-shadow(0 0 7px rgba(0, 216, 164, 0.35));
+}
+
+/* Sidebar active glow & crisp hierarchy */
+.reference-terminal .terminal-nav-item.is-active {
+  border-color: rgba(56, 189, 248, 0.65);
+  background: linear-gradient(105deg, rgba(23, 105, 237, 0.72), rgba(105, 61, 255, 0.55));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    inset -3px 0 0 #38BDF8,
+    0 5px 18px rgba(37, 109, 255, 0.28),
+    0 0 16px rgba(105, 61, 255, 0.22);
+}
+
+.reference-terminal .terminal-system-row span {
+  font-size: 10.5px;
+  line-height: 1.45;
+}
+
+/* Volume Profile Page Toolbar & KPI Polish */
+.reference-terminal .vp-page-toolbar {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 12px;
+  padding: 7px 12px;
+}
+
+.reference-terminal .vp-page-nav {
+  justify-content: flex-start;
+  gap: 5px;
+}
+
+.reference-terminal .vp-page-nav button {
+  min-height: 34px;
+  padding: 0 13px;
+  border-color: rgba(119, 140, 232, 0.16);
+  background: rgba(12, 22, 58, 0.48);
+  font-size: 12px;
+}
+
+.reference-terminal .vp-kpi-card {
+  min-height: 94px;
+  padding: 13px 15px;
+}
+
+.reference-terminal .vp-kpi-content > span {
+  color: #B4C4E9;
+  font-size: 11.5px;
+}
+
+.reference-terminal .vp-kpi-content strong {
+  font-family: Inter, "Vazirmatn Variable", sans-serif;
+  font-size: clamp(18px, 1.35vw, 22px);
+  letter-spacing: -0.35px;
+  font-variant-numeric: tabular-nums;
+}
+
+.reference-terminal .vp-kpi-content small {
+  font-size: 10.5px;
+  font-weight: 600;
+}
+
+.reference-terminal .vp-kpi-content small.is-accent-purple { color: #C09BFF; }
+.reference-terminal .vp-kpi-content small.is-accent-cyan { color: #5BE3FA; }
+.reference-terminal .vp-kpi-content small.is-accent-green { color: #2EE8B5; }
+.reference-terminal .vp-kpi-content small.is-accent-blue { color: #7CC3FF; }
+
+.reference-terminal .vp-sparkline {
+  width: 34%;
+  max-width: 120px;
+  height: 40px;
+  filter: drop-shadow(0 0 6px rgba(56, 189, 248, 0.28));
+}
+
+/* Main Chart + Tool Dock + Config Rail */
+.reference-terminal .vp-main-grid {
+  grid-template-columns: minmax(0, 1fr) 298px;
+  gap: 12px;
+}
+
+.reference-terminal .vp-chart-frame {
+  display: grid;
+  grid-template-columns: 42px minmax(0, 1fr);
+  gap: 9px;
+  min-width: 0;
+  direction: ltr;
+  align-items: stretch;
+}
+
+.reference-terminal .vp-chart-tool-dock {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  padding: 8px 5px;
+  border: 1px solid rgba(119, 138, 255, 0.32);
+  border-radius: 13px;
+  background: linear-gradient(180deg, rgba(19, 29, 77, 0.88), rgba(8, 15, 42, 0.94));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 8px 22px rgba(0, 3, 23, 0.28);
+}
+
+.reference-terminal .vp-chart-tool-dock button {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: #9EB3DF;
+  transition: background 150ms ease, color 150ms ease, border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.reference-terminal .vp-chart-tool-dock button:hover {
+  color: #FFFFFF;
+  background: rgba(59, 130, 246, 0.22);
+  border-color: rgba(96, 165, 250, 0.35);
+}
+
+.reference-terminal .vp-chart-tool-dock button.is-active {
+  color: #FFFFFF;
+  border-color: rgba(96, 165, 250, 0.72);
+  background: linear-gradient(135deg, #2563EB, #6D28D9);
+  box-shadow: 0 0 12px rgba(59, 130, 246, 0.38);
+}
+
+.reference-terminal .vp-dock-divider {
+  width: 22px;
+  height: 1px;
+  margin: 2px 0;
+  background: rgba(126, 148, 224, 0.22);
+}
+
+.reference-terminal .vp-chart-head {
+  padding: 7px 13px;
+}
+
+.reference-terminal .vp-chart-instrument {
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.reference-terminal .vp-hover-ohlc {
+  gap: 10px;
+  font-size: 11px;
+}
+
+.reference-terminal .vp-hover-ohlc b {
+  color: #F3F6FF;
+  font-weight: 650;
+}
+
+.reference-terminal .vp-hover-ohlc em {
+  font-style: normal;
+  font-weight: 700;
+}
+
+.reference-terminal .vp-hover-ohlc em.is-up { color: #00D8A4; }
+.reference-terminal .vp-hover-ohlc em.is-down { color: #FF4C6A; }
+
+.reference-terminal .vp-chart-head-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.reference-terminal .vp-chart-svg-wrap {
+  background: radial-gradient(ellipse at 50% 45%, rgba(18, 62, 130, 0.22), transparent 68%), #05132B;
+}
+
+.reference-terminal .vp-chart-svg-wrap.is-pan .vp-chart-svg {
+  cursor: grab;
+}
+
+.reference-terminal .vp-chart-svg {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1050 / 390;
+  max-height: 445px;
+}
+
+.reference-terminal .vp-axis-label {
+  fill: #9FB3DB;
+  font: 500 10.5px Inter, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+
+.reference-terminal .vp-level-label {
+  fill: #FFFFFF;
+  font: 700 9.8px Inter, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+
+.reference-terminal .vp-level-cyan,
+.reference-terminal .vp-level-purple {
+  fill: #FFFFFF;
+  font: 700 9.5px Inter, sans-serif;
+}
+
+.reference-terminal .vp-price-tag {
+  fill: #032621;
+  font: 800 10px Inter, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Config Rail Controls */
+.reference-terminal .vp-quick-pills {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  margin-bottom: 6px;
+}
+
+.reference-terminal .vp-quick-pills button {
+  min-height: 29px;
+  border: 1px solid rgba(114, 138, 224, 0.24);
+  border-radius: 7px;
+  background: rgba(8, 17, 48, 0.65);
+  color: #B9C8EA;
+  font-size: 11px;
+  font-weight: 600;
+  transition: background 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+
+.reference-terminal .vp-quick-pills button.is-active {
+  border-color: rgba(67, 143, 255, 0.72);
+  background: linear-gradient(120deg, #1766E9, #5836D2);
+  color: #FFFFFF;
+  box-shadow: 0 0 11px rgba(53, 118, 255, 0.28);
+}
+
+.reference-terminal .vp-spectrum-picker {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  padding-top: 2px;
+}
+
+.reference-terminal .vp-swatch {
+  height: 16px;
+  border: 1.5px solid rgba(145, 168, 235, 0.28);
+  border-radius: 99px;
+  transition: transform 140ms ease, border-color 140ms ease, box-shadow 140ms ease;
+}
+
+.reference-terminal .vp-swatch-classic {
+  background: linear-gradient(90deg, #2563EB, #38BDF8);
+}
+
+.reference-terminal .vp-swatch-spectrum {
+  background: linear-gradient(90deg, #4F46E5, #22D3EE, #10B981, #F59E0B, #EF4444);
+}
+
+.reference-terminal .vp-swatch-violet {
+  background: linear-gradient(90deg, #6D28D9, #A855F7, #38BDF8);
+}
+
+.reference-terminal .vp-swatch.is-active {
+  border-color: #FFFFFF;
+  box-shadow: 0 0 12px rgba(96, 165, 250, 0.52);
+  transform: scale(1.03);
+}
+
+/* 260° Radial Arc Gauge */
+.reference-terminal .vp-circular-metric {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 0 4px;
+}
+
+.reference-terminal .vp-gauge-wrap {
+  position: relative;
+  width: 138px;
+  height: 112px;
+}
+
+.reference-terminal .vp-gauge-wrap svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.reference-terminal .vp-gauge-active {
+  filter: drop-shadow(0 0 9px rgba(20, 229, 192, 0.42));
+}
+
+.reference-terminal .vp-gauge-center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding-top: 8px;
+}
+
+.reference-terminal .vp-gauge-center strong {
+  color: #F4F7FF;
+  font-family: Inter, "Vazirmatn Variable", sans-serif;
+  font-size: 25px;
+  font-weight: 800;
+  line-height: 1.1;
+}
+
+.reference-terminal .vp-gauge-center small {
+  margin-top: 3px;
+  color: #2EE8B5;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.reference-terminal .vp-gauge-caption {
+  color: #95A7D1;
+  font-size: 10.5px;
+}
+
+/* Lower 4 Analytical Cards */
+.reference-terminal .vp-lower-grid {
+  align-items: stretch;
+}
+
+.reference-terminal .vp-lower-grid > .vp-card {
+  display: flex;
+  flex-direction: column;
+  padding: 13px 14px;
+}
+
+.reference-terminal .vp-distribution-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: 1 1 auto;
+}
+
+.reference-terminal .vp-distribution-row {
+  grid-template-columns: 58px minmax(0, 1fr) 44px;
+  min-height: 15px;
+  font-family: Inter, "Vazirmatn Variable", sans-serif;
+  font-size: 10px;
+}
+
+.reference-terminal .vp-distribution-row > div {
+  height: 9px;
+}
+
+.reference-terminal .vp-summary-levels {
+  gap: 8px;
+  padding: 10px 0 6px;
+}
+
+.reference-terminal .vp-summary-levels > div {
+  padding-bottom: 5px;
+  border-bottom: 1px solid rgba(117, 138, 217, 0.12);
+}
+
+.reference-terminal .vp-summary-levels span {
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.reference-terminal .vp-summary-levels b {
+  font-size: 12.5px;
+  font-weight: 750;
+}
+
+.reference-terminal .vp-summary-status {
+  justify-content: center;
+  margin-top: 8px;
+  padding: 8px 10px;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.reference-terminal .vp-summary-status.is-bearish {
+  border-color: rgba(255, 82, 103, 0.30);
+  background: rgba(153, 27, 54, 0.16);
+  color: #FF8DA1;
+}
+
+.reference-terminal .vp-summary-status.is-neutral {
+  border-color: rgba(255, 181, 71, 0.30);
+  background: rgba(146, 84, 14, 0.16);
+  color: #FFD48A;
+}
+
+.reference-terminal .vp-summary-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: auto;
+  padding-top: 8px;
+}
+
+@media (max-width: 1399px) {
+  .reference-terminal .vp-main-grid {
+    grid-template-columns: minmax(0, 1fr) 264px;
+  }
+  .reference-terminal .vp-chart-svg {
+    height: auto;
+  }
+}
+
+@media (max-width: 900px) {
+  .reference-terminal .vp-chart-frame {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .reference-terminal .vp-chart-tool-dock {
+    flex-direction: row;
+    justify-content: center;
+    overflow-x: auto;
+  }
+  .reference-terminal .vp-dock-divider {
+    width: 1px;
+    height: 20px;
+  }
+  .reference-terminal .vp-chart-svg {
+    height: auto;
+  }
+}
+
+@media (max-width: 767px) {
+  .reference-terminal .vp-chart-svg {
+    height: auto;
+    min-height: 210px;
+  }
+}
+
+html[data-theme="light"] .reference-terminal .vp-chart-tool-dock {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.96), rgba(235, 241, 252, 0.95));
+  border-color: rgba(95, 118, 184, 0.28);
+}
+html[data-theme="light"] .reference-terminal .vp-chart-tool-dock button {
+  color: #4A6087;
+}
+html[data-theme="light"] .reference-terminal .vp-gauge-center strong {
+  color: #162647;
+}
+html[data-theme="light"] .reference-terminal .vp-quick-pills button {
+  background: #F4F7FE;
+  color: #415679;
+  border-color: rgba(95, 118, 184, 0.25);
+}

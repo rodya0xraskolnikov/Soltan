@@ -234,7 +234,8 @@ function Sparkline({ values, tone = "green", fill = false, title }: { values: nu
   const span = high - low || 1;
   const points = values.map((value, index) => `${(index / (values.length - 1)) * 96 + 2},${29 - ((value - low) / span) * 25}`).join(" ");
   const color = tone === "red" ? "#FF465D" : tone === "blue" ? "#18AFFF" : "#00D6A0";
-  return <svg className={`ma-sparkline is-${tone}`} viewBox="0 0 100 34" preserveAspectRatio="none" aria-hidden="true" title={title}>
+  return <svg className={`ma-sparkline is-${tone}`} viewBox="0 0 100 34" preserveAspectRatio="none" aria-hidden="true">
+    {title ? <title>{title}</title> : null}
     {fill ? <polygon points={`2,33 ${points} 98,33`} fill={color} opacity=".12"/> : null}
     <polyline points={points} fill="none" stroke={color} strokeWidth="1.7" strokeLinejoin="round" strokeLinecap="round"/>
   </svg>;

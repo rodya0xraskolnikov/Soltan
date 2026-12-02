@@ -3,9 +3,9 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "npm run contracts:generate && next dev --hostname 0.0.0.0",
+    "dev": "npm run contracts:generate && next dev -p 3000 -H 0.0.0.0",
     "build": "npm run contracts:generate && next build",
-    "start": "npm run contracts:generate && next start --hostname 0.0.0.0",
+    "start": "npm run contracts:generate && next start -p 3000 -H 0.0.0.0",
     "lint": "npm run contracts:generate && eslint .",
     "typecheck": "npm run contracts:generate && tsc --noEmit",
     "test:ict-analysis": "node ../../scripts/quality/ict-analysis-runtime-smoke.cjs",

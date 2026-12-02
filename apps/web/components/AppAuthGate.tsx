@@ -40,24 +40,24 @@ export default function AppAuthGate({ children }: { children: ReactNode }) {
   const [error, setError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const refreshSession = useCallback(async () => {
-    try {
-      const response = await apiFetch<AuthResponse>("/api/v1/auth/me");
-      setUser(response.user);
-      setAuthState("signed-in");
-      setError("");
-    } catch (reason) {
-      setUser(null);
-      setAuthState("signed-out");
-      if (!(reason instanceof ApiError && reason.status === 401)) setError(messageFor(reason));
-    }
-  }, []);
-
   useEffect(() => {
     let active = true;
-    queueMicrotask(() => { if (active) void refreshSession(); });
+    void (async () => {
+      try {
+        const response = await apiFetch<AuthResponse>("/api/v1/auth/me");
+        if (!active) return;
+        setUser(response.user);
+        setAuthState("signed-in");
+        setError("");
+      } catch (reason) {
+        if (!active) return;
+        setUser(null);
+        setAuthState("signed-out");
+        if (!(reason instanceof ApiError && reason.status === 401)) setError(messageFor(reason));
+      }
+    })();
     return () => { active = false; };
-  }, [refreshSession]);
+  }, []);
 
   async function handleLogin(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
