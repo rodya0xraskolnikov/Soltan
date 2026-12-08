@@ -40,54 +40,85 @@ type Props = {
   activeItem?: string;
 };
 
+export type SystemStatusItem = {
+  id: string;
+  label: string;
+  ready: boolean;
+};
+
+export function getSystemStatusItems({
+  apiReady,
+  databaseReady,
+  mt5Ready,
+  marketFeedState = "DISCONNECTED",
+}: {
+  apiReady: boolean;
+  databaseReady: boolean;
+  mt5Ready: boolean;
+  marketFeedState?: "DISCONNECTED" | "CONNECTING" | "CONNECTED" | "ERROR";
+}): SystemStatusItem[] {
+  const feedLabel =
+    marketFeedState === "CONNECTED"
+      ? "Live quote transport connected"
+      : marketFeedState === "CONNECTING"
+        ? "Market feed connecting"
+        : marketFeedState === "ERROR"
+          ? "Market feed error"
+          : "Market feed disconnected";
+  return [
+    { id: "feed", label: feedLabel, ready: marketFeedState === "CONNECTED" },
+    { id: "mt5", label: mt5Ready ? "MT5 market snapshot available" : "MT5 snapshot unavailable", ready: mt5Ready },
+    { id: "api", label: apiReady ? "API services online" : "API services unavailable", ready: apiReady },
+    { id: "db", label: databaseReady ? "Database online" : "Database unavailable", ready: databaseReady },
+  ];
+}
+
 function BrandMark() {
   return (
     <svg className="reference-brand-image" viewBox="0 0 48 48" aria-hidden="true" focusable="false">
       <defs>
-        <linearGradient id="qt-gold-top" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#FEF08A" />
-          <stop offset="0.55" stopColor="#F5C451" />
-          <stop offset="1" stopColor="#D99B1E" />
-        </linearGradient>
-        <linearGradient id="qt-gold-left" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#F5C451" />
-          <stop offset="1" stopColor="#A16207" />
-        </linearGradient>
-        <linearGradient id="qt-gold-right" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#B45309" />
-          <stop offset="1" stopColor="#5C3404" />
+        <radialGradient id="qt-crystal-halo" cx="50%" cy="48%" r="50%">
+          <stop offset="0" stopColor="rgba(232, 199, 124, 0.28)" />
+          <stop offset="0.6" stopColor="rgba(215, 185, 111, 0.08)" />
+          <stop offset="1" stopColor="rgba(215, 185, 111, 0)" />
+        </radialGradient>
+        <linearGradient id="qt-crystal-stroke" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#F3DC9B" />
+          <stop offset="0.5" stopColor="#E8C77C" />
+          <stop offset="1" stopColor="#C4A054" />
         </linearGradient>
       </defs>
-      <path d="M24 3 41 13.5 24 24 7 13.5Z" fill="url(#qt-gold-top)" />
-      <path d="M7 13.5 24 24V44L7 33.5Z" fill="url(#qt-gold-left)" />
-      <path d="M41 13.5 24 24V44L41 33.5Z" fill="url(#qt-gold-right)" />
-      <path d="M24 9.5 34.5 16 24 22.5 13.5 16Z" fill="rgba(255, 251, 235, 0.28)" />
-      <path d="M24 3 41 13.5 41 33.5 24 44 7 33.5 7 13.5Z" fill="none" stroke="rgba(254, 240, 138, 0.65)" strokeWidth="0.9" />
-      <path d="M24 24V44M7 13.5 24 24 41 13.5" fill="none" stroke="rgba(255, 255, 255, 0.34)" strokeWidth="0.85" />
+      <circle cx="24" cy="24" r="21" fill="url(#qt-crystal-halo)" />
+      <polygon points="24,5 41,19 24,43 7,19" fill="rgba(232, 199, 124, 0.06)" stroke="url(#qt-crystal-stroke)" strokeWidth="1.25" strokeLinejoin="round" />
+      <polygon points="24,5 32.5,20.5 24,43 15.5,20.5" fill="rgba(232, 199, 124, 0.08)" stroke="#E8C77C" strokeWidth="1" strokeLinejoin="round" />
+      <polyline points="7,19 15.5,20.5 32.5,20.5 41,19" fill="none" stroke="#F3DC9B" strokeWidth="1.1" strokeLinejoin="round" />
+      <line x1="24" y1="5" x2="24" y2="43" stroke="rgba(243, 220, 155, 0.58)" strokeWidth="0.95" />
+      <line x1="7" y1="19" x2="24" y2="27" stroke="rgba(232, 199, 124, 0.45)" strokeWidth="0.8" />
+      <line x1="41" y1="19" x2="24" y2="27" stroke="rgba(232, 199, 124, 0.45)" strokeWidth="0.8" />
     </svg>
   );
 }
 
-export function TerminalSidebar({ apiReady, databaseReady, mt5Ready, marketFeedState = "DISCONNECTED", onNavigation, activeItem: controlledActiveItem }: Props) {
+export function TerminalSidebar({ onNavigation, activeItem: controlledActiveItem }: Props) {
   const [internalActiveItem, setInternalActiveItem] = useState("dashboard");
   const activeItem = controlledActiveItem ?? internalActiveItem;
   const handleNavigation = (id: string) => {
     if (controlledActiveItem === undefined) setInternalActiveItem(id);
     onNavigation?.(id);
   };
-  const coreServicesReady = apiReady && databaseReady;
-  const feedStatus = marketFeedState === "CONNECTED" ? "Live quote transport connected" : marketFeedState === "CONNECTING" ? "Market feed connecting" : marketFeedState === "ERROR" ? "Market feed error" : "Market feed disconnected";
+  const primaryNav = navigation.slice(0, 18);
+  const secondaryNav = navigation.slice(18);
 
   return (
     <>
       <div className="reference-top-brand" aria-label="QuantumTrade brand">
         <BrandMark />
-        <div><strong>QuantumTrade</strong><small>پلتفرم هوشمند تحلیل بازار</small></div>
+        <div><strong>QuantumTrade</strong><small>Geometric Trading terminal</small></div>
       </div>
 
       <aside className="terminal-sidebar" aria-label="ناوبری کوانتوم‌ترید">
         <nav className="terminal-navigation" aria-label="ناوبری اصلی">
-          {navigation.map((item) => (
+          {primaryNav.map((item) => (
             <button
               type="button"
               className={`terminal-nav-item${activeItem === item.id ? " is-active" : ""}`}
@@ -96,21 +127,25 @@ export function TerminalSidebar({ apiReady, databaseReady, mt5Ready, marketFeedS
               aria-current={activeItem === item.id ? "page" : undefined}
               title={faLabel(item.label)}
             >
-              <TerminalIcon name={item.icon} size={16} />
+              <TerminalIcon name={item.icon} size={15} />
+              <span>{faLabel(item.label)}</span>
+            </button>
+          ))}
+          <div className="terminal-nav-divider" role="separator" />
+          {secondaryNav.map((item) => (
+            <button
+              type="button"
+              className={`terminal-nav-item${activeItem === item.id ? " is-active" : ""}`}
+              key={item.id}
+              onClick={() => handleNavigation(item.id)}
+              aria-current={activeItem === item.id ? "page" : undefined}
+              title={faLabel(item.label)}
+            >
+              <TerminalIcon name={item.icon} size={15} />
               <span>{faLabel(item.label)}</span>
             </button>
           ))}
         </nav>
-
-        <div className="terminal-sidebar-bottom">
-          <div className="terminal-system-card">
-            <div className="terminal-system-title"><strong>وضعیت سیستم</strong><i className={coreServicesReady ? "is-good" : "is-warning"} /></div>
-            <div className="terminal-system-row"><i className={marketFeedState === "CONNECTED" ? "is-good" : "is-warning"} /><span>{faLabel(feedStatus)}</span></div>
-            <div className="terminal-system-row"><i className={mt5Ready ? "is-good" : "is-warning"} /><span>{faLabel(mt5Ready ? "MT5 market snapshot available" : "MT5 snapshot unavailable")}</span></div>
-            <div className="terminal-system-row"><i className={apiReady ? "is-good" : "is-warning"} /><span>{faLabel(apiReady ? "API services online" : "API services unavailable")}</span></div>
-            <div className="terminal-system-row"><i className={databaseReady ? "is-good" : "is-warning"} /><span>{faLabel(databaseReady ? "Database online" : "Database unavailable")}</span></div>
-          </div>
-        </div>
       </aside>
 
       <nav className="terminal-mobile-nav" aria-label="ناوبری سریع">

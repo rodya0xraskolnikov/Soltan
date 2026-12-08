@@ -260,7 +260,7 @@ export default function QuantWorkbench() {
   const [signalMarkers, setSignalMarkers] = useState<StrategySignalMarker[]>([]);
   const [signalMarkersStrategySignature, setSignalMarkersStrategySignature] = useState("");
   const [signalMarkersDatasetId, setSignalMarkersDatasetId] = useState("");
-  const [chartHeight, setChartHeight] = useState(483);
+  const [chartHeight, setChartHeight] = useState(356);
   const [liveChartHeight, setLiveChartHeight] = useState(520);
   const [chartEngine, setChartEngine] = useState<"LIGHTWEIGHT" | "TRADINGVIEW_ADVANCED">("LIGHTWEIGHT");
   const [chartWidthPercent, setChartWidthPercent] = useState(100);
@@ -316,7 +316,6 @@ export default function QuantWorkbench() {
   const isReplay = replayIndex !== null;
   const latestClosedBar = [...bars].reverse().find((bar) => bar.is_closed === true) ?? null;
   const chartBars = isReplay ? bars.slice(0, Math.max(1, replayIndex + 1)) : bars;
-  const chartLatestBar = chartBars[chartBars.length - 1] ?? null;
 
   useEffect(() => {
     if (!isReplayPlaying || replayIndex === null || bars.length === 0) return;
@@ -1295,6 +1294,21 @@ export default function QuantWorkbench() {
           ) : activePage === "dashboard" ? (
             <>
           <div className="reference-dashboard-grid" dir="ltr">
+            <TerminalIntelligenceRail
+              dataset={selectedDataset}
+              signals={!isReplay && selectedDataset && signalMarkersDatasetId === selectedDataset.id && signalMarkersStrategySignature === JSON.stringify(buildStrategy()) ? signalMarkers : []}
+              strategyName={strategyName}
+              systemStatus={systemStatus}
+              apiReady={Boolean(systemStatus)}
+              databaseReady={systemStatus?.database === "CONNECTED"}
+              mt5Ready={mt5SnapshotStatus?.snapshot_state === "SNAPSHOT_AVAILABLE"}
+              marketFeedState={liveFeedConnection}
+              isCalculating={isCalculatingSignals}
+              canCalculate={Boolean(selectedDataset && bars.length > 0 && !isReadOnly)}
+              onCalculate={() => void handleCalculateSignals()}
+              onNotice={(message) => setNotice({ kind: "info", text: message })}
+            />
+
             <div className="reference-left-workspace">
               <section className="reference-chart-panel" id="reference-main-chart" aria-label="نمودار قیمت XAUUSD">
                 <div className="chart-shell reference-chart-shell" style={{ height: `${chartHeight}px`, width: `${chartWidthPercent}%`, minWidth: 320, maxWidth: "100%", marginInline: "auto" }}>
@@ -1345,25 +1359,18 @@ export default function QuantWorkbench() {
               </section>
 
               <TerminalDataPanels dataset={selectedDataset} bars={chartBars} systemStatus={systemStatus} volumeSource={datasetVolumeSource}/>
+
+              <TerminalPositionsPanel
+                accountConnected={false}
+                onOpenTradingStatus={() => setNotice({ kind: "info", text: "The current MT5 agent is read-only for market quotes and historical snapshots. Live account equity and positions are not exposed." })}
+                footer={
+                  <footer className="reference-account-footer" aria-label="پاورقی موجودی حساب">
+                    <div><span>موجودی</span><strong>—</strong></div><div><span>ارزش خالص حساب</span><strong>—</strong></div><div><span>Margin</span><strong>—</strong></div><div><span>مارجین آزاد</span><strong>—</strong></div><b className="reference-footer-pnl">—</b>
+                  </footer>
+                }
+              />
             </div>
-
-            <TerminalIntelligenceRail
-              dataset={selectedDataset}
-              signals={!isReplay && selectedDataset && signalMarkersDatasetId === selectedDataset.id && signalMarkersStrategySignature === JSON.stringify(buildStrategy()) ? signalMarkers : []}
-              strategyName={strategyName}
-              systemStatus={systemStatus}
-              isCalculating={isCalculatingSignals}
-              canCalculate={Boolean(selectedDataset && bars.length > 0 && !isReadOnly)}
-              onCalculate={() => void handleCalculateSignals()}
-              onNotice={(message) => setNotice({ kind: "info", text: message })}
-            />
           </div>
-
-          <TerminalPositionsPanel accountConnected={false} onOpenTradingStatus={() => setNotice({ kind: "info", text: "The current MT5 agent is read-only for market quotes and historical snapshots. Live account equity and positions are not exposed." })}/>
-
-          <footer className="reference-account-footer" aria-label="پاورقی موجودی حساب">
-            <div><span>موجودی</span><strong>—</strong></div><div><span>ارزش خالص حساب</span><strong>—</strong></div><div><span>Margin</span><strong>—</strong></div><div><span>مارجین آزاد</span><strong>—</strong></div><b className="reference-footer-pnl">—</b>
-          </footer>
 
           {showLegacyResearchWorkspace ? (
             <div className="reference-deferred-workspace">

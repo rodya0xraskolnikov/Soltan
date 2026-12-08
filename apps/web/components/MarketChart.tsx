@@ -17,6 +17,7 @@ import {
 } from "lightweight-charts";
 import type { EquityPoint, IndicatorSeries, MarketBar, StrategySignalMarker, BacktestTrade } from "@/lib/types";
 import { TerminalIcon } from "@/components/terminal/TerminalIcon";
+import { computeInitialVisibleRange } from "@/lib/terminal-analytics";
 
 export type ChartDrawingAction = "select" | "horizontal" | "trendline" | "measure" | "clear" | "fit" | "undo" | "redo" | "range" | "fibonacci" | "annotation" | "channel" | "zoom-in" | "zoom-out";
 type DrawingTool = "none" | "horizontal" | "trendline" | "measure" | "range" | "fibonacci" | "annotation" | "channel";
@@ -74,10 +75,10 @@ function toUtcTimestamp(iso: string): UTCTimestamp {
 
 
 const baseOptions = {
-  autoSize: true,
+  autoSize: false,
   layout: {
     attributionLogo: true,
-    background: { type: ColorType.Solid, color: "#060A14" },
+    background: { type: ColorType.Solid, color: "#070E14" },
     textColor: "#94A3B8",
     fontFamily: 'Inter, "SF Pro Display", "Segoe UI", sans-serif',
     fontSize: 12,
@@ -88,13 +89,13 @@ const baseOptions = {
     },
   },
   grid: {
-    vertLines: { color: "rgba(148, 163, 184, 0.06)" },
-    horzLines: { color: "rgba(148, 163, 184, 0.08)" },
+    vertLines: { color: "rgba(148, 163, 184, 0.05)" },
+    horzLines: { color: "rgba(148, 163, 184, 0.065)" },
   },
   rightPriceScale: {
     borderColor: "rgba(255, 255, 255, 0.08)",
     minimumWidth: 88,
-    scaleMargins: { top: 0.12, bottom: 0.12 },
+    scaleMargins: { top: 0.12, bottom: 0.16 },
   },
   timeScale: {
     borderColor: "rgba(255, 255, 255, 0.08)",
@@ -326,15 +327,15 @@ export function MarketChart({
       const isLight = document.documentElement.dataset.theme === "light";
       chart.applyOptions({
         layout: {
-          background: { type: ColorType.Solid, color: isLight ? "#F8FAFD" : "#060A14" },
-          textColor: isLight ? "#334155" : "#94A3B8",
+          background: { type: ColorType.Solid, color: isLight ? "#F8FAFD" : "#080D16" },
+          textColor: isLight ? "#334155" : "#A4ADB8",
         },
         grid: {
-          vertLines: { color: isLight ? "rgba(15, 23, 42, 0.06)" : "rgba(148, 163, 184, 0.06)" },
-          horzLines: { color: isLight ? "rgba(15, 23, 42, 0.07)" : "rgba(148, 163, 184, 0.08)" },
+          vertLines: { color: isLight ? "rgba(15, 23, 42, 0.055)" : "rgba(41, 55, 70, 0.32)" },
+          horzLines: { color: isLight ? "rgba(15, 23, 42, 0.065)" : "rgba(41, 55, 70, 0.36)" },
         },
-        rightPriceScale: { borderColor: isLight ? "rgba(15, 23, 42, 0.12)" : "rgba(255, 255, 255, 0.08)" },
-        timeScale: { borderColor: isLight ? "rgba(15, 23, 42, 0.12)" : "rgba(255, 255, 255, 0.08)" },
+        rightPriceScale: { borderColor: isLight ? "rgba(15, 23, 42, 0.12)" : "rgba(53, 68, 81, 0.55)" },
+        timeScale: { borderColor: isLight ? "rgba(15, 23, 42, 0.12)" : "rgba(53, 68, 81, 0.55)" },
       });
     };
     applyChartTheme();
@@ -342,12 +343,12 @@ export function MarketChart({
     themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
 
     const series = chart.addSeries(CandlestickSeries, {
-      upColor: "#10B981",
-      downColor: "#F43F5E",
-      borderUpColor: "#10B981",
-      borderDownColor: "#F43F5E",
-      wickUpColor: "#10B981",
-      wickDownColor: "#F43F5E",
+      upColor: "#36D49B",
+      downColor: "#E65F70",
+      borderUpColor: "#36D49B",
+      borderDownColor: "#E65F70",
+      wickUpColor: "#36D49B",
+      wickDownColor: "#E65F70",
       priceLineVisible: true,
       lastValueVisible: true,
     });
@@ -541,8 +542,11 @@ export function MarketChart({
       close: Number(bar.close),
     })));
 
-    if (!previousBars.length && bars.length > 0) chart.timeScale().fitContent();
-    else if (previousRange && addedOlderBars > 0) {
+    if (!previousBars.length && bars.length > 0) {
+      const initialRange = computeInitialVisibleRange(bars.length, 86, 4);
+      if (initialRange) chart.timeScale().setVisibleLogicalRange(initialRange);
+      else chart.timeScale().fitContent();
+    } else if (previousRange && addedOlderBars > 0) {
       chart.timeScale().setVisibleLogicalRange({ from: previousRange.from + addedOlderBars, to: previousRange.to + addedOlderBars });
     }
     previousBarsRef.current = bars;
@@ -563,11 +567,11 @@ export function MarketChart({
       lastValueVisible: false,
       priceLineVisible: false,
     });
-    volumeSeries.priceScale().applyOptions({ scaleMargins: { top: 0.78, bottom: 0 } });
+    volumeSeries.priceScale().applyOptions({ scaleMargins: { top: 0.85, bottom: 0 } });
     volumeSeries.setData(bars.map((bar) => ({
       time: toUtcTimestamp(bar.timestamp_utc),
       value: Number(bar[volumeSource]),
-      color: Number(bar.close) >= Number(bar.open) ? "rgba(18,217,139,.58)" : "rgba(255,59,92,.58)",
+      color: Number(bar.close) >= Number(bar.open) ? "rgba(16, 185, 129, .45)" : "rgba(244, 63, 94, .42)",
     })));
     volumeSeriesRef.current = volumeSeries;
     volumeSourceRef.current = volumeSource;
@@ -581,7 +585,7 @@ export function MarketChart({
       volumeSeries.update({
         time: toUtcTimestamp(liveBar.timestamp_utc),
         value: Number(liveBar[source]),
-        color: Number(liveBar.close) >= Number(liveBar.open) ? "rgba(18,217,139,.58)" : "rgba(255,59,92,.58)",
+        color: Number(liveBar.close) >= Number(liveBar.open) ? "rgba(16, 185, 129, .45)" : "rgba(244, 63, 94, .42)",
       });
     } catch {
       // Ignore an out-of-order forming-bar update; closed volume history remains untouched.
@@ -633,7 +637,6 @@ export function MarketChart({
         priceLineVisible: false,
         lastValueVisible: false,
         crosshairMarkerVisible: false,
-        title: indicator.label,
       }, paneIndex);
       line.setData(indicator.values.flatMap((point) => point.value === null ? [] : [{
         time: toUtcTimestamp(point.timestamp_utc),

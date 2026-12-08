@@ -6,6 +6,7 @@ import { useAuthLogout, type AuthUser } from "@/components/AppAuthGate";
 import { useThemePreference } from "@/components/ThemeProvider";
 import { TerminalIcon } from "./TerminalIcon";
 import { faLabel } from "@/lib/i18n-fa";
+import { computeMarketRegime } from "@/lib/terminal-analytics";
 
 type FeedState = "DISCONNECTED" | "CONNECTING" | "CONNECTED" | "ERROR";
 
@@ -40,31 +41,6 @@ function getLondonSession(): { time: string; timezone: string; session: string; 
   const absoluteOffset = Math.abs(offset);
   const timezone = `UTC${sign}${Math.floor(absoluteOffset / 60)}${absoluteOffset % 60 ? `:${String(absoluteOffset % 60).padStart(2, "0")}` : ""}`;
   return { time: timeFormatter.format(now), timezone, session, active: session !== "Off-session" };
-}
-
-function computeMarketRegime(bars: MarketBar[]): { label: string; tone: "bullish" | "bearish" | "neutral" | "unavailable"; detail: string } {
-  if (bars.length < 8) {
-    return { label: "در انتظار داده", tone: "unavailable", detail: "تاریخچه کافی برای محاسبه روند موجود نیست" };
-  }
-  const closes = bars.slice(-48).map((bar) => Number(bar.close)).filter((v) => Number.isFinite(v));
-  if (closes.length < 8) {
-    return { label: "در انتظار داده", tone: "unavailable", detail: "داده قیمت معتبر نیست" };
-  }
-  const shortSlice = closes.slice(-8);
-  const shortAvg = shortSlice.reduce((sum, v) => sum + v, 0) / shortSlice.length;
-  const longAvg = closes.reduce((sum, v) => sum + v, 0) / closes.length;
-  const latest = closes[closes.length - 1];
-  const spreadPct = ((shortAvg - longAvg) / Math.max(1e-6, longAvg)) * 100;
-  const priceVsShort = ((latest - shortAvg) / Math.max(1e-6, shortAvg)) * 100;
-  const score = spreadPct * 0.7 + priceVsShort * 0.3;
-
-  if (score > 0.04) {
-    return { label: "صعودی", tone: "bullish", detail: "میانگین کوتاه‌مدت بالاتر از تعادل" };
-  }
-  if (score < -0.04) {
-    return { label: "نزولی", tone: "bearish", detail: "میانگین کوتاه‌مدت پایین‌تر از تعادل" };
-  }
-  return { label: "رِنج / متعادل", tone: "neutral", detail: "نوسان متعادل پیرامون میانگین" };
 }
 
 function GoldBarsMark() {
@@ -151,7 +127,7 @@ export function TerminalMarketHeader({ selectedDataset, bars, liveQuote, feedSta
         <GoldBarsMark />
         <div>
           <strong>{selectedDataset?.symbol ?? "XAUUSD"}</strong>
-          <span>{!selectedDataset || selectedDataset.symbol === "XAUUSD" ? "طلای نقدی · Gold Spot" : "ابزار بازار"}</span>
+          <span>{!selectedDataset || selectedDataset.symbol === "XAUUSD" ? "طلای نقدی · XAU/USD" : "ابزار بازار"}</span>
         </div>
         <span className="terminal-symbol-chevron" aria-hidden="true">⌄</span>
       </div>
@@ -176,15 +152,15 @@ export function TerminalMarketHeader({ selectedDataset, bars, liveQuote, feedSta
       </div>
 
       <div className="terminal-quote-group" aria-label="Bid ask spread">
-        <div>
+        <div className={`terminal-quote-pill is-bid${bid !== null ? " is-live" : ""}`}>
           <span>خرید (Bid)</span>
           <strong>{bid === null ? "—" : priceFormatter.format(bid)}</strong>
         </div>
-        <div>
+        <div className={`terminal-quote-pill is-ask${ask !== null ? " is-live" : ""}`}>
           <span>فروش (Ask)</span>
           <strong>{ask === null ? "—" : priceFormatter.format(ask)}</strong>
         </div>
-        <div>
+        <div className={`terminal-quote-pill is-spread${spread !== null ? " is-live" : ""}`}>
           <span>اسپرد</span>
           <strong>{spread === null ? "—" : priceFormatter.format(spread)}</strong>
         </div>
@@ -200,7 +176,7 @@ export function TerminalMarketHeader({ selectedDataset, bars, liveQuote, feedSta
 
       <div className="terminal-regime-block" title={regime.detail}>
         <div className="terminal-regime-copy">
-          <span>رژیم بازار</span>
+          <span>رژیم بازار:</span>
           <strong className={`is-${regime.tone}`}>{regime.label}</strong>
         </div>
         <RegimeSignalBars tone={regime.tone} />

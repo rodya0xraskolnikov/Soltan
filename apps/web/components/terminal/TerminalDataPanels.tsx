@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState, type DragEvent } from "react";
 import type { Dataset, MarketBar, SystemStatus } from "@/lib/types";
+import { computeVolumeProfile } from "@/lib/terminal-analytics";
 
 type Props = {
   dataset: Dataset | null;
@@ -11,49 +12,9 @@ type Props = {
 };
 
 type PanelId = "volume-profile-panel" | "footprint-panel" | "order-book-panel";
-type ProfileBin = { lower: number; upper: number; volume: number; width: number; isPoc: boolean; inValueArea: boolean };
 
-const PROFILE_BINS = 22;
 const DEFAULT_ORDER: PanelId[] = ["volume-profile-panel", "footprint-panel", "order-book-panel"];
 const LAYOUT_STORAGE_KEY = "quantumtrade-microstructure-layout-v2";
-
-function createProfile(bars: MarketBar[], volumeSource: "real_volume" | "tick_volume" | null): { bins: ProfileBin[]; poc: number; vah: number; val: number } | null {
-  if (!volumeSource || bars.length < 3) return null;
-  const sample = bars.slice(-320);
-  const min = Math.min(...sample.map((bar) => Number(bar.low)));
-  const max = Math.max(...sample.map((bar) => Number(bar.high)));
-  if (!Number.isFinite(min) || !Number.isFinite(max) || max <= min) return null;
-  const step = (max - min) / PROFILE_BINS;
-  const volumes = Array.from({ length: PROFILE_BINS }, () => 0);
-  for (const bar of sample) {
-    const volume = Number(bar[volumeSource] ?? 0);
-    if (!Number.isFinite(volume) || volume <= 0) continue;
-    const lowIndex = Math.max(0, Math.min(PROFILE_BINS - 1, Math.floor((Number(bar.low) - min) / step)));
-    const highIndex = Math.max(0, Math.min(PROFILE_BINS - 1, Math.floor((Number(bar.high) - min) / step)));
-    const count = Math.max(1, highIndex - lowIndex + 1);
-    for (let index = lowIndex; index <= highIndex; index += 1) volumes[index] += volume / count;
-  }
-  const maximum = Math.max(...volumes);
-  const pocIndex = volumes.indexOf(maximum);
-  if (maximum <= 0 || pocIndex < 0) return null;
-  const target = volumes.reduce((sum, value) => sum + value, 0) * 0.7;
-  let lowIndex = pocIndex;
-  let highIndex = pocIndex;
-  let accumulated = volumes[pocIndex];
-  while (accumulated < target && (lowIndex > 0 || highIndex < PROFILE_BINS - 1)) {
-    const lowerVolume = lowIndex > 0 ? volumes[lowIndex - 1] : -1;
-    const upperVolume = highIndex < PROFILE_BINS - 1 ? volumes[highIndex + 1] : -1;
-    if (upperVolume >= lowerVolume && highIndex < PROFILE_BINS - 1) { highIndex += 1; accumulated += volumes[highIndex]; }
-    else if (lowIndex > 0) { lowIndex -= 1; accumulated += volumes[lowIndex]; }
-    else break;
-  }
-  return {
-    bins: volumes.map((volume, index) => ({ lower: min + index * step, upper: min + (index + 1) * step, volume, width: maximum > 0 ? (volume / maximum) * 100 : 0, isPoc: index === pocIndex, inValueArea: index >= lowIndex && index <= highIndex })),
-    poc: min + (pocIndex + 0.5) * step,
-    vah: min + (highIndex + 1) * step,
-    val: min + lowIndex * step,
-  };
-}
 
 function money(value: number): string { return value.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
 
@@ -68,7 +29,10 @@ export function TerminalDataPanels({ dataset, bars, systemStatus, volumeSource }
   const [enabled, setEnabled] = useState<Record<PanelId, boolean>>({ "volume-profile-panel": true, "footprint-panel": true, "order-book-panel": true });
   const [draggedId, setDraggedId] = useState<PanelId | null>(null);
   const [layoutReady, setLayoutReady] = useState(false);
-  const profile = useMemo(() => createProfile(bars, volumeSource), [bars, volumeSource]);
+  const profile = useMemo(
+    () => computeVolumeProfile(bars, volumeSource, { binCount: 22, maxSampleBars: 320 }),
+    [bars, volumeSource],
+  );
   const orderFlowAvailable = systemStatus?.data_conditional_modules?.DELTA_FOOTPRINT === "AVAILABLE" || systemStatus?.data_conditional_modules?.DELTA_FOOTPRINT === "ENABLED";
   const orderBookAvailable = systemStatus?.data_conditional_modules?.MARKET_DEPTH_HEATMAP === "AVAILABLE" || systemStatus?.data_conditional_modules?.MARKET_DEPTH_HEATMAP === "ENABLED";
 
@@ -124,7 +88,7 @@ export function TerminalDataPanels({ dataset, bars, systemStatus, volumeSource }
               id === "volume-profile-panel" ? (
                 <div className="reference-profile-body">
                   <div className="reference-profile-histogram" aria-label={profile ? "Estimated volume-at-price distribution" : "Volume profile unavailable"}>
-                    {profile ? profile.bins.slice().reverse().map((bin, index) => <div className={`reference-profile-bin${bin.isPoc ? " is-poc" : ""}${bin.inValueArea ? " in-value-area" : ""}`} key={index} style={{ width: `${Math.max(2, bin.width)}%` }} title={`${money((bin.lower + bin.upper) / 2)} · ${Math.round(bin.volume).toLocaleString("en-US")}`}/>) : <div className="reference-profile-empty">{volumeSource ? "Insufficient volume data" : "No volume field in selected Dataset"}</div>}
+                    {profile ? profile.bins.slice().reverse().map((bin, index) => <div className={`reference-profile-bin${bin.isPoc ? " is-poc" : ""}${bin.inValueArea ? " in-value-area" : ""}`} key={index} style={{ width: `${bin.widthPercent}%` }} title={`${money(bin.midpoint)} · ${Math.round(bin.volume).toLocaleString("en-US")}`}/>) : <div className="reference-profile-empty">{volumeSource ? "Insufficient volume data" : "No volume field in selected Dataset"}</div>}
                   </div>
                   <div className="reference-profile-levels">
                     <div><span>VAH</span><b>{profile ? money(profile.vah) : "—"}</b></div><div className="is-poc"><span>POC</span><b>{profile ? money(profile.poc) : "—"}</b></div><div><span>VAL</span><b>{profile ? money(profile.val) : "—"}</b></div>
