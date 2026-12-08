@@ -77,54 +77,54 @@ const baseOptions = {
   autoSize: true,
   layout: {
     attributionLogo: true,
-    background: { type: ColorType.Solid, color: "#071D35" },
-    textColor: "#A9B5D8",
+    background: { type: ColorType.Solid, color: "#060A14" },
+    textColor: "#94A3B8",
     fontFamily: 'Inter, "SF Pro Display", "Segoe UI", sans-serif',
     fontSize: 12,
     panes: {
-      separatorColor: "rgba(83, 135, 174, 0.22)",
-      separatorHoverColor: "rgba(25, 185, 255, 0.58)",
+      separatorColor: "rgba(148, 163, 184, 0.14)",
+      separatorHoverColor: "rgba(245, 196, 81, 0.50)",
       enableResize: true,
     },
   },
   grid: {
-    vertLines: { color: "rgba(48, 119, 157, 0.13)" },
-    horzLines: { color: "rgba(48, 119, 157, 0.16)" },
+    vertLines: { color: "rgba(148, 163, 184, 0.06)" },
+    horzLines: { color: "rgba(148, 163, 184, 0.08)" },
   },
   rightPriceScale: {
-    borderColor: "rgba(83, 135, 174, 0.24)",
+    borderColor: "rgba(255, 255, 255, 0.08)",
     minimumWidth: 88,
     scaleMargins: { top: 0.12, bottom: 0.12 },
   },
   timeScale: {
-    borderColor: "rgba(83, 135, 174, 0.24)",
+    borderColor: "rgba(255, 255, 255, 0.08)",
     timeVisible: true,
     secondsVisible: false,
     rightOffset: 3,
     barSpacing: 7,
   },
   crosshair: {
-    vertLine: { color: "rgba(25, 185, 255, 0.70)", width: 1 as const, style: 2 },
-    horzLine: { color: "rgba(25, 185, 255, 0.58)", width: 1 as const, style: 2 },
+    vertLine: { color: "rgba(245, 196, 81, 0.55)", width: 1 as const, style: 2 },
+    horzLine: { color: "rgba(245, 196, 81, 0.48)", width: 1 as const, style: 2 },
   },
 };
 
 const HISTORY_PREFETCH_THRESHOLD = 50;
 const INDICATOR_COLORS: Record<string, string> = {
-  EMA_9: "#f2b75f",
-  EMA_21: "#75a6ff",
-  SMA_20: "#d896e6",
-  SMA_50: "#a28cf5",
-  VWAP: "#34AFFF",
-  BB_UPPER_20_2: "#7c91ae",
-  BB_MIDDLE_20_2: "#a18be5",
-  BB_LOWER_20_2: "#7c91ae",
-  PA_RESISTANCE: "#FFB547",
-  PA_SUPPORT: "#00D6A0",
-  RSI_14: "#d8a3ed",
-  MACD: "#77b5ff",
-  MACD_SIGNAL: "#f0bd69",
-  ATR_14: "#5dcdb2",
+  EMA_9: "#F5C451",
+  EMA_21: "#38BDF8",
+  SMA_20: "#C084FC",
+  SMA_50: "#818CF8",
+  VWAP: "#22D3EE",
+  BB_UPPER_20_2: "#64748B",
+  BB_MIDDLE_20_2: "#818CF8",
+  BB_LOWER_20_2: "#64748B",
+  PA_RESISTANCE: "#F5C451",
+  PA_SUPPORT: "#10B981",
+  RSI_14: "#A78BFA",
+  MACD: "#38BDF8",
+  MACD_SIGNAL: "#F5C451",
+  ATR_14: "#22D3EE",
 };
 
 function signalMarker(marker: StrategySignalMarker): SeriesMarker<UTCTimestamp> {
@@ -326,15 +326,15 @@ export function MarketChart({
       const isLight = document.documentElement.dataset.theme === "light";
       chart.applyOptions({
         layout: {
-          background: { type: ColorType.Solid, color: isLight ? "#F7F8FC" : "#071D35" },
-          textColor: isLight ? "#43506A" : "#A9B5D8",
+          background: { type: ColorType.Solid, color: isLight ? "#F8FAFD" : "#060A14" },
+          textColor: isLight ? "#334155" : "#94A3B8",
         },
         grid: {
-          vertLines: { color: isLight ? "rgba(104, 122, 165, 0.10)" : "rgba(48, 119, 157, 0.13)" },
-          horzLines: { color: isLight ? "rgba(104, 122, 165, 0.12)" : "rgba(48, 119, 157, 0.16)" },
+          vertLines: { color: isLight ? "rgba(15, 23, 42, 0.06)" : "rgba(148, 163, 184, 0.06)" },
+          horzLines: { color: isLight ? "rgba(15, 23, 42, 0.07)" : "rgba(148, 163, 184, 0.08)" },
         },
-        rightPriceScale: { borderColor: isLight ? "#D8DDEA" : "rgba(83, 135, 174, 0.24)" },
-        timeScale: { borderColor: isLight ? "#D8DDEA" : "rgba(83, 135, 174, 0.24)" },
+        rightPriceScale: { borderColor: isLight ? "rgba(15, 23, 42, 0.12)" : "rgba(255, 255, 255, 0.08)" },
+        timeScale: { borderColor: isLight ? "rgba(15, 23, 42, 0.12)" : "rgba(255, 255, 255, 0.08)" },
       });
     };
     applyChartTheme();
@@ -342,12 +342,12 @@ export function MarketChart({
     themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
 
     const series = chart.addSeries(CandlestickSeries, {
-      upColor: "#05CFA4",
-      downColor: "#FF4658",
-      borderUpColor: "#05CFA4",
-      borderDownColor: "#FF4658",
-      wickUpColor: "#05CFA4",
-      wickDownColor: "#FF4658",
+      upColor: "#10B981",
+      downColor: "#F43F5E",
+      borderUpColor: "#10B981",
+      borderDownColor: "#F43F5E",
+      wickUpColor: "#10B981",
+      wickDownColor: "#F43F5E",
       priceLineVisible: true,
       lastValueVisible: true,
     });
@@ -355,14 +355,14 @@ export function MarketChart({
     seriesRef.current = series;
     markersPluginRef.current = createSeriesMarkers(series, []);
 
-    const addPriceLine = (price: number, title: string, color = "#d6ad68") => {
+    const addPriceLine = (price: number, title: string, color = "#F5C451") => {
       const handle = series.createPriceLine({ price, color, lineWidth: 1, lineStyle: 2, axisLabelVisible: true, title });
       priceLinesRef.current.push(handle);
       drawingHistoryRef.current.push({ kind: "price", price, title, color, handle });
       drawingRedoRef.current = [];
     };
 
-    const addTrendLine = (points: DrawingPoint[], title: string, color = "#d6ad68") => {
+    const addTrendLine = (points: DrawingPoint[], title: string, color = "#F5C451") => {
       const ordered = [...points].sort((left, right) => Number(left.time) - Number(right.time));
       const handle = chart.addSeries(LineSeries, {
         color, lineWidth: 2, lineStyle: 2, priceLineVisible: false,

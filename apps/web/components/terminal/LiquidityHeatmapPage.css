@@ -237,3 +237,79 @@ html[data-theme="light"] .reference-terminal .lh-toggle,html[data-theme="light"]
 .reference-terminal .lh-update-markers i:nth-child(2){left:39%;top:58%;color:#DCC3FF;border-color:rgba(167,104,255,.7);background:rgba(80,35,143,.88)}
 .reference-terminal .lh-update-markers i:nth-child(3){left:72%;top:22%;color:#FFD48A;border-color:rgba(255,181,71,.65);background:rgba(112,71,18,.85)}
 .reference-terminal .lh-update-markers i:nth-child(4){left:88%;top:67%}
+
+
+/* ========================================================================== */
+/* Spatial Liquid Glassmorphism — Obsidian & Champagne Gold (Heatmap)         */
+/* ========================================================================== */
+.reference-terminal .lh-page { color: #F8FAFC; }
+.reference-terminal .lh-panel,
+.reference-terminal .lh-kpi-card,
+.reference-terminal .lh-module-nav {
+  border: 1px solid rgba(255, 255, 255, .095);
+  border-radius: 15px;
+  background: linear-gradient(148deg, rgba(16, 23, 40, .64) 0%, rgba(10, 15, 28, .74) 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .14), 0 18px 42px rgba(2, 5, 14, .52);
+  -webkit-backdrop-filter: blur(24px) saturate(150%);
+  backdrop-filter: blur(24px) saturate(150%);
+}
+.reference-terminal .lh-panel:hover,
+.reference-terminal .lh-kpi-card:hover {
+  border-color: rgba(245, 196, 81, .30);
+}
+.reference-terminal .lh-panel-icon,
+.reference-terminal .lh-kpi-icon {
+  border: 1px solid rgba(245, 196, 81, .28);
+  background: linear-gradient(145deg, rgba(245, 196, 81, .16), rgba(16, 23, 40, .74));
+  color: #F5C451;
+}
+.reference-terminal .lh-panel-icon.cyan,
+.reference-terminal .lh-kpi-icon.cyan {
+  border-color: rgba(34, 211, 238, .30);
+  background: rgba(34, 211, 238, .12);
+  color: #22D3EE;
+}
+.reference-terminal .lh-timeframes button.is-active,
+.reference-terminal .lh-mode-switch button.is-active,
+.reference-terminal .lh-module-nav button.is-active,
+.reference-terminal .lh-button.is-primary {
+  color: #090D16;
+  font-weight: 700;
+  border-color: rgba(253, 224, 71, .68);
+  background: linear-gradient(135deg, #FDE047 0%, #F5C451 55%, #D99B1E 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .44), 0 6px 18px rgba(245, 196, 81, .22);
+}
+.reference-terminal .lh-toggle input:checked + i {
+  border-color: rgba(253, 224, 71, .65);
+  background: linear-gradient(135deg, #FDE047 0%, #F5C451 100%);
+}
+.reference-terminal .lh-toggle input:checked + i::after { background: #090D16; }
+.reference-terminal .lh-heatmap-plot {
+  border: 1px solid rgba(255, 255, 255, .10);
+  background: #060A14;
+}
+.reference-terminal .lh-toast {
+  border-color: rgba(245, 196, 81, .38);
+  background: rgba(11, 16, 28, .94);
+  -webkit-backdrop-filter: blur(20px);
+  backdrop-filter: blur(20px);
+}
+html[data-theme="light"] .reference-terminal .lh-panel,
+html[data-theme="light"] .reference-terminal .lh-kpi-card,
+html[data-theme="light"] .reference-terminal .lh-module-nav {
+  border-color: rgba(15, 23, 42, .095);
+  background: linear-gradient(148deg, rgba(255, 255, 255, .90), rgba(242, 246, 253, .85));
+  box-shadow: inset 0 1px 0 #FFFFFF, 0 12px 28px rgba(15, 23, 42, .08);
+}
+html[data-theme="light"] .reference-terminal .lh-timeframes button.is-active,
+html[data-theme="light"] .reference-terminal .lh-mode-switch button.is-active,
+html[data-theme="light"] .reference-terminal .lh-module-nav button.is-active,
+html[data-theme="light"] .reference-terminal .lh-button.is-primary {
+  color: #FFFFFF;
+  border-color: #9A6408;
+  background: linear-gradient(135deg, #D99B1E 0%, #B47B09 100%);
+}
+html[data-theme="light"] .reference-terminal .lh-heatmap-plot {
+  background: #F8FAFD;
+  border-color: rgba(15, 23, 42, .11);
+}

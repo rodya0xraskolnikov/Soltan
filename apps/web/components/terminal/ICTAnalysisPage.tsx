@@ -54,15 +54,15 @@ const DEFAULT_LAYERS: Record<LayerKey, boolean> = {
   premiumDiscount: true,
 };
 const LAYER_ITEMS: Array<{ key: LayerKey; label: string; color: string }> = [
-  { key: "structure", label: "Market Structure", color: "#168BFF" },
-  { key: "fvg", label: "FVG", color: "#D946EF" },
-  { key: "orderBlocks", label: "Order Blocks", color: "#945BFF" },
-  { key: "liquidity", label: "Liquidity Sweep", color: "#18C5FF" },
-  { key: "sessions", label: "Sessions", color: "#00D5A0" },
-  { key: "killZones", label: "Kill Zones", color: "#14BEFF" },
-  { key: "volumeProfile", label: "Volume Profile", color: "#398FFF" },
-  { key: "vwap", label: "VWAP / EMA", color: "#E9C477" },
-  { key: "premiumDiscount", label: "Premium / Discount", color: "#D946EF" },
+  { key: "structure", label: "Market Structure", color: "#10B981" },
+  { key: "fvg", label: "FVG", color: "#818CF8" },
+  { key: "orderBlocks", label: "Order Blocks", color: "#F43F5E" },
+  { key: "liquidity", label: "Liquidity Sweep", color: "#F5C451" },
+  { key: "sessions", label: "Sessions", color: "#10B981" },
+  { key: "killZones", label: "Kill Zones", color: "#22D3EE" },
+  { key: "volumeProfile", label: "Volume Profile", color: "#38BDF8" },
+  { key: "vwap", label: "VWAP / EMA", color: "#F5C451" },
+  { key: "premiumDiscount", label: "Premium / Discount", color: "#A78BFA" },
 ];
 const SESSION_WINDOWS: Array<{ id: string; name: string; start: number; end: number; color: string; icon: TerminalIconName }> = [
   { id: "asia", name: "Asia", start: 0, end: 9, color: "#E9B54E", icon: "sun" },
@@ -395,23 +395,23 @@ function ICTCandlestickChart({ analysis, timeframe, layers, symbol, timezone, ac
             return <g key={zone.id}><rect x={x} y={top} width={Math.max(8, plot.right - x)} height={Math.max(2, bottom - top)} fill="#8B35FF" fillOpacity=".20" stroke="#985AFF" strokeWidth=".8"/><text x={Math.min(plot.right - 28, x + 8)} y={Math.max(plot.top + 10, top + 13)} className="ict-overlay-label">OB</text></g>;
           }) : null}
           {layers.liquidity ? <g>
-            {analysis.buySideLiquidity !== null ? <g><line x1={plot.left} x2={plot.profileRight} y1={priceY(analysis.buySideLiquidity)} y2={priceY(analysis.buySideLiquidity)} stroke="#17BCEB" strokeDasharray="4 3" strokeWidth="1"/><text x={plot.left + 8} y={Math.max(16, priceY(analysis.buySideLiquidity) - 5)} className="ict-overlay-label">BSL</text></g> : null}
-            {analysis.sellSideLiquidity !== null ? <g><line x1={plot.left} x2={plot.profileRight} y1={priceY(analysis.sellSideLiquidity)} y2={priceY(analysis.sellSideLiquidity)} stroke="#B54BFF" strokeDasharray="4 3" strokeWidth="1"/><text x={plot.left + 8} y={Math.min(plot.bottom - 4, priceY(analysis.sellSideLiquidity) + 13)} className="ict-overlay-label">SSL</text></g> : null}
+            {analysis.buySideLiquidity !== null ? <g><line x1={plot.left} x2={plot.profileRight} y1={priceY(analysis.buySideLiquidity)} y2={priceY(analysis.buySideLiquidity)} stroke="#22D3EE" strokeDasharray="4 3" strokeWidth="1"/><text x={plot.left + 8} y={Math.max(16, priceY(analysis.buySideLiquidity) - 5)} className="ict-overlay-label">BSL</text></g> : null}
+            {analysis.sellSideLiquidity !== null ? <g><line x1={plot.left} x2={plot.profileRight} y1={priceY(analysis.sellSideLiquidity)} y2={priceY(analysis.sellSideLiquidity)} stroke="#818CF8" strokeDasharray="4 3" strokeWidth="1"/><text x={plot.left + 8} y={Math.min(plot.bottom - 4, priceY(analysis.sellSideLiquidity) + 13)} className="ict-overlay-label">SSL</text></g> : null}
             {analysis.liquiditySweeps.filter((sweep) => sweep.index >= visibleStartIndex && sweep.index <= visibleEndIndex).slice(-4).map((sweep) => {
               const localIndex = sweep.index - visibleStartIndex;
               const x = candleX(localIndex);
               const y = priceY(sweep.price);
               const bullish = sweep.direction === "bullish";
-              return <g key={`sweep-${sweep.index}-${sweep.side}`}><path d={`M ${x - 4} ${y + (bullish ? 12 : -12)} L ${x} ${y} L ${x + 4} ${y + (bullish ? 12 : -12)}`} fill="none" stroke={bullish ? "#00D5A0" : "#FF9A58"} strokeWidth="1.4"/><rect x={Math.max(plot.left + 2, Math.min(plot.right - 85, x - 35))} y={Math.max(plot.top + 3, Math.min(plot.bottom - 18, y + (bullish ? -23 : 8)))} width="70" height="16" rx="3" fill="#07162C" stroke={bullish ? "#00B88A" : "#E8754E"}/><text x={Math.max(plot.left + 37, Math.min(plot.right - 50, x))} y={Math.max(plot.top + 14, Math.min(plot.bottom - 7, y + (bullish ? -12 : 19)))} textAnchor="middle" className="ict-drawing-label">{sweep.side === "buy-side" ? "BSL Sweep" : "SSL Sweep"}</text></g>;
+              return <g key={`sweep-${sweep.index}-${sweep.side}`}><path d={`M ${x - 4} ${y + (bullish ? 12 : -12)} L ${x} ${y} L ${x + 4} ${y + (bullish ? 12 : -12)}`} fill="none" stroke={bullish ? "#10B981" : "#F5C451"} strokeWidth="1.4"/><rect x={Math.max(plot.left + 2, Math.min(plot.right - 85, x - 35))} y={Math.max(plot.top + 3, Math.min(plot.bottom - 18, y + (bullish ? -23 : 8)))} width="70" height="16" rx="3" fill="#0B101C" stroke={bullish ? "#10B981" : "#F5C451"}/><text x={Math.max(plot.left + 37, Math.min(plot.right - 50, x))} y={Math.max(plot.top + 14, Math.min(plot.bottom - 7, y + (bullish ? -12 : 19)))} textAnchor="middle" className="ict-drawing-label">{sweep.side === "buy-side" ? "BSL Sweep" : "SSL Sweep"}</text></g>;
             })}
           </g> : null}
-          {layers.vwap && overlays.ema20.length > 1 ? <polyline points={overlays.ema20.map((value, index) => `${candleX(index)},${priceY(value)}`).join(" ")} fill="none" stroke="#20AFFF" strokeWidth="1.5" opacity=".92"/> : null}
-          {layers.vwap && overlays.vwap.some((value) => value !== null) ? <polyline points={overlays.vwap.map((value, index) => value === null ? null : `${candleX(index)},${priceY(value)}`).filter(Boolean).join(" ")} fill="none" stroke="#E9C477" strokeWidth="1.25" strokeDasharray="5 3" opacity=".86"/> : layers.vwap && overlays.ema50.length > 1 ? <polyline points={overlays.ema50.map((value, index) => `${candleX(index)},${priceY(value)}`).join(" ")} fill="none" stroke="#E9C477" strokeWidth="1.1" strokeDasharray="5 4" opacity=".72"/> : null}
+          {layers.vwap && overlays.ema20.length > 1 ? <polyline points={overlays.ema20.map((value, index) => `${candleX(index)},${priceY(value)}`).join(" ")} fill="none" stroke="#22D3EE" strokeWidth="1.5" opacity=".92"/> : null}
+          {layers.vwap && overlays.vwap.some((value) => value !== null) ? <polyline points={overlays.vwap.map((value, index) => value === null ? null : `${candleX(index)},${priceY(value)}`).filter(Boolean).join(" ")} fill="none" stroke="#F5C451" strokeWidth="1.25" strokeDasharray="5 3" opacity=".86"/> : layers.vwap && overlays.ema50.length > 1 ? <polyline points={overlays.ema50.map((value, index) => `${candleX(index)},${priceY(value)}`).join(" ")} fill="none" stroke="#F5C451" strokeWidth="1.1" strokeDasharray="5 4" opacity=".72"/> : null}
           {layers.structure ? visibleEvents.map((event) => {
             const localIndex = event.index - visibleStartIndex;
             const x = candleX(Math.max(0, localIndex));
             const y = priceY(event.price);
-            return <g key={`${event.label}-${event.index}`}><line x1={x - 14} x2={x + 22} y1={y} y2={y} stroke={event.direction === "bullish" ? "#16A9FF" : "#FF4F7A"} strokeWidth="1.1"/><rect x={x - 13} y={Math.max(plot.top + 4, y - 22)} width={event.label === "CHoCH" ? 43 : 29} height="17" rx="3" fill="#07162C" stroke={event.direction === "bullish" ? "#168BFF" : "#FF465D"}/><text x={x + (event.label === "CHoCH" ? 8.5 : 1.5)} y={Math.max(plot.top + 16, y - 10)} textAnchor="middle" className="ict-structure-label">{event.label}</text></g>;
+            return <g key={`${event.label}-${event.index}`}><line x1={x - 14} x2={x + 22} y1={y} y2={y} stroke={event.direction === "bullish" ? "#10B981" : "#F43F5E"} strokeWidth="1.1"/><rect x={x - 13} y={Math.max(plot.top + 4, y - 22)} width={event.label === "CHoCH" ? 43 : 29} height="17" rx="3" fill="#0B101C" stroke={event.direction === "bullish" ? "#10B981" : "#F43F5E"}/><text x={x + (event.label === "CHoCH" ? 8.5 : 1.5)} y={Math.max(plot.top + 16, y - 10)} textAnchor="middle" className="ict-structure-label">{event.label}</text></g>;
           }) : null}
           {visible.map((bar, index) => {
             const x = candleX(index);
@@ -429,15 +429,15 @@ function ICTCandlestickChart({ analysis, timeframe, layers, symbol, timezone, ac
             const height = Math.max(2.1, (plot.bottom - plot.top) / chartProfile.bins.length - 1);
             const width = (bin.volume / profileMax) * (plot.profileRight - plot.profileLeft);
             const isPoc = chartValueArea && Math.abs(bin.price - chartValueArea.poc) < (maxPrice - minPrice) / chartProfile.bins.length * .55;
-            return <rect key={`profile-${bin.index}`} x={plot.profileRight - width} y={y - height / 2} width={width} height={height} fill={isPoc ? "#9A58FF" : "url(#ict-volume-profile)"} opacity={isPoc ? .9 : .7}/>;
+            return <rect key={`profile-${bin.index}`} x={plot.profileRight - width} y={y - height / 2} width={width} height={height} fill={isPoc ? "#F5C451" : "url(#ict-volume-profile)"} opacity={isPoc ? .94 : .72}/>;
           }) : null}
           {layers.volumeProfile && chartValueArea ? <g>
-            <line x1={plot.left} x2={plot.profileRight} y1={priceY(chartValueArea.vah)} y2={priceY(chartValueArea.vah)} stroke="#00D5A0" strokeWidth="1.1"/>
-            <line x1={plot.left} x2={plot.profileRight} y1={priceY(chartValueArea.poc)} y2={priceY(chartValueArea.poc)} stroke="#D84FFF" strokeWidth="1.5"/>
-            <line x1={plot.left} x2={plot.profileRight} y1={priceY(chartValueArea.val)} y2={priceY(chartValueArea.val)} stroke="#00D5A0" strokeWidth="1.1"/>
-            <g><rect x={plot.profileRight - 75} y={priceY(chartValueArea.vah) - 9} width="73" height="18" rx="4" fill="#034A45"/><text x={plot.profileRight - 39} y={priceY(chartValueArea.vah) + 3} textAnchor="middle" className="ict-price-tag-text">VAH {formatICTPrice(chartValueArea.vah, pricePrecision)}</text></g>
-            <g><rect x={plot.profileRight - 75} y={priceY(chartValueArea.poc) - 9} width="73" height="18" rx="4" fill="#5625A4"/><text x={plot.profileRight - 39} y={priceY(chartValueArea.poc) + 3} textAnchor="middle" className="ict-price-tag-text">POC {formatICTPrice(chartValueArea.poc, pricePrecision)}</text></g>
-            <g><rect x={plot.profileRight - 75} y={priceY(chartValueArea.val) - 9} width="73" height="18" rx="4" fill="#034A45"/><text x={plot.profileRight - 39} y={priceY(chartValueArea.val) + 3} textAnchor="middle" className="ict-price-tag-text">VAL {formatICTPrice(chartValueArea.val, pricePrecision)}</text></g>
+            <line x1={plot.left} x2={plot.profileRight} y1={priceY(chartValueArea.vah)} y2={priceY(chartValueArea.vah)} stroke="#10B981" strokeWidth="1.1"/>
+            <line x1={plot.left} x2={plot.profileRight} y1={priceY(chartValueArea.poc)} y2={priceY(chartValueArea.poc)} stroke="#F5C451" strokeWidth="1.5"/>
+            <line x1={plot.left} x2={plot.profileRight} y1={priceY(chartValueArea.val)} y2={priceY(chartValueArea.val)} stroke="#F43F5E" strokeWidth="1.1"/>
+            <g><rect x={plot.profileRight - 75} y={priceY(chartValueArea.vah) - 9} width="73" height="18" rx="4" fill="#064E3B"/><text x={plot.profileRight - 39} y={priceY(chartValueArea.vah) + 3} textAnchor="middle" className="ict-price-tag-text">VAH {formatICTPrice(chartValueArea.vah, pricePrecision)}</text></g>
+            <g><rect x={plot.profileRight - 75} y={priceY(chartValueArea.poc) - 9} width="73" height="18" rx="4" fill="#92400E" stroke="#F5C451" strokeWidth=".8"/><text x={plot.profileRight - 39} y={priceY(chartValueArea.poc) + 3} textAnchor="middle" className="ict-price-tag-text">POC {formatICTPrice(chartValueArea.poc, pricePrecision)}</text></g>
+            <g><rect x={plot.profileRight - 75} y={priceY(chartValueArea.val) - 9} width="73" height="18" rx="4" fill="#881337"/><text x={plot.profileRight - 39} y={priceY(chartValueArea.val) + 3} textAnchor="middle" className="ict-price-tag-text">VAL {formatICTPrice(chartValueArea.val, pricePrecision)}</text></g>
           </g> : null}
           {analysis.latest ? <g><line x1={plot.left} x2={plot.axisLeft - 3} y1={priceY(analysis.latest.close)} y2={priceY(analysis.latest.close)} stroke="#00D5A0" strokeDasharray="3 3"/><rect x={plot.axisLeft + 2} y={priceY(analysis.latest.close) - 10} width="76" height="20" rx="4" fill="#00C995"/><text x={plot.axisLeft + 40} y={priceY(analysis.latest.close) + 4} textAnchor="middle" className="ict-current-price-text">{formatICTPrice(analysis.latest.close, pricePrecision)}</text></g> : null}
           {layers.volumeProfile && !analysis.volumeAvailable ? <text x={plot.profileLeft} y="22" className="ict-volume-unavailable">داده حجم در دسترس نیست</text> : null}

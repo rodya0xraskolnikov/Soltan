@@ -37,7 +37,14 @@ export function TerminalPositionsPanel({ accountConnected, onOpenTradingStatus }
         <div className="reference-account-metrics">
           {(["Equity", "Balance", "Margin", "Free Margin"] as const).map((label) => <div key={label}><span>{label}</span><strong>—</strong></div>)}
           <svg className="reference-account-sparkline" viewBox="0 0 80 30" role="img" aria-label={accountConnected ? "Account equity trend unavailable" : "Account equity trend unavailable because MT5 is not connected"}>
-            <path d="M1 25 9 21 14 23 21 17 27 19 35 10 43 14 50 7 58 11 65 5 72 9 79 2" fill="none" stroke="#00D5A0" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" opacity=".22"/>
+            <defs>
+              <linearGradient id="qt-account-spark-grad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stopColor="#10B981" stopOpacity="0.28" />
+                <stop offset="1" stopColor="#10B981" stopOpacity="0" />
+              </linearGradient>
+            </defs>
+            <polygon points="1,30 1,25 9,21 14,23 21,17 27,19 35,10 43,14 50,7 58,11 65,5 72,9 79,2 79,30" fill="url(#qt-account-spark-grad)" opacity=".35" />
+            <path d="M1 25 9 21 14 23 21 17 27 19 35 10 43 14 50 7 58 11 65 5 72 9 79 2" fill="none" stroke="#10B981" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" opacity=".32" />
           </svg>
         </div>
       </div>

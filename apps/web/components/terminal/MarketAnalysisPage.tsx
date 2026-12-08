@@ -233,7 +233,7 @@ function Sparkline({ values, tone = "green", fill = false, title }: { values: nu
   const high = Math.max(...values);
   const span = high - low || 1;
   const points = values.map((value, index) => `${(index / (values.length - 1)) * 96 + 2},${29 - ((value - low) / span) * 25}`).join(" ");
-  const color = tone === "red" ? "#FF465D" : tone === "blue" ? "#18AFFF" : "#00D6A0";
+  const color = tone === "red" ? "#F43F5E" : tone === "blue" ? "#22D3EE" : "#10B981";
   return <svg className={`ma-sparkline is-${tone}`} viewBox="0 0 100 34" preserveAspectRatio="none" aria-hidden="true">
     {title ? <title>{title}</title> : null}
     {fill ? <polygon points={`2,33 ${points} 98,33`} fill={color} opacity=".12"/> : null}
@@ -271,7 +271,7 @@ function MiniCandles({ candles, label }: { candles: CandlePoint[]; label: string
   </svg>;
 }
 
-function Donut({ value, size = 74, color = "#00D6A0", label }: { value: number | null; size?: number; color?: string; label?: string }) {
+function Donut({ value, size = 74, color = "#10B981", label }: { value: number | null; size?: number; color?: string; label?: string }) {
   if (value === null) return <div className="ma-donut-empty">—</div>;
   const radius = size * 0.37;
   const circumference = 2 * Math.PI * radius;
@@ -293,7 +293,7 @@ function HalfGauge({ value, label }: { value: number | null; label: string }) {
   const progress = circumference * safe / 100;
   return <div className="ma-half-gauge">
     <svg viewBox="0 0 140 82" role="img" aria-label={`${label} ${safe} percent`}>
-      <defs><linearGradient id="ma-gauge-gradient" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stopColor="#00D6A0"/><stop offset="72%" stopColor="#00D6A0"/><stop offset="88%" stopColor="#FFB24D"/><stop offset="100%" stopColor="#FF465D"/></linearGradient></defs>
+      <defs><linearGradient id="ma-gauge-gradient" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stopColor="#10B981"/><stop offset="68%" stopColor="#22D3EE"/><stop offset="86%" stopColor="#F5C451"/><stop offset="100%" stopColor="#F43F5E"/></linearGradient></defs>
       <path d="M15 70 A55 55 0 0 1 125 70" fill="none" stroke="rgba(76,103,160,.24)" strokeWidth="13" strokeLinecap="round"/>
       <path d="M15 70 A55 55 0 0 1 125 70" fill="none" stroke="url(#ma-gauge-gradient)" strokeWidth="13" strokeLinecap="round" strokeDasharray={`${progress} ${circumference}`}/>
     </svg>
@@ -800,7 +800,7 @@ export function MarketAnalysisPage({ datasets, dataset, bars, backtests, latestR
           {orderFlowMode === "footprint" || orderFlowMode === "imbalance" ? <div className="ma-orderflow-unavailable"><Icon name="layers" size={23}/><strong>{orderFlowMode === "footprint" ? "Footprint data unavailable" : "Bid/Ask imbalance unavailable"}</strong><span>این Dataset فقط OHLC و حجم تجمیعی دارد؛ Tick Bid/Ask یا Level‑2 برای محاسبه‌ی Footprint و Imbalance متصل نیست.</span></div> : <div className="ma-orderflow-metrics">
             <div className="ma-flow-metric"><span>{orderFlowMode === "delta" ? "Delta · Last 14 Bars*" : "CVD · Recent 14 Bars*"}</span><strong className={(analytics?.deltaWindow ?? 0) >= 0 ? "is-green" : "is-red"}>{fmtCompact(analytics?.deltaWindow)}</strong><small>{analytics?.volumesAvailable ? `${fmt(analytics.deltaWindowShare, 0)}% net directional share` : "Equal-weight candle-count proxy"}</small><Sparkline values={orderFlowMode === "delta" ? (analytics?.directionalFlow.slice(-14) ?? []) : (analytics?.cumulativeDeltaSeries ?? [])} fill/></div>
             <div className="ma-flow-metric"><span>{orderFlowMode === "delta" ? "Cumulative Delta Proxy*" : "CVD · 80-bar Window*"}</span><strong className={(analytics?.cumulativeDelta ?? 0) >= 0 ? "is-green" : "is-red"}>{fmtCompact(analytics?.cumulativeDelta)}</strong><small>Last {Math.min(80, currentCandles.length)} bars · signed proxy</small><Sparkline values={analytics?.cumulativeDeltaSeries.slice(-28) ?? []} fill/></div>
-            <div className="ma-flow-metric ma-flow-donut"><span>Up / Down Volume Proxy*</span><Donut value={analytics?.buySellShare ?? null} size={69} color="#00D6A0" label="buy volume proxy"/><small>{analytics?.buySellShare == null ? "Unavailable" : `${fmt(analytics.buySellShare, 0)}% up · ${fmt(100 - analytics.buySellShare, 0)}% down · ${analytics.volumesAvailable ? "bar volume" : "bar count"}`}</small></div>
+            <div className="ma-flow-metric ma-flow-donut"><span>Up / Down Volume Proxy*</span><Donut value={analytics?.buySellShare ?? null} size={69} color="#10B981" label="buy volume proxy"/><small>{analytics?.buySellShare == null ? "Unavailable" : `${fmt(analytics.buySellShare, 0)}% up · ${fmt(100 - analytics.buySellShare, 0)}% down · ${analytics.volumesAvailable ? "bar volume" : "bar count"}`}</small></div>
           </div>}
           {showProvenance ? <div className="ma-method-note">* جهت کندل فقط یک Proxy حجمی است؛ Delta و CVD واقعی به Bid/Ask Tick Data نیاز دارند.</div> : null}
         </article>

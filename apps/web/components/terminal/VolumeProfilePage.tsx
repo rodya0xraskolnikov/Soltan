@@ -143,7 +143,7 @@ function VpIcon({
     bars: "M5 20v-7m5 7V7m5 13v-10m5 10V4",
   };
   return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <path d={paths[name]} />
     </svg>
   );
@@ -221,9 +221,9 @@ function CircularMetric({ value, label, strengthLabel }: { value: number; label:
         <svg viewBox="0 0 120 104" aria-hidden="true">
           <defs>
             <linearGradient id={`vp-arc-${uid}`} x1="0" y1="1" x2="1" y2="0">
-              <stop offset="0" stopColor="#2878FF" />
-              <stop offset="0.52" stopColor="#14E5C0" />
-              <stop offset="1" stopColor="#8B5CF6" />
+              <stop offset="0" stopColor="#22D3EE" />
+              <stop offset="0.52" stopColor="#10B981" />
+              <stop offset="1" stopColor="#F5C451" />
             </linearGradient>
           </defs>
           <circle
@@ -570,19 +570,19 @@ function VolumeProfileChart({
             >
               <defs>
                 <linearGradient id={`vp-hist-classic-${uid}`} x1="0" x2="1" y1="0" y2="0">
-                  <stop offset="0" stopColor="#2A4BD7" stopOpacity=".58" />
-                  <stop offset=".62" stopColor="#268CFF" stopOpacity=".92" />
-                  <stop offset="1" stopColor="#4BE1FF" stopOpacity=".96" />
+                  <stop offset="0" stopColor="#0284C7" stopOpacity=".58" />
+                  <stop offset=".62" stopColor="#38BDF8" stopOpacity=".90" />
+                  <stop offset="1" stopColor="#22D3EE" stopOpacity=".96" />
                 </linearGradient>
                 <linearGradient id={`vp-hist-violet-${uid}`} x1="0" x2="1" y1="0" y2="0">
-                  <stop offset="0" stopColor="#5B21B6" stopOpacity=".58" />
-                  <stop offset=".65" stopColor="#8B5CF6" stopOpacity=".92" />
-                  <stop offset="1" stopColor="#38BDF8" stopOpacity=".96" />
+                  <stop offset="0" stopColor="#4F46E5" stopOpacity=".58" />
+                  <stop offset=".65" stopColor="#818CF8" stopOpacity=".90" />
+                  <stop offset="1" stopColor="#22D3EE" stopOpacity=".96" />
                 </linearGradient>
                 <linearGradient id={`vp-value-area-${uid}`} x1="0" x2="1">
-                  <stop offset="0" stopColor="#6D28D9" stopOpacity=".06" />
-                  <stop offset=".45" stopColor="#7C3AED" stopOpacity=".19" />
-                  <stop offset="1" stopColor="#4F46E5" stopOpacity=".28" />
+                  <stop offset="0" stopColor="#22D3EE" stopOpacity=".04" />
+                  <stop offset=".5" stopColor="#38BDF8" stopOpacity=".11" />
+                  <stop offset="1" stopColor="#F5C451" stopOpacity=".14" />
                 </linearGradient>
                 <clipPath id={`vp-plot-clip-${uid}`}>
                   <rect x={plot.left} y={plot.top} width={plot.right - plot.left} height={plot.bottom - plot.top} />
@@ -670,16 +670,16 @@ function VolumeProfileChart({
                 const inValue = profile.valueArea ? bin.price >= profile.valueArea.low && bin.price <= profile.valueArea.high : false;
                 const scaledWidth = width * Math.max(0.55, Math.min(1.4, profileWidth / 100));
                 const fill = isPoc
-                  ? "#FFB547"
+                  ? "#F5C451"
                   : colorPalette === "spectrum"
                     ? getSpectrumBinColor(ratio, inValue)
                     : colorPalette === "violet"
                       ? inValue
                         ? `url(#vp-hist-violet-${uid})`
-                        : "#3F389C"
+                        : "#4338CA"
                       : inValue
                         ? `url(#vp-hist-classic-${uid})`
-                        : "#2E4E9C";
+                        : "#1E40AF";
                 return (
                   <rect
                     key={`profile-${bin.index}`}
@@ -703,14 +703,14 @@ function VolumeProfileChart({
                 {showProfile && flags.lvn
                   ? profile.lvn
                       .filter((node) => node.price >= min && node.price <= max)
-                      .map((node) => <line key={`lvn-${node.binIndex}`} x1={plot.left} x2={plot.right} y1={yFor(node.price)} y2={yFor(node.price)} stroke="#A855F7" strokeWidth="1.1" strokeOpacity="0.28" strokeDasharray="2 5" />)
+                      .map((node) => <line key={`lvn-${node.binIndex}`} x1={plot.left} x2={plot.right} y1={yFor(node.price)} y2={yFor(node.price)} stroke="#818CF8" strokeWidth="1.1" strokeOpacity="0.28" strokeDasharray="2 5" />)
                   : null}
                 {showProfile && flags.vah && profile.valueArea && profile.valueArea.high >= min && profile.valueArea.high <= max ? (
                   <g>
-                    <line x1={plot.left} x2={histogram.right} y1={yFor(profile.valueArea.high)} y2={yFor(profile.valueArea.high)} stroke="#22D3EE" strokeWidth="1.25" strokeDasharray="5 3" />
+                    <line x1={plot.left} x2={histogram.right} y1={yFor(profile.valueArea.high)} y2={yFor(profile.valueArea.high)} stroke="#10B981" strokeWidth="1.25" strokeDasharray="5 3" />
                     {showVolumeLabels ? (
                       <g>
-                        <rect x={histogram.left + 2} y={yFor(profile.valueArea.high) - 8.5} width="46" height="17" rx="4" fill="rgba(8, 122, 165, 0.92)" stroke="#22D3EE" strokeOpacity="0.65" />
+                        <rect x={histogram.left + 2} y={yFor(profile.valueArea.high) - 8.5} width="46" height="17" rx="4" fill="rgba(6, 78, 59, 0.92)" stroke="#10B981" strokeOpacity="0.72" />
                         <text x={histogram.left + 25} y={yFor(profile.valueArea.high) + 3.2} textAnchor="middle" className="vp-level-cyan">
                           VAH
                         </text>
@@ -720,10 +720,10 @@ function VolumeProfileChart({
                 ) : null}
                 {showProfile && flags.val && profile.valueArea && profile.valueArea.low >= min && profile.valueArea.low <= max ? (
                   <g>
-                    <line x1={plot.left} x2={histogram.right} y1={yFor(profile.valueArea.low)} y2={yFor(profile.valueArea.low)} stroke="#A855F7" strokeWidth="1.25" strokeDasharray="5 3" />
+                    <line x1={plot.left} x2={histogram.right} y1={yFor(profile.valueArea.low)} y2={yFor(profile.valueArea.low)} stroke="#F43F5E" strokeWidth="1.25" strokeDasharray="5 3" />
                     {showVolumeLabels ? (
                       <g>
-                        <rect x={histogram.left + 2} y={yFor(profile.valueArea.low) - 8.5} width="46" height="17" rx="4" fill="rgba(91, 33, 182, 0.9)" stroke="#A855F7" strokeOpacity="0.65" />
+                        <rect x={histogram.left + 2} y={yFor(profile.valueArea.low) - 8.5} width="46" height="17" rx="4" fill="rgba(136, 19, 55, 0.90)" stroke="#F43F5E" strokeOpacity="0.72" />
                         <text x={histogram.left + 25} y={yFor(profile.valueArea.low) + 3.2} textAnchor="middle" className="vp-level-purple">
                           VAL
                         </text>
@@ -733,10 +733,10 @@ function VolumeProfileChart({
                 ) : null}
                 {showProfile && flags.poc && profile.poc !== null && profile.poc >= min && profile.poc <= max ? (
                   <g>
-                    <line x1={plot.left} x2={histogram.right} y1={yFor(profile.poc)} y2={yFor(profile.poc)} stroke="#FFB547" strokeWidth="1.6" />
+                    <line x1={plot.left} x2={histogram.right} y1={yFor(profile.poc)} y2={yFor(profile.poc)} stroke="#F5C451" strokeWidth="1.6" />
                     {showVolumeLabels ? (
                       <g>
-                        <rect x={histogram.left + 2} y={yFor(profile.poc) - 9.5} width="98" height="19" rx="5" fill="#1D4ED8" stroke="#60A5FA" strokeOpacity=".85" />
+                        <rect x={histogram.left + 2} y={yFor(profile.poc) - 9.5} width="98" height="19" rx="5" fill="#92400E" stroke="#F5C451" strokeOpacity=".92" />
                         <text x={histogram.left + 51} y={yFor(profile.poc) + 3.5} textAnchor="middle" className="vp-level-label">
                           POC · {fmt(profile.poc)}
                         </text>

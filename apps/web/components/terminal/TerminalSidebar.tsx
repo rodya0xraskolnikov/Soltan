@@ -44,20 +44,26 @@ function BrandMark() {
   return (
     <svg className="reference-brand-image" viewBox="0 0 48 48" aria-hidden="true" focusable="false">
       <defs>
-        <linearGradient id="qt-mark-top" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#B79AFF"/><stop offset="1" stopColor="#6D42F5"/></linearGradient>
-        <linearGradient id="qt-mark-left" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#7D50FF"/><stop offset="1" stopColor="#4B22C8"/></linearGradient>
-        <linearGradient id="qt-mark-right" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#8C5BFF"/><stop offset="1" stopColor="#32168F"/></linearGradient>
+        <linearGradient id="qt-gold-top" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#FEF08A" />
+          <stop offset="0.55" stopColor="#F5C451" />
+          <stop offset="1" stopColor="#D99B1E" />
+        </linearGradient>
+        <linearGradient id="qt-gold-left" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#F5C451" />
+          <stop offset="1" stopColor="#A16207" />
+        </linearGradient>
+        <linearGradient id="qt-gold-right" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#B45309" />
+          <stop offset="1" stopColor="#5C3404" />
+        </linearGradient>
       </defs>
-      <path d="M24 2 37 9.4 24 16.8 11 9.4Z" fill="url(#qt-mark-top)"/>
-      <path d="M11 9.4 24 16.8V32L11 24.5Z" fill="url(#qt-mark-left)"/>
-      <path d="M37 9.4 24 16.8V32L37 24.5Z" fill="url(#qt-mark-right)"/>
-      <path d="M11 20 24 27.5 11 35 2 29.8Z" fill="url(#qt-mark-top)"/>
-      <path d="M2 29.8 11 35V45L2 39.8Z" fill="url(#qt-mark-left)"/>
-      <path d="M24 27.5 11 35V45L24 37.5Z" fill="url(#qt-mark-right)"/>
-      <path d="M37 20 46 25.2 33 32.7 24 27.5Z" fill="url(#qt-mark-top)"/>
-      <path d="M24 27.5 33 32.7V42.7L24 37.5Z" fill="url(#qt-mark-left)"/>
-      <path d="M46 25.2 33 32.7V42.7L46 35.2Z" fill="url(#qt-mark-right)"/>
-      <path d="M24 2V16.8" stroke="rgba(255,255,255,.35)" strokeWidth=".7"/>
+      <path d="M24 3 41 13.5 24 24 7 13.5Z" fill="url(#qt-gold-top)" />
+      <path d="M7 13.5 24 24V44L7 33.5Z" fill="url(#qt-gold-left)" />
+      <path d="M41 13.5 24 24V44L41 33.5Z" fill="url(#qt-gold-right)" />
+      <path d="M24 9.5 34.5 16 24 22.5 13.5 16Z" fill="rgba(255, 251, 235, 0.28)" />
+      <path d="M24 3 41 13.5 41 33.5 24 44 7 33.5 7 13.5Z" fill="none" stroke="rgba(254, 240, 138, 0.65)" strokeWidth="0.9" />
+      <path d="M24 24V44M7 13.5 24 24 41 13.5" fill="none" stroke="rgba(255, 255, 255, 0.34)" strokeWidth="0.85" />
     </svg>
   );
 }

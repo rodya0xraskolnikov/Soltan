@@ -234,7 +234,7 @@ function TinySpark({ values, color = "#16DDB4" }: { values: number[]; color?: st
   return <svg className="pa-spark" viewBox="0 0 100 38" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor={color} stopOpacity=".28"/><stop offset="1" stopColor={color} stopOpacity="0"/></linearGradient></defs><polygon points={`0,38 ${points} 100,38`} fill={`url(#${gradientId})`}/><polyline points={points} fill="none" stroke={color} strokeWidth="1.8" vectorEffect="non-scaling-stroke"/></svg>;
 }
 function MetricCard({ title, icon, value, subtitle, tone, spark }: { title: string; icon: TerminalIconName; value: string; subtitle: string; tone: string; spark: number[] }) {
-  return <article className={`pa-metric glass-card tone-${tone}`}><div className="pa-metric-icon"><TerminalIcon name={icon} size={23}/></div><div className="pa-metric-copy"><span>{title}</span><strong>{value}</strong><small>{subtitle}</small></div><TinySpark values={spark} color={tone === "red" ? "#FF5267" : tone === "purple" ? "#A855F7" : tone === "blue" ? "#22BCEB" : "#00D6A0"}/></article>;
+  return <article className={`pa-metric glass-card tone-${tone}`}><div className="pa-metric-icon"><TerminalIcon name={icon} size={23}/></div><div className="pa-metric-copy"><span>{title}</span><strong>{value}</strong><small>{subtitle}</small></div><TinySpark values={spark} color={tone === "red" ? "#F43F5E" : tone === "purple" ? "#818CF8" : tone === "blue" ? "#22D3EE" : "#10B981"}/></article>;
 }
 
 export function PriceActionPage({ datasets, dataset, bars, volumeSource, isLoadingBars, isReadOnly, onSelectDataset, onSelectTimeframe, onGoDashboard, storageScope }: Props) {
@@ -298,7 +298,7 @@ export function PriceActionPage({ datasets, dataset, bars, volumeSource, isLoadi
     const marker: ChartEventMarker = {
       time_utc: confirmationCandle.time,
       position: swing.type === "high" ? "aboveBar" : "belowBar",
-      color: swing.type === "high" ? "#FFB547" : "#00D6A0",
+      color: swing.type === "high" ? "#F5C451" : "#10B981",
       shape: "circle",
       text: swing.label,
     };

@@ -182,12 +182,12 @@ export function ReferenceChartOverlays({ bars, volumeSource, symbol, timeframe, 
   const orderBlock = detections.orderBlock;
   const structure = detections.structure;
   const layers = [
-    { label: "Market Structure", color: "#12D98B", active: Boolean(structure) },
-    { label: "Order Blocks", color: "#FF3B5C", active: Boolean(orderBlock) },
-    { label: "Fair Value Gap", color: "#7C4DFF", active: Boolean(fvg) },
-    { label: "Liquidity Zones", color: "#F5A524", active: detections.liquidity.length > 0 },
-    { label: "Volume Profile", color: "#1F6FFF", active: Boolean(profile?.bins.length) },
-    { label: "VWAP", color: "#34AFFF", active: indicators.includes("VWAP") },
+    { label: "Market Structure", color: "#10B981", active: Boolean(structure) },
+    { label: "Order Blocks", color: "#F43F5E", active: Boolean(orderBlock) },
+    { label: "Fair Value Gap", color: "#818CF8", active: Boolean(fvg) },
+    { label: "Liquidity Zones", color: "#F5C451", active: detections.liquidity.length > 0 },
+    { label: "Volume Profile", color: "#22D3EE", active: Boolean(profile?.bins.length) },
+    { label: "VWAP", color: "#38BDF8", active: indicators.includes("VWAP") },
   ];
 
   return (

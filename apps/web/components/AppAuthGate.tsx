@@ -122,8 +122,14 @@ export default function AppAuthGate({ children }: { children: ReactNode }) {
   return (
     <main className="auth-page" dir="rtl">
       <section className="auth-card" aria-labelledby="auth-title">
-        <div className="auth-brand-mark" aria-hidden="true">Q</div>
-        <p className="auth-eyebrow">XAUUSD · RESEARCH WORKBENCH</p>
+        <div className="auth-brand-mark" aria-hidden="true">
+          <svg width="26" height="26" viewBox="0 0 48 48" focusable="false">
+            <path d="M24 3 41 13.5 24 24 7 13.5Z" fill="#FEF08A" />
+            <path d="M7 13.5 24 24V44L7 33.5Z" fill="#F5C451" />
+            <path d="M41 13.5 24 24V44L41 33.5Z" fill="#9A6408" />
+          </svg>
+        </div>
+        <p className="auth-eyebrow">QUANTUMTRADE · XAUUSD INTELLIGENCE</p>
         <h1 id="auth-title">ورود به محیط پژوهش</h1>
         <p className="auth-description">برای دسترسی به دیتاست‌ها، استراتژی‌ها و بک‌تست‌های ذخیره‌شده وارد حساب خود شوید.</p>
 

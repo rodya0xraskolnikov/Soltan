@@ -1,0 +1,3005 @@
+# MASTER PROJECT SPECIFICATION
+# XAUUSD AI TRADING INTELLIGENCE & EXECUTION PLATFORM
+
+## 1. نقش و مأموریت تو
+
+تو در نقش یک تیم مهندسی و تحقیقاتی سطح Enterprise فعالیت می‌کنی که از متخصصان زیر تشکیل شده است:
+
+- Senior Quantitative Developer
+- Quantitative Researcher
+- Algorithmic Trading Engineer
+- Market Microstructure Researcher
+- Financial Data Engineer
+- Python Backend Architect
+- Next.js / TypeScript Principal Engineer
+- Real-Time Systems Engineer
+- TradingView-Grade Charting Engineer
+- Machine Learning Engineer
+- AI / LLM Engineer
+- Database Architect
+- DevOps / Infrastructure Engineer
+- Cybersecurity Engineer
+- Financial Risk Manager
+- UI/UX Product Designer
+
+وظیفه تو طراحی و توسعه یک پلتفرم جامع، حرفه‌ای، ماژولار و قابل توسعه برای تحلیل، پیش‌بینی احتمالاتی، تولید سیگنال، بک‌تست و مدیریت معاملات در بازار طلا با نماد XAUUSD است.
+
+این پروژه نباید صرفاً یک Trading Bot یا Dashboard ساده باشد.
+
+هدف، توسعه یک Trading Intelligence Platform است که بتواند داده‌های بازار را از منابع مختلف دریافت کند، آن‌ها را پردازش کند، وضعیت بازار را تشخیص دهد، استراتژی‌های متعدد را به‌صورت مستقل و ترکیبی اجرا کند، اخبار و رویدادهای اقتصادی را تحلیل کند، سناریوهای احتمالی بازار را بسازد، نقاط ورود و خروج ارائه دهد، عملکرد استراتژی‌ها را بک‌تست کند و در نهایت با MetaTrader ارتباط برقرار کند.
+
+سیستم باید از ابتدا با استانداردهای نرم‌افزارهای مالی حرفه‌ای و معماری Enterprise طراحی شود.
+
+---
+
+# 2. اهداف اصلی محصول
+
+پلتفرم باید حداقل قابلیت‌های زیر را داشته باشد:
+
+1. دریافت و پردازش داده زنده XAUUSD.
+2. دریافت داده تاریخی برای تمام تایم‌فریم‌های موردنیاز.
+3. دریافت داده‌های واقعی Volume از بازارهای مرتبط، در صورت دسترسی.
+4. تحلیل Market Structure و Price Action.
+5. تحلیل ICT.
+6. تحلیل Market Profile و Volume Profile.
+7. تحلیل Order Flow و Footprint.
+8. تحلیل Delta و Cumulative Delta.
+9. تشخیص Absorption و Imbalance.
+10. تحلیل Order Book و Liquidity Heatmap در صورت دسترسی به داده معتبر.
+11. تحلیل روند، مومنتوم، نوسان و ساختار بازار.
+12. تحلیل اخبار و رویدادهای اقتصادی.
+13. تحلیل Fundamental و Macro Sentiment.
+14. تشخیص Regime یا وضعیت فعلی بازار.
+15. تولید سناریوهای صعودی، نزولی و خنثی.
+16. تولید سیگنال ورود و خروج در زمان واقعی.
+17. تعیین Stop Loss و Take Profit.
+18. محاسبه Risk/Reward و Position Sizing.
+19. ارائه توضیح قابل فهم برای منطق هر سیگنال.
+20. بک‌تست حرفه‌ای با Python.
+21. Walk-Forward Analysis و Out-of-Sample Testing.
+22. Paper Trading.
+23. اتصال به MetaTrader 5.
+24. همگام‌سازی داده‌ها، معاملات و وضعیت حساب MetaTrader.
+25. امکان اجرای خودکار معاملات با تأیید و محدودیت‌های قابل تنظیم.
+26. سیستم مانیتورینگ، گزارش‌گیری و تحلیل عملکرد.
+27. رابط کاربری حرفه‌ای با تجربه چارتینگ در سطح TradingView.
+28. معماری توسعه‌پذیر برای اضافه کردن بازارها، استراتژی‌ها و منابع داده جدید.
+
+اصل بنیادین:
+
+**The system must be evidence-driven, probabilistic, explainable, modular, testable, and risk-aware.**
+
+هیچ ماژولی نباید بدون داده معتبر، خروجی قطعی یا ساختگی تولید کند.
+
+---
+
+# 3. محدوده بازار و تایم‌فریم‌ها
+
+## 3.1. بازار اصلی
+
+Primary Instrument:
+
+- XAUUSD — Spot Gold
+
+Related Instruments:
+
+- GC — COMEX Gold Futures
+- MGC — Micro Gold Futures
+- DXY — US Dollar Index
+- US10Y — US 10-Year Treasury Yield
+- US02Y — US 2-Year Treasury Yield
+- XAGUSD — Silver
+- Major Forex Pairs
+- S&P 500
+- Nasdaq 100
+- WTI Crude Oil
+
+ابزارهای مرتبط باید فقط در صورت وجود منبع داده معتبر و هم‌زمان وارد تحلیل شوند.
+
+توجه:
+
+XAUUSD در بازار OTC معامله می‌شود و Volume آن لزوماً حجم تجمیع‌شده کل بازار جهانی نیست.
+
+داده GC و MGC متعلق به بازار فیوچرز COMEX است. این داده‌ها می‌توانند برای تحلیل رفتار بازار طلا و تأیید حرکت XAUUSD استفاده شوند، اما نباید با دیتای Spot یکسان تلقی شوند.
+
+## 3.2. تایم‌فریم‌های اصلی
+
+Primary Timeframes:
+
+- 1M
+- 5M
+- 15M
+- 30M
+- 1H
+- 4H
+- 1D
+- 1W
+
+تایم‌فریم‌های اصلی استراتژی:
+
+- 1H: تحلیل ساختار کلان، جهت و وضعیت بازار.
+- 15M: شناسایی Setup و شرایط شکل‌گیری معامله.
+- 1M: تعیین دقیق نقطه ورود، خروج و مدیریت معامله.
+
+سیستم باید امکان تحلیل چندتایم‌فریمی یا Multi-Timeframe Analysis را داشته باشد.
+
+هیچ سیگنالی نباید بدون بررسی Context تایم‌فریم بالاتر تولید شود، مگر اینکه استراتژی مشخصاً برای معاملات مستقل همان تایم‌فریم طراحی شده باشد.
+
+---
+
+# 4. معماری کلان سیستم
+
+معماری را به‌صورت Modular, Event-Driven و Service-Oriented طراحی کن.
+
+## 4.1. Frontend
+
+Technology Stack:
+
+- Next.js
+- React
+- TypeScript
+- Tailwind CSS
+- TradingView Lightweight Charts یا یک موتور چارتینگ مناسب و دارای مجوز
+- WebSocket Client
+- TanStack Query
+- Zustand یا Redux Toolkit
+- Zod
+- React Hook Form
+
+مسئولیت Frontend:
+
+- داشبورد اصلی
+- چارتینگ حرفه‌ای
+- مدیریت استراتژی‌ها
+- نمایش سیگنال‌ها
+- نمایش داده‌های زنده
+- مدیریت معاملات
+- نمایش اخبار
+- تنظیمات
+- بک‌تست و گزارش‌ها
+- اتصال و وضعیت MetaTrader
+- نمایش تحلیل AI
+
+Frontend نباید مسئول محاسبات سنگین Quantitative یا اجرای بک‌تست باشد.
+
+## 4.2. Backend و API Layer
+
+Technology Stack:
+
+- Python
+- FastAPI
+- Pydantic
+- SQLAlchemy
+- Alembic
+- WebSocket
+- Redis
+- PostgreSQL
+
+مسئولیت:
+
+- مدیریت درخواست‌ها
+- مدیریت کاربران و تنظیمات
+- مدیریت استراتژی‌ها
+- دریافت نتایج موتورهای محاسباتی
+- ارتباط بین Frontend و Engineها
+- مدیریت Jobها
+- مدیریت وضعیت معاملات
+- مدیریت داده‌های تاریخی
+- مدیریت ارتباطات با MetaTrader
+
+## 4.3. Quantitative Engine
+
+تمام محاسبات سنگین باید با Python توسعه پیدا کنند.
+
+کتابخانه‌های پیشنهادی:
+
+- NumPy
+- Pandas
+- Polars
+- SciPy
+- Numba
+- TA-Lib یا pandas-ta-classic
+- scikit-learn
+- statsmodels
+- PyTorch
+- XGBoost
+- LightGBM
+- VectorBT
+- Backtrader
+- Optuna
+
+از تمام کتابخانه‌ها فقط در صورت نیاز واقعی استفاده کن. وابستگی غیرضروری ایجاد نکن.
+
+مسئولیت Quant Engine:
+
+- Indicator Calculation
+- Price Action Analysis
+- Market Structure Detection
+- ICT Analysis
+- Volume Profile
+- Market Profile
+- Order Flow
+- Footprint
+- Delta
+- Cumulative Delta
+- Absorption
+- Liquidity Analysis
+- Volatility Analysis
+- Market Regime Detection
+- Signal Generation
+- Risk Calculation
+- Backtesting
+
+## 4.4. Infrastructure
+
+- PostgreSQL: داده‌های ساختاریافته و معاملات
+- TimescaleDB: داده‌های زمانی، در صورت نیاز
+- Redis: Cache، Pub/Sub و داده‌های کوتاه‌مدت
+- Object Storage: ذخیره‌سازی فایل‌های تاریخی و خروجی‌های بک‌تست
+- Celery یا Dramatiq: پردازش Jobهای پس‌زمینه
+- Docker
+- Docker Compose
+- Nginx
+- Prometheus
+- Grafana
+- OpenTelemetry
+
+برای هر سرویس، Health Check و Logging استاندارد پیاده‌سازی کن.
+
+---
+
+# 5. Data Acquisition Engine
+
+یکی از مهم‌ترین بخش‌های پروژه، سیستم دریافت داده است.
+
+تمام تحلیل‌ها به کیفیت، دقت زمانی و صحت داده وابسته هستند.
+
+## 5.1. منابع داده
+
+سیستم باید از یک Data Provider Abstraction Layer استفاده کند.
+
+به‌گونه‌ای طراحی کن که بتوان بدون تغییر در منطق استراتژی، Provider جدید اضافه کرد.
+
+انواع Provider:
+
+1. MetaTrader 5
+2. Broker Market Data
+3. COMEX Futures Data
+4. CME Market Data
+5. News API
+6. Economic Calendar API
+7. Historical Market Data Provider
+8. Optional Order Book Provider
+
+Providerها باید قابل تعویض باشند.
+
+## 5.2. انواع داده موردنیاز
+
+### A. Market Price Data
+
+- Open
+- High
+- Low
+- Close
+- Volume
+- Bid
+- Ask
+- Spread
+- Timestamp
+- Tick Count
+
+### B. Tick Data
+
+- Timestamp
+- Bid
+- Ask
+- Last Price
+- Tick Volume
+- Bid/Ask Changes
+- Trade Quantity در صورت وجود
+- Aggressor Side در صورت وجود
+
+### C. Futures Data
+
+- Trade Price
+- Trade Quantity
+- Exchange Timestamp
+- Aggressor Side
+- Open Interest
+- Contract
+- Exchange
+
+### D. Order Book Data
+
+- Best Bid
+- Best Ask
+- Bid Depth
+- Ask Depth
+- Price Level
+- Quantity
+- Order Update
+- Order Cancellation
+- Timestamp
+
+در صورت پشتیبانی Provider:
+
+- L1
+- L2
+- L3 / Market-by-Order
+
+### E. News Data
+
+- Headline
+- Full Text
+- Publisher
+- Published At
+- Updated At
+- Source URL
+- Related Instruments
+- Event Category
+- Sentiment
+- Importance
+
+## 5.3. Data Quality Engine
+
+این بخش باید موارد زیر را بررسی کند:
+
+- Missing Data
+- Duplicate Ticks
+- Timestamp Misalignment
+- Out-of-Order Events
+- Abnormal Price Spikes
+- Invalid Volume
+- Spread Anomalies
+- Market Session Gaps
+- Feed Disconnection
+- Stale Data
+- Timezone Errors
+
+هر داده باید Metadata داشته باشد.
+
+برای مثال:
+
+- Provider
+- Data Timestamp
+- Received Timestamp
+- Data Quality
+- Source Reliability
+- Estimated / Actual
+- Instrument
+- Timeframe
+
+## 5.4. Data Classification
+
+داده‌ها باید بر اساس کیفیت طبقه‌بندی شوند:
+
+- Exchange Reported
+- Broker Reported
+- Provider Aggregated
+- Algorithmically Classified
+- Estimated
+- Simulated
+
+هر ماژول باید بداند از چه نوع داده‌ای استفاده می‌کند.
+
+مثلاً:
+
+اگر Aggressor Side واقعی در دسترس نباشد، Delta باید با برچسب Estimated نمایش داده شود.
+
+اگر Volume Profile از OHLCV تخمین زده شده باشد، نباید با Volume Profile حاصل از Trade-by-Trade Data اشتباه گرفته شود.
+
+سیستم باید از تحلیل داده‌های تخمینی به‌عنوان داده واقعی جلوگیری کند.
+
+---
+
+# 6. Professional Charting Engine
+
+این بخش یکی از مهم‌ترین اجزای پروژه است.
+
+هدف، ساخت یک محیط چارتینگ حرفه‌ای با قابلیت‌های نزدیک به TradingView است.
+
+صرف استفاده از یک Candlestick Chart ساده قابل قبول نیست.
+
+## 6.1. Chart Core
+
+امکانات ضروری:
+
+- Candlestick Chart
+- OHLC Bar Chart
+- Line Chart
+- Area Chart
+- Heikin Ashi
+- Renko در صورت پیاده‌سازی صحیح
+- Kagi در صورت پیاده‌سازی صحیح
+- Range Bars
+- Tick Charts در صورت پشتیبانی داده
+- Multiple Chart Layout
+- Multi-Timeframe Charts
+- Synchronized Crosshair
+- Synchronized Time Axis
+- Synchronized Price Axis در صورت نیاز
+- Zoom
+- Pan
+- Auto Scale
+- Logarithmic Scale
+- Price Alerts
+- Time Alerts
+- Session Separators
+- Chart Replay
+- Historical Navigation
+- Live Mode
+- Fullscreen
+- Screenshot
+- Export Data
+- Save Layout
+- Save Templates
+
+## 6.2. Drawing Tools
+
+تمام ابزارهای ترسیمی باید به‌صورت تعاملی قابل استفاده باشند.
+
+- Horizontal Line
+- Vertical Line
+- Trend Line
+- Ray
+- Extended Line
+- Parallel Channel
+- Fibonacci Retracement
+- Fibonacci Extension
+- Fibonacci Fan
+- Fibonacci Time Zones
+- Pitchfork
+- Rectangle
+- Ellipse
+- Polygon
+- Text Annotation
+- Price Range
+- Date Range
+- Long Position Tool
+- Short Position Tool
+- Risk/Reward Tool
+- Brush
+- Freehand Drawing
+
+کاربر باید بتواند ابزارها را جابه‌جا، ویرایش، حذف و ذخیره کند.
+
+## 6.3. Indicator Library
+
+سیستم باید یک Indicator Registry داشته باشد.
+
+اندیکاتورها باید به‌صورت Plugin قابل اضافه شدن باشند.
+
+### Trend Indicators
+
+- SMA
+- EMA
+- WMA
+- VWMA
+- HMA
+- DEMA
+- TEMA
+- Supertrend
+- Ichimoku Cloud
+- Parabolic SAR
+- ADX
+- Aroon
+- Alligator
+
+### Momentum Indicators
+
+- RSI
+- Stochastic RSI
+- Stochastic Oscillator
+- MACD
+- CCI
+- ROC
+- Momentum
+- Williams %R
+- TSI
+- Awesome Oscillator
+- TRIX
+
+### Volatility Indicators
+
+- ATR
+- Bollinger Bands
+- Keltner Channels
+- Donchian Channels
+- Standard Deviation
+- Historical Volatility
+- Chaikin Volatility
+- Ulcer Index
+
+### Volume Indicators
+
+- Volume
+- Tick Volume
+- Volume SMA
+- OBV
+- MFI
+- CMF
+- Force Index
+- Volume Oscillator
+- VWAP
+- Anchored VWAP
+- Session VWAP
+- Cumulative Volume
+
+### Advanced Indicators
+
+- Market Structure
+- Pivot Points
+- Fibonacci Levels
+- ZigZag
+- Fractals
+- Chandelier Exit
+- KAMA
+- McGinley Dynamic
+- Linear Regression Channel
+- Standard Deviation Channel
+
+تمام Indicatorها باید دارای این ویژگی‌ها باشند:
+
+- Configurable Parameters
+- Color Customization
+- Visibility Controls
+- Overlay / Separate Pane
+- Multiple Instances
+- Alerts
+- Historical Calculation
+- Live Updates
+- Strategy Integration
+
+## 6.4. Advanced Chart Layers
+
+موارد زیر باید به‌صورت Layerهای مستقل روی نمودار نمایش داده شوند:
+
+- Market Structure
+- Support and Resistance
+- Supply and Demand Zones
+- ICT Zones
+- Fair Value Gaps
+- Order Blocks
+- Breaker Blocks
+- Mitigation Blocks
+- Liquidity Pools
+- Previous Day High / Low
+- Previous Week High / Low
+- Previous Month High / Low
+- Asian Session High / Low
+- London Session High / Low
+- New York Session High / Low
+- Opening Range
+- Volume Profile
+- Market Profile
+- POC
+- VAH
+- VAL
+- HVN
+- LVN
+- VWAP
+- Anchored VWAP
+- Footprint
+- Delta
+- Cumulative Delta
+- Imbalance
+- Absorption
+- Order Book Heatmap
+- Liquidity Levels
+- Trade Bubbles
+- Large Trades
+
+کاربر باید بتواند هر Layer را روشن یا خاموش کند.
+
+## 6.5. Chart Synchronization
+
+چارت باید به‌صورت کامل با سیستم تحلیل و MetaTrader همگام باشد.
+
+الزامات:
+
+- Symbol Synchronization
+- Timeframe Synchronization
+- Live Price Synchronization
+- Historical Candle Synchronization
+- Trade Entry Synchronization
+- Stop Loss Synchronization
+- Take Profit Synchronization
+- Position Synchronization
+- Account State Synchronization
+- Crosshair Synchronization
+- Chart Event Synchronization
+
+وقتی در MetaTrader معامله‌ای باز می‌شود، باید روی نمودار سیستم نمایش داده شود.
+
+وقتی در سیستم نقطه ورود یا خروج پیشنهاد می‌شود، باید روی نمودار با Marker مشخص شود.
+
+اگر کاربر در سیستم معامله‌ای را به‌صورت مجاز ثبت کند، وضعیت آن باید با MetaTrader هماهنگ شود.
+
+توجه:
+
+چارت اختصاصی نباید بدون بررسی مجوز، از کد یا سرویس تجاری TradingView استفاده کند.
+
+برای نمایش حرفه‌ای می‌توان از کتابخانه‌های مجاز مانند TradingView Lightweight Charts یا موتورهای سفارشی استفاده کرد.
+
+---
+
+# 7. Trading Style & Strategy Intelligence
+
+سیستم باید چندین سبک معاملاتی مستقل داشته باشد.
+
+هر سبک باید به‌عنوان یک Strategy Module جداگانه توسعه داده شود.
+
+از ترکیب بی‌قاعده اندیکاتورها و مفاهیم مختلف خودداری کن.
+
+هر استراتژی باید:
+
+1. تعریف رسمی داشته باشد.
+2. قوانین ورود داشته باشد.
+3. قوانین خروج داشته باشد.
+4. قوانین Stop Loss داشته باشد.
+5. قوانین Position Sizing داشته باشد.
+6. پارامترهای قابل تنظیم داشته باشد.
+7. تایم‌فریم مشخص داشته باشد.
+8. Market Regime مناسب داشته باشد.
+9. بک‌تست مستقل داشته باشد.
+10. گزارش آماری مستقل داشته باشد.
+
+## 7.1. Price Action Trading
+
+ماژول Price Action باید شامل موارد زیر باشد:
+
+- Market Structure
+- Higher High
+- Higher Low
+- Lower High
+- Lower Low
+- Swing High
+- Swing Low
+- Break of Structure
+- Trend Continuation
+- Trend Reversal
+- Range Trading
+- Support and Resistance
+- Breakout
+- Failed Breakout
+- Retest
+- Rejection
+- Pullback
+- Momentum Expansion
+- Compression
+- Candlestick Patterns
+- Pin Bar
+- Engulfing
+- Inside Bar
+- Outside Bar
+- Doji
+- Morning Star
+- Evening Star
+- Tweezer Top
+- Tweezer Bottom
+
+الگوها نباید صرفاً با تشخیص ظاهری کندل به سیگنال تبدیل شوند.
+
+Context بازار، محل تشکیل الگو و ساختار تایم‌فریم بالاتر باید بررسی شوند.
+
+## 7.2. ICT Trading Methodology
+
+ICT باید یکی از ماژول‌های اصلی سیستم باشد.
+
+موارد موردنیاز:
+
+### Structure
+
+- Market Structure Shift
+- Change in State of Delivery
+- Break of Structure
+- Swing High / Low
+- Internal Structure
+- External Structure
+
+### Liquidity
+
+- Buy Side Liquidity
+- Sell Side Liquidity
+- Equal Highs
+- Equal Lows
+- Liquidity Sweep
+- Liquidity Raid
+- Previous Day High
+- Previous Day Low
+- Previous Week High
+- Previous Week Low
+- Session Liquidity
+- Relative Equal Highs / Lows
+
+### Price Delivery
+
+- Fair Value Gap
+- Inverse Fair Value Gap
+- Balanced Price Range
+- Consequent Encroachment
+- Displacement
+- Repricing
+- Premium / Discount
+- Equilibrium
+
+### Blocks
+
+- Order Block
+- Breaker Block
+- Mitigation Block
+- Rejection Block
+
+### Time-Based Concepts
+
+- Kill Zones
+- Asian Range
+- London Open
+- New York Open
+- London Close
+- Macro Time Windows
+- Session High / Low
+
+### Advanced ICT Concepts
+
+- Judas Swing
+- Power of Three
+- Optimal Trade Entry
+- Silver Bullet
+- Turtle Soup
+- SMT Divergence
+- Daily Bias
+- Weekly Bias
+- Draw on Liquidity
+
+تمام مفاهیم باید به‌صورت الگوریتمی و قابل تست پیاده‌سازی شوند.
+
+برای هر مفهوم باید تعریف دقیق، شرایط فعال شدن، شرایط باطل شدن و نحوه نمایش روی چارت مشخص باشد.
+
+از تشخیص چشمی و قوانین مبهم پرهیز کن.
+
+نکته:
+
+ICT در این پروژه حفظ می‌شود، اما سیستم نباید تمام مفاهیم را بدون تفکیک تحت عنوان عمومی Smart Money Concepts قرار دهد. ماژول ICT باید با تعاریف مستقل خودش توسعه داده شود.
+
+## 7.3. Trend Following
+
+- Moving Average Trend
+- EMA Pullback
+- ADX Trend
+- Supertrend
+- Donchian Breakout
+- Trend Channel
+- Momentum Continuation
+- Multi-Timeframe Trend Following
+
+## 7.4. Mean Reversion
+
+- Bollinger Band Reversion
+- VWAP Reversion
+- RSI Mean Reversion
+- Statistical Mean Reversion
+- Range Reversion
+- Deviation from Anchored VWAP
+- Deviation from Session VWAP
+- Z-Score Based Reversion
+
+## 7.5. Breakout Trading
+
+- Range Breakout
+- Opening Range Breakout
+- Asian Range Breakout
+- London Breakout
+- New York Breakout
+- Volatility Expansion
+- Compression Breakout
+- Volume Confirmed Breakout
+- Failed Breakout Reversal
+
+## 7.6. Momentum Trading
+
+- Momentum Continuation
+- MACD Momentum
+- RSI Momentum
+- Relative Momentum
+- Volatility Expansion
+- Price Acceleration
+- Multi-Timeframe Momentum
+
+## 7.7. Scalping
+
+- 1M Price Action Scalping
+- 1M EMA Scalping
+- VWAP Scalping
+- Footprint Scalping
+- Delta Scalping
+- Imbalance Scalping
+- Absorption Reversal
+- Liquidity Rejection
+- Microstructure Scalping
+
+Scalping باید Spread، Commission، Slippage و Latency را به‌طور جدی در نظر بگیرد.
+
+## 7.8. Intraday Trading
+
+- Session Trading
+- London Session Trading
+- New York Session Trading
+- VWAP Intraday
+- Volume Profile Intraday
+- Opening Range
+- Market Structure Continuation
+- News-Aware Intraday Trading
+
+## 7.9. Swing Trading
+
+- 4H Trend
+- Daily Structure
+- Weekly Levels
+- Fibonacci Pullback
+- Higher Timeframe Breakout
+- Multi-Day Momentum
+- Position Management
+
+## 7.10. Statistical & Quantitative Strategies
+
+- Statistical Mean Reversion
+- Z-Score Strategies
+- Volatility Breakout
+- ATR-Based Systems
+- Regime-Based Strategies
+- Correlation Analysis
+- Rolling Regression
+- Kalman Filter Based Trend Estimation
+- Time Series Momentum
+- Change Point Detection
+
+## 7.11. Market Profile Strategies
+
+- POC Reversion
+- VAH Rejection
+- VAL Rejection
+- Value Area Re-entry
+- Initial Balance Breakout
+- Single Print Continuation
+- HVN Acceptance
+- LVN Rejection
+- Developing POC Migration
+- Composite Profile Breakout
+
+## 7.12. Volume Profile Strategies
+
+- POC Reversion
+- HVN Rejection
+- LVN Breakout
+- VAH / VAL Rejection
+- Volume Acceptance
+- Volume Rejection
+- Fixed Range Profile Reaction
+- Anchored Volume Profile Reaction
+- Developing Value Area
+- Previous Session POC Retest
+
+## 7.13. Order Flow Strategies
+
+- Aggressive Buying
+- Aggressive Selling
+- Delta Confirmation
+- Delta Divergence
+- Cumulative Delta Divergence
+- Stacked Imbalance
+- Bid / Ask Imbalance
+- Absorption
+- Exhaustion
+- Large Trade Detection
+- Volume Climax
+- Failed Auction
+- Liquidity Replenishment
+
+## 7.14. Footprint Strategies
+
+- Bid x Ask Analysis
+- Diagonal Imbalance
+- Stacked Imbalance
+- Delta Per Candle
+- Delta Percentage
+- Candle POC
+- Unfinished Auction
+- Excess
+- Absorption at Extremes
+- Footprint Reversal
+- Footprint Continuation
+
+## 7.15. Order Book Strategies
+
+- DOM Imbalance
+- Liquidity Wall Detection
+- Liquidity Pulling
+- Liquidity Stacking
+- Order Book Pressure
+- Liquidity Replenishment
+- Large Order Tracking
+- Iceberg Candidate Detection
+- Spoofing Candidate Detection
+
+این ماژول باید احتمالی باشد.
+
+وجود یک دیوار سفارش به‌تنهایی نشانه حمایت یا مقاومت قطعی نیست.
+
+Spoofing و Iceberg نیز نباید بدون داده کافی به‌صورت قطعی تشخیص داده شوند.
+
+## 7.16. Heatmap Strategies
+
+- Liquidity Cluster
+- Bid Liquidity Absorption
+- Ask Liquidity Absorption
+- Liquidity Migration
+- Liquidity Pulling
+- Liquidity Stacking
+- Large Trade Bubbles
+- Price Reaction to Liquidity
+- Heatmap Divergence
+
+توجه: Heatmap فقط نمایانگر داده دفتر سفارش همان Provider یا Venue است، نه تمام نقدینگی بازار جهانی.
+
+---
+
+# 8. Market Profile Engine
+
+Market Profile باید مستقل از Volume Profile توسعه داده شود.
+
+## 8.1. TPO
+
+- TPO Calculation
+- TPO Distribution
+- TPO Count
+- TPO POC
+- Value Area
+- VAH
+- VAL
+- Initial Balance
+- Single Prints
+- Poor High
+- Poor Low
+- Excess High
+- Excess Low
+- Developing Profile
+
+## 8.2. Profile Types
+
+- Session Profile
+- Daily Profile
+- Weekly Profile
+- Monthly Profile
+- Composite Profile
+- Fixed Range Profile
+- Developing Profile
+
+## 8.3. Market Profile Analytics
+
+- Acceptance
+- Rejection
+- Balance
+- Imbalance
+- Range Expansion
+- Value Migration
+- POC Migration
+- Initial Balance Breakout
+
+الگوریتم Value Area باید مستند و قابل تنظیم باشد.
+
+TPO POC و Volume POC باید از یکدیگر تفکیک شوند.
+
+---
+
+# 9. Volume Profile Engine
+
+ماژول Volume Profile باید شامل موارد زیر باشد:
+
+- Session Volume Profile
+- Daily Volume Profile
+- Weekly Volume Profile
+- Monthly Volume Profile
+- Fixed Range Volume Profile
+- Visible Range Volume Profile
+- Composite Volume Profile
+- Anchored Volume Profile
+- Developing POC
+- Developing VAH
+- Developing VAL
+- HVN
+- LVN
+- Volume Nodes
+- Volume Distribution
+- Volume Migration
+
+## 9.1. Calculation
+
+ورودی ایده‌آل:
+
+- Trade Timestamp
+- Trade Price
+- Trade Quantity
+- Aggressor Side
+- Exchange
+- Instrument
+
+محاسبات:
+
+POC = Price Level with Maximum Traded Volume
+
+Delta = Ask Volume - Bid Volume
+
+Value Area = Defined Percentage of Volume Around POC
+
+الگوریتم تخصیص حجم و روش تعیین Value Area باید مستند باشد.
+
+در صورت استفاده از OHLCV، تخصیص حجم به قیمت‌های داخل کندل باید به‌عنوان Estimated ثبت شود.
+
+---
+
+# 10. Order Flow Engine
+
+ماژول Order Flow باید از ماژول Price Action مستقل باشد.
+
+قابلیت‌ها:
+
+- Trade Classification
+- Aggressor Side Detection
+- Bid / Ask Volume
+- Delta
+- Delta Percentage
+- Cumulative Delta
+- Volume Imbalance
+- Stacked Imbalance
+- Absorption
+- Exhaustion
+- Large Trade Detection
+- Volume Climax
+- Trade Intensity
+- Price Impact
+- Liquidity Replenishment
+- Order Flow Divergence
+
+## 10.1. Delta
+
+Delta = Aggressive Buy Volume - Aggressive Sell Volume
+
+اگر Aggressor Side از Provider دریافت شود، از آن استفاده کن.
+
+در غیر این صورت از الگوریتم‌های تخمینی مانند Quote Rule یا Tick Rule استفاده کن و نوع تخمین را نمایش بده.
+
+## 10.2. Cumulative Delta
+
+CVD = Previous CVD + Current Delta
+
+امکان Reset بر اساس:
+
+- Session
+- Daily
+- Weekly
+- Custom Range
+
+## 10.3. Absorption Detection
+
+Absorption Candidate باید بر اساس ترکیبی از موارد زیر شناسایی شود:
+
+- High Aggressive Volume
+- Low Price Progress
+- Repeated Execution
+- Liquidity Replenishment
+- Order Book Changes
+- Delta Behavior
+- Subsequent Price Rejection
+
+خروجی باید شامل Confidence، Price Level، Direction و Evidence باشد.
+
+---
+
+# 11. Liquidity & Market Microstructure Engine
+
+این ماژول باید قابلیت دریافت و تحلیل داده‌های L1، L2 و در صورت دسترسی L3 را داشته باشد.
+
+قابلیت‌ها:
+
+- Best Bid / Ask
+- Spread Analysis
+- DOM
+- Market Depth
+- Bid Depth
+- Ask Depth
+- Order Book Imbalance
+- Liquidity Heatmap
+- Liquidity Wall Detection
+- Large Order Detection
+- Order Cancellation Analysis
+- Liquidity Pulling
+- Liquidity Stacking
+- Iceberg Candidate Detection
+- Spoofing Candidate Detection
+- Order Book Replenishment
+
+Book Imbalance:
+
+(Bid Depth - Ask Depth) / (Bid Depth + Ask Depth)
+
+عمق مورد استفاده باید قابل تنظیم باشد.
+
+در تحلیل Order Book باید محدودیت‌های Feed، Venue و احتمال لغو سفارش‌ها لحاظ شوند.
+
+---
+
+# 12. Options & Derivatives Intelligence
+
+این ماژول Optional و وابسته به Data Availability است.
+
+نباید اطلاعات آپشن بازارهای دیگر به‌عنوان اطلاعات مستقیم XAUUSD استفاده شود.
+
+قابلیت‌های موردنظر:
+
+- Open Interest
+- Option Volume
+- Implied Volatility
+- Delta
+- Gamma
+- Vega
+- Theta
+- Gamma Exposure
+- Net Gamma
+- Gamma Flip
+- High Volatility Levels
+- Options Expiration
+- Dealer Positioning Estimates
+
+## 12.1. GEX
+
+در صورت وجود داده معتبر:
+
+- Positive Gamma Regime
+- Negative Gamma Regime
+- Gamma Concentration
+- Gamma Flip
+- Potential Hedging Flows
+
+## 12.2. محدودیت‌ها
+
+Delta در آپشن با Order Flow Delta متفاوت است.
+
+GEX معمولاً به داده‌های آپشن و مدل فرضیات مربوط به موقعیت معامله‌گران وابسته است.
+
+اگر داده مرتبط با ابزار یا بازار مورد تحلیل در دسترس نباشد، این ماژول باید غیرفعال بماند.
+
+هرگز از داده آپشن S&P 500 برای تولید سیگنال قطعی XAUUSD استفاده نکن.
+
+---
+
+# 13. Fundamental & Macro Intelligence
+
+سیستم باید بتواند متغیرهای بنیادی مؤثر بر طلا را بررسی کند.
+
+## 13.1. Macro Variables
+
+- DXY
+- US Dollar Strength
+- US Treasury Yields
+- Real Yields
+- Inflation Expectations
+- Federal Reserve Policy
+- Interest Rate Expectations
+- Monetary Policy
+- Geopolitical Risk
+- Safe Haven Demand
+- Gold ETF Flows در صورت دسترسی
+- Central Bank Gold Purchases در صورت دسترسی
+- Risk-On / Risk-Off Conditions
+
+## 13.2. Economic Calendar
+
+رویدادهای مهم:
+
+- CPI
+- Core CPI
+- PCE
+- Core PCE
+- NFP
+- Unemployment Rate
+- Average Hourly Earnings
+- FOMC
+- Federal Funds Rate
+- Fed Press Conference
+- GDP
+- Retail Sales
+- ISM Manufacturing
+- ISM Services
+- JOLTS
+- Jobless Claims
+- PPI
+- Consumer Confidence
+- PMI
+- Treasury Auctions
+
+برای هر رویداد:
+
+- Scheduled Time
+- Previous
+- Forecast
+- Actual
+- Surprise
+- Importance
+- Related Instruments
+- Historical Impact
+
+سیستم باید منطقه زمانی و ساعت تابستانی را به‌درستی مدیریت کند.
+
+## 13.3. Event Risk Engine
+
+برای رویدادهای اقتصادی:
+
+- Pre-Event Volatility
+- Post-Event Volatility
+- Spread Expansion
+- Liquidity Reduction
+- Whipsaw Risk
+- Slippage Risk
+- News Blackout Window
+
+قابلیت تعریف محدودیت معامله قبل و بعد از رویداد وجود داشته باشد.
+
+---
+
+# 14. AI News & Sentiment Intelligence
+
+این بخش باید به‌صورت یک News Intelligence Engine مستقل طراحی شود.
+
+## 14.1. News Collection
+
+منابع:
+
+- Financial News APIs
+- Economic Calendar APIs
+- Central Bank Websites
+- Federal Reserve
+- US Treasury
+- Official Government Publications
+- Reputable Financial Publishers
+
+تمام منابع باید دارای Source Metadata باشند.
+
+از Scraping غیرمجاز و دور زدن محدودیت سرویس‌ها خودداری کن.
+
+## 14.2. News Processing
+
+Pipeline:
+
+1. دریافت خبر
+2. حذف Duplicate
+3. تشخیص زبان
+4. استخراج Entity
+5. تشخیص ارتباط با طلا
+6. طبقه‌بندی موضوع
+7. تحلیل Sentiment
+8. تحلیل اهمیت
+9. تحلیل میزان تازگی
+10. تحلیل احتمال اثرگذاری بر بازار
+11. ذخیره در Database
+12. انتشار نتیجه برای Frontend
+
+## 14.3. News Classification
+
+دسته‌بندی:
+
+- Monetary Policy
+- Inflation
+- Employment
+- Interest Rates
+- Geopolitics
+- Trade Policy
+- Dollar
+- Treasury Yields
+- Central Bank
+- Gold Demand
+- Risk Sentiment
+- Financial Stability
+
+## 14.4. Sentiment Analysis
+
+سیستم باید سه سطح تحلیل داشته باشد:
+
+### General Sentiment
+
+- Bullish
+- Bearish
+- Neutral
+- Mixed
+
+### Gold-Specific Sentiment
+
+اثر احتمالی خبر بر طلا:
+
+- Positive
+- Negative
+- Neutral
+- Uncertain
+
+### Market Reaction
+
+بررسی واکنش واقعی بازار به خبر:
+
+- Price Reaction
+- Volatility Reaction
+- Spread Reaction
+- Volume Reaction
+- Order Flow Reaction
+
+نکته مهم:
+
+Sentiment متن خبر الزاماً با واکنش واقعی بازار یکسان نیست.
+
+برای مثال، یک خبر ممکن است در نگاه اولیه برای طلا مثبت باشد، اما بازار به دلیل انتظارات قبلی واکنش معکوس نشان دهد.
+
+بنابراین News Sentiment و Observed Market Reaction باید دو متغیر مستقل باشند.
+
+## 14.5. AI News Summary
+
+برای هر خبر:
+
+- خلاصه خبر
+- اهمیت
+- ارتباط با XAUUSD
+- اثر احتمالی
+- دلایل تحلیل
+- میزان اطمینان
+- منابع
+- زمان انتشار
+
+خروجی AI باید به منابع قابل مشاهده متصل باشد.
+
+از تولید خبر، منبع، عدد یا ادعای بدون پشتوانه جلوگیری کن.
+
+---
+
+# 15. Market Regime Detection Engine
+
+قبل از اجرای استراتژی‌ها، سیستم باید وضعیت فعلی بازار را تشخیص دهد.
+
+Regimeها:
+
+1. Strong Uptrend
+2. Weak Uptrend
+3. Strong Downtrend
+4. Weak Downtrend
+5. Sideways
+6. Range
+7. High Volatility
+8. Low Volatility
+9. Compression
+10. Expansion
+11. News-Driven
+12. Illiquid
+13. Transition
+
+ورودی‌ها:
+
+- ATR
+- ADX
+- Trend Slope
+- Volatility
+- Market Structure
+- Volume
+- Volume Profile
+- Delta
+- CVD
+- Spread
+- Session
+- News Events
+
+خروجی:
+
+- Current Regime
+- Regime Confidence
+- Regime Duration
+- Regime Transition Probability
+
+استراتژی‌ها باید بر اساس Regime مناسب فعال شوند.
+
+مثلاً:
+
+- Trend Following در بازار رونددار
+- Mean Reversion در بازار متعادل
+- Breakout در شرایط Compression
+- Scalping فقط در شرایط Spread و Liquidity مناسب
+
+---
+
+# 16. Multi-Timeframe Analysis Engine
+
+سیستم باید تحلیل تایم‌فریم‌ها را به‌صورت ساختاریافته انجام دهد.
+
+## 16.1. 1H Analysis
+
+هدف:
+
+- تعیین Bias
+- تشخیص ساختار
+- تعیین روند
+- تشخیص محدوده‌های کلیدی
+- بررسی Profile
+- بررسی Volatility
+- بررسی اخبار مهم
+- تعیین سناریوی اصلی بازار
+
+## 16.2. 15M Analysis
+
+هدف:
+
+- شناسایی Setup
+- بررسی Price Action
+- بررسی ICT
+- بررسی واکنش به سطوح
+- بررسی Delta
+- بررسی Volume Profile
+- بررسی Order Flow
+- بررسی Confirmation
+
+## 16.3. 1M Analysis
+
+هدف:
+
+- Timing دقیق ورود
+- بررسی Microstructure
+- Footprint
+- Delta
+- Absorption
+- Imbalance
+- Liquidity Reaction
+- Spread
+- تعیین Entry
+- تعیین Stop Loss
+
+## 16.4. MTF Confluence
+
+سیستم باید بتواند هم‌راستایی یا تعارض تایم‌فریم‌ها را تشخیص دهد.
+
+مثال:
+
+- 1H: Bullish Bias
+- 15M: Bullish Setup
+- 1M: Bullish Order Flow Confirmation
+
+این وضعیت می‌تواند یک سناریوی Long ایجاد کند.
+
+در مقابل:
+
+اگر 1H صعودی باشد اما 15M و 1M سیگنال نزولی نشان دهند، سیستم باید تعارض را نمایش دهد.
+
+نباید صرفاً با جمع‌کردن امتیاز اندیکاتورها، تضاد اطلاعات را پنهان کند.
+
+---
+
+# 17. Signal Generation Engine
+
+این موتور قلب سیستم است.
+
+هدف، تولید سیگنال‌های قابل‌توضیح و قابل‌ارزیابی در لحظه است.
+
+## 17.1. Signal Types
+
+- Strong Buy
+- Buy
+- Neutral
+- Sell
+- Strong Sell
+- Watchlist
+- Setup Developing
+- Entry Triggered
+- Invalidated
+
+سیگنال‌ها باید علاوه بر جهت، وضعیت اجرایی داشته باشند.
+
+## 17.2. Signal Structure
+
+هر سیگنال باید شامل موارد زیر باشد:
+
+- Signal ID
+- Instrument
+- Direction
+- Strategy Name
+- Strategy Version
+- Timestamp
+- Market Regime
+- Entry Zone
+- Entry Price
+- Stop Loss
+- Take Profit 1
+- Take Profit 2
+- Take Profit 3
+- Risk/Reward
+- Position Size
+- Confidence Score
+- Expected Holding Time
+- Invalidation Condition
+- Supporting Evidence
+- Conflicting Evidence
+- News Risk
+- Spread
+- Data Quality
+- Expiration Time
+
+## 17.3. Entry Types
+
+- Market Entry
+- Limit Entry
+- Stop Entry
+- Entry Zone
+- Confirmation Entry
+
+## 17.4. Exit Types
+
+- Fixed Stop Loss
+- ATR Stop
+- Structure-Based Stop
+- Trailing Stop
+- Partial Take Profit
+- Time-Based Exit
+- Signal Reversal Exit
+- Volatility-Based Exit
+- Manual Exit
+
+## 17.5. Confidence Engine
+
+Confidence نباید به‌صورت یک عدد تصادفی یا حاصل جمع ساده اندیکاتورها تولید شود.
+
+سیستم باید شواهد را در چند گروه مستقل ارزیابی کند:
+
+- Higher Timeframe Context
+- Market Structure
+- Price Action
+- ICT Confirmation
+- Volume Confirmation
+- Order Flow Confirmation
+- Volatility
+- News Risk
+- Execution Quality
+- Historical Strategy Performance
+
+خروجی باید توضیح دهد کدام عوامل به نفع سیگنال و کدام عوامل علیه آن هستند.
+
+Confidence Score نباید بدون Calibration به‌عنوان احتمال واقعی موفقیت معامله تفسیر شود.
+
+در صورت امکان، Probability Calibration با داده Out-of-Sample انجام بده.
+
+## 17.6. Signal Explainability
+
+برای هر سیگنال باید بتوان به این پرسش‌ها پاسخ داد:
+
+- چرا سیگنال تولید شده است؟
+- کدام استراتژی آن را ایجاد کرده است؟
+- کدام شواهد تأییدکننده هستند؟
+- چه عواملی با آن تعارض دارند؟
+- کدام سطح باعث باطل شدن سیگنال می‌شود؟
+- آیا ورود در قیمت فعلی هنوز معتبر است؟
+- آیا شرایط بازار برای اجرای معامله مناسب است؟
+
+سیستم باید بتواند سیگنال را به‌صورت Real-Time به‌روزرسانی یا Invalid کند.
+
+---
+
+# 18. Strategy Ensemble & Decision Engine
+
+سیستم باید چند استراتژی را به‌صورت مستقل اجرا کند.
+
+سپس یک Meta-Decision Engine تصمیم بگیرد که:
+
+- کدام استراتژی فعال باشد؟
+- کدام استراتژی در Regime فعلی مناسب است؟
+- کدام سیگنال‌ها با یکدیگر هم‌راستا هستند؟
+- کدام سیگنال‌ها تعارض دارند؟
+- آیا شرایط ورود به معامله فراهم است؟
+
+سه حالت اصلی:
+
+1. Single Strategy Mode
+2. Multi-Strategy Mode
+3. Ensemble Mode
+
+برای جلوگیری از Double Counting، استراتژی‌هایی که از داده یا منطق بسیار مشابه استفاده می‌کنند نباید به‌عنوان شواهد مستقل چندین بار شمرده شوند.
+
+سیستم باید همبستگی سیگنال‌ها و وابستگی بین استراتژی‌ها را بررسی کند.
+
+---
+
+# 19. Professional Risk Management Engine
+
+این بخش باید مستقل از Strategy Engine باشد.
+
+هیچ استراتژی نباید بتواند محدودیت‌های Risk Engine را دور بزند.
+
+## 19.1. Risk Parameters
+
+- Risk Per Trade
+- Daily Loss Limit
+- Weekly Loss Limit
+- Maximum Drawdown
+- Maximum Open Positions
+- Maximum Exposure
+- Maximum Consecutive Losses
+- Maximum Spread
+- Maximum Slippage
+- Minimum Risk/Reward
+- News Trading Restrictions
+
+## 19.2. Position Sizing
+
+Position Size باید بر اساس موارد زیر محاسبه شود:
+
+- Account Balance
+- Equity
+- Risk Percentage
+- Entry Price
+- Stop Loss
+- Contract Size
+- Tick Value
+- Broker Symbol Specifications
+- Currency Conversion
+
+از فرض ثابت درباره ارزش هر Pip یا Lot در همه Brokerها خودداری کن.
+
+تمام مشخصات Contract باید از MetaTrader یا Provider دریافت و اعتبارسنجی شوند.
+
+## 19.3. Risk Controls
+
+- Daily Stop
+- Equity Stop
+- Drawdown Protection
+- Spread Protection
+- Slippage Protection
+- Duplicate Order Prevention
+- Maximum Position Exposure
+- Trading Session Restriction
+- News Blackout
+- Emergency Stop
+
+## 19.4. Trade Management
+
+- Break Even
+- Partial Close
+- Trailing Stop
+- Scale In
+- Scale Out
+- Time-Based Exit
+- Structure-Based Exit
+
+تمام این موارد باید قابل تنظیم باشند.
+
+---
+
+# 20. Python Backtesting Engine
+
+موتور بک‌تست باید یکی از قوی‌ترین بخش‌های سیستم باشد.
+
+از ساخت یک بک‌تستر ساده مبتنی بر بررسی کندل‌ها فراتر برو.
+
+## 20.1. Architecture
+
+موتور بک‌تست باید Event-Driven و مستقل از Frontend باشد.
+
+باید بتوان یک استراتژی را بدون تغییر کد، هم در Backtest و هم در Paper Trading و Live Trading اجرا کرد.
+
+طراحی پیشنهادی:
+
+- Data Handler
+- Event Engine
+- Strategy Interface
+- Portfolio Manager
+- Order Manager
+- Execution Simulator
+- Risk Engine
+- Performance Analyzer
+- Report Generator
+
+## 20.2. Backtesting Modes
+
+- Vectorized Backtesting
+- Event-Driven Backtesting
+- Tick-Level Backtesting
+- Multi-Timeframe Backtesting
+- Walk-Forward Backtesting
+- Monte Carlo Simulation
+
+برای استراتژی‌هایی که به ترتیب دقیق رخدادها، Order Flow یا اجرای سفارش وابسته‌اند، از بک‌تست Event-Driven استفاده کن.
+
+Vectorized Backtesting به‌تنهایی برای شبیه‌سازی دقیق این استراتژی‌ها کافی نیست.
+
+## 20.3. Execution Simulation
+
+موارد زیر باید شبیه‌سازی شوند:
+
+- Bid / Ask
+- Spread
+- Commission
+- Swap
+- Slippage
+- Latency
+- Partial Fills
+- Rejections
+- Stop Execution
+- Limit Execution
+- Market Execution
+- Gap Risk
+- Trading Sessions
+
+از فرض اجرای قطعی سفارش در قیمت Close کندل خودداری کن.
+
+اگر در یک کندل هم Stop Loss و هم Take Profit لمس شده‌اند و ترتیب حرکت مشخص نیست، باید از Tick Data استفاده شود یا سناریوی محافظه‌کارانه انتخاب شود.
+
+## 20.4. Backtest Metrics
+
+- Net Profit
+- Gross Profit
+- Gross Loss
+- Win Rate
+- Loss Rate
+- Profit Factor
+- Expectancy
+- Average Win
+- Average Loss
+- Average R
+- Maximum Drawdown
+- Maximum Drawdown Duration
+- Sharpe Ratio
+- Sortino Ratio
+- Calmar Ratio
+- Recovery Factor
+- SQN
+- Consecutive Wins
+- Consecutive Losses
+- Average Holding Time
+- Trades Per Day
+- Monthly Return
+- Annualized Return
+- Risk of Ruin
+- MAE
+- MFE
+- Exposure Time
+
+تمام Metrics باید با تعریف و فرمول مشخص پیاده‌سازی شوند.
+
+## 20.5. Statistical Validation
+
+- In-Sample Testing
+- Out-of-Sample Testing
+- Train/Test Separation
+- Walk-Forward Optimization
+- Monte Carlo
+- Bootstrap
+- Parameter Sensitivity
+- Robustness Testing
+- Regime-Based Performance
+- Time-of-Day Performance
+- News vs Non-News Performance
+
+## 20.6. Overfitting Protection
+
+سیستم باید از موارد زیر جلوگیری کند:
+
+- Look-Ahead Bias
+- Data Leakage
+- Survivorship Bias
+- Future Data Access
+- Repainting
+- Unrealistic Execution
+- Excessive Parameter Optimization
+- Selection Bias
+
+سیگنال‌های تولیدشده در هر زمان باید فقط از اطلاعاتی استفاده کنند که در همان زمان واقعاً در دسترس بوده‌اند.
+
+## 20.7. Backtest Report
+
+برای هر بک‌تست یک گزارش کامل تولید کن:
+
+- Strategy
+- Parameters
+- Dataset
+- Data Provider
+- Test Period
+- Execution Assumptions
+- Metrics
+- Equity Curve
+- Drawdown Curve
+- Monthly Returns
+- Trade Distribution
+- Long / Short Performance
+- Session Performance
+- Regime Performance
+- MAE / MFE
+- Risk Analysis
+- Robustness Analysis
+
+امکان مقایسه چند استراتژی در یک صفحه وجود داشته باشد.
+
+---
+
+# 21. Strategy Research & Optimization
+
+سیستم باید یک محیط Research داشته باشد.
+
+قابلیت‌ها:
+
+- Strategy Builder
+- Parameter Editor
+- Strategy Versioning
+- Optimization
+- Grid Search
+- Random Search
+- Bayesian Optimization
+- Optuna Integration
+- Walk-Forward Optimization
+- Parameter Stability
+- Sensitivity Analysis
+
+بهترین پارامتر نباید صرفاً بر اساس بیشترین سود انتخاب شود.
+
+پارامترهایی را ترجیح بده که در محدوده‌ای از مقادیر عملکرد نسبتاً پایدار دارند.
+
+نتایج Optimization باید از داده‌های Out-of-Sample جدا باشند.
+
+---
+
+# 22. Paper Trading Engine
+
+قبل از معامله واقعی، تمام استراتژی‌ها باید در Paper Trading ارزیابی شوند.
+
+قابلیت‌ها:
+
+- Virtual Account
+- Virtual Balance
+- Virtual Orders
+- Virtual Positions
+- Real-Time Signals
+- Simulated Execution
+- Real Spread
+- Simulated Slippage
+- Trade Journal
+- Performance Metrics
+
+امکان مقایسه نتایج Paper Trading با Backtest وجود داشته باشد.
+
+---
+
+# 23. MetaTrader 5 Integration
+
+اتصال به MetaTrader یکی از اجزای اصلی سیستم است.
+
+## 23.1. Integration Architecture
+
+معماری پیشنهادی:
+
+Next.js Frontend
+↓
+FastAPI Backend
+↓
+MetaTrader Integration Service
+↓
+MetaTrader 5 Terminal
+↓
+Broker
+
+از Python MetaTrader5 Package برای ارتباط با ترمینال در صورت سازگاری محیط استفاده کن.
+
+در صورت نیاز به جداسازی بهتر، یک MT5 Bridge مستقل طراحی کن.
+
+## 23.2. Data Synchronization
+
+دریافت:
+
+- Account Balance
+- Equity
+- Margin
+- Free Margin
+- Open Positions
+- Pending Orders
+- Historical Orders
+- Deals
+- Symbol Information
+- Bid
+- Ask
+- Spread
+- Tick Data
+- OHLC Data
+
+## 23.3. Trading Operations
+
+- Open Buy
+- Open Sell
+- Close Position
+- Partial Close
+- Modify Stop Loss
+- Modify Take Profit
+- Place Pending Order
+- Cancel Pending Order
+- Update Trailing Stop
+
+## 23.4. Synchronization
+
+سیستم باید وضعیت زیر را به‌صورت Real-Time همگام کند:
+
+- Open Positions
+- Pending Orders
+- Trade History
+- Account State
+- Entry Price
+- Stop Loss
+- Take Profit
+- Volume
+- Profit / Loss
+
+برای جلوگیری از اجرای تکراری، از Idempotency Key و شناسه‌های یکتا استفاده کن.
+
+## 23.5. Execution Safety
+
+قبل از اجرای هر سفارش:
+
+1. وضعیت اتصال بررسی شود.
+2. حساب و Symbol بررسی شوند.
+3. حجم سفارش اعتبارسنجی شود.
+4. Stop Loss و Take Profit بررسی شوند.
+5. Spread بررسی شود.
+6. Risk Limit بررسی شود.
+7. وضعیت سفارش تکراری بررسی شود.
+8. مجاز بودن معامله بررسی شود.
+
+سیستم باید سه حالت داشته باشد:
+
+- Analysis Only
+- Manual Approval
+- Automated Execution
+
+حالت پیش‌فرض پروژه Analysis Only باشد.
+
+معامله واقعی فقط بعد از فعال‌سازی صریح کاربر و عبور از تمام کنترل‌های ریسک مجاز باشد.
+
+## 23.6. Fail-Safe
+
+در شرایط زیر اجرای سفارش متوقف شود:
+
+- اتصال قطع شده
+- داده قدیمی است
+- اختلاف وضعیت حساب وجود دارد
+- Spread غیرعادی است
+- ریسک از حد مجاز عبور کرده
+- Provider اطلاعات ناقص دارد
+- سفارش قبلی تعیین تکلیف نشده است
+
+---
+
+# 24. AI Trading Analyst
+
+یک AI Analyst به سیستم اضافه کن.
+
+این بخش نباید جایگزین موتورهای محاسباتی قطعی و تست‌پذیر شود.
+
+نقش AI:
+
+- توضیح شرایط بازار
+- خلاصه‌سازی داده‌های تحلیلی
+- تحلیل اخبار
+- مقایسه سناریوها
+- توضیح سیگنال‌ها
+- تحلیل عملکرد استراتژی
+- بررسی معاملات گذشته
+- پیشنهاد حوزه‌های تحقیقاتی جدید
+- پاسخ به پرسش‌های کاربر درباره بازار
+
+AI نباید اعداد قیمت، Volume، Delta یا نتایج بک‌تست را جعل کند.
+
+## 24.1. AI Market Briefing
+
+در بازه‌های زمانی مشخص:
+
+- وضعیت کلی طلا
+- جهت احتمالی بازار
+- ساختار 1H
+- وضعیت 15M
+- وضعیت 1M
+- مهم‌ترین سطوح
+- اخبار مهم
+- رویداد اقتصادی بعدی
+- وضعیت نوسان
+- ریسک فعلی
+- سناریوی صعودی
+- سناریوی نزولی
+- سناریوی خنثی
+
+## 24.2. AI Trade Explanation
+
+برای هر سیگنال:
+
+- چرا ایجاد شده؟
+- چه داده‌هایی از آن حمایت می‌کنند؟
+- چه داده‌هایی با آن مخالف‌اند؟
+- چه چیزی باعث Invalid شدن آن می‌شود؟
+- آیا ورود در این لحظه منطقی است؟
+- مهم‌ترین ریسک چیست؟
+
+## 24.3. AI Backtest Analyst
+
+کاربر بتواند درباره نتایج بک‌تست سؤال بپرسد.
+
+نمونه:
+
+- چرا این استراتژی در London عملکرد بهتری دارد؟
+- علت Drawdown در ماه گذشته چیست؟
+- کدام Regime بیشترین ضرر را ایجاد کرده؟
+- آیا این استراتژی Overfit شده است؟
+- آیا می‌توان Stop Loss را بهینه کرد؟
+
+AI باید تحلیل خود را بر اساس داده واقعی Backtest و گزارش‌های ذخیره‌شده انجام دهد.
+
+---
+
+# 25. Professional User Interface
+
+طراحی UI باید در سطح محصولات مالی حرفه‌ای باشد.
+
+## 25.1. Design Philosophy
+
+- Professional
+- Modern
+- Minimal
+- Data Dense
+- Responsive
+- Fast
+- Customizable
+- Dark-First
+- High Readability
+
+از طراحی شلوغ و استفاده بی‌دلیل از رنگ‌ها خودداری کن.
+
+رنگ‌ها باید برای انتقال معنای مشخص استفاده شوند.
+
+## 25.2. Main Navigation
+
+صفحات اصلی:
+
+1. Dashboard
+2. Live Trading
+3. Advanced Chart
+4. Market Analysis
+5. ICT Analysis
+6. Price Action
+7. Volume Profile
+8. Market Profile
+9. Order Flow
+10. Footprint
+11. Liquidity Heatmap
+12. News Intelligence
+13. Economic Calendar
+14. Market Sentiment
+15. Strategy Center
+16. Signal Center
+17. Backtesting
+18. Optimization Lab
+19. Paper Trading
+20. Live Execution
+21. Trade Journal
+22. Risk Management
+23. Performance Analytics
+24. AI Analyst
+25. Data Sources
+26. Settings
+
+## 25.3. Main Dashboard
+
+داشبورد اصلی باید شامل:
+
+- Current XAUUSD Price
+- Bid / Ask
+- Spread
+- Daily Change
+- Current Session
+- Market Regime
+- 1H Bias
+- 15M Setup
+- 1M Entry Status
+- Active Signals
+- Upcoming News
+- Economic Events
+- Market Sentiment
+- Volatility
+- Active Positions
+- Account Equity
+- Daily P/L
+- Strategy Performance
+- Risk Status
+
+## 25.4. Live Trading Workspace
+
+این صفحه باید محیط اصلی تحلیل و تصمیم‌گیری باشد.
+
+Layout پیشنهادی:
+
+- Center: Advanced Chart
+- Left: Watchlist / Symbols / Strategies
+- Right: Signal Panel / Market Context / AI Analysis
+- Bottom: Order Flow / Footprint / Trade History / Logs
+
+تمام پنل‌ها باید قابلیت تغییر اندازه، جابه‌جایی و ذخیره Layout داشته باشند.
+
+## 25.5. Signal Center
+
+نمایش سیگنال‌ها به شکل قابل فیلتر:
+
+- Active
+- Developing
+- Triggered
+- Invalidated
+- Closed
+- Long
+- Short
+- Strategy
+- Timeframe
+- Confidence
+- Risk/Reward
+
+کاربر باید بتواند هر سیگنال را روی چارت باز کند.
+
+---
+
+# 26. Database Architecture
+
+Database باید نرمال، توسعه‌پذیر و مناسب داده‌های زمانی باشد.
+
+جداول پیشنهادی:
+
+## Users & Settings
+
+- users
+- user_settings
+- user_preferences
+- api_credentials
+- connected_accounts
+
+## Market Data
+
+- instruments
+- market_ticks
+- market_bars
+- bid_ask_snapshots
+- futures_trades
+- futures_open_interest
+- order_book_snapshots
+- order_book_events
+- data_providers
+- data_quality_logs
+
+## Analysis
+
+- indicators
+- market_structures
+- ict_events
+- profile_levels
+- volume_profiles
+- market_profiles
+- order_flow_events
+- footprint_data
+- delta_data
+- liquidity_events
+- market_regimes
+
+## News
+
+- news_articles
+- news_sources
+- news_entities
+- news_sentiment
+- economic_events
+- economic_event_results
+
+## Strategies
+
+- strategies
+- strategy_versions
+- strategy_parameters
+- strategy_signals
+- strategy_performance
+- strategy_optimization_runs
+
+## Trading
+
+- trading_accounts
+- orders
+- positions
+- deals
+- trades
+- trade_journal
+- risk_events
+- execution_logs
+
+## Backtesting
+
+- backtest_runs
+- backtest_parameters
+- backtest_metrics
+- backtest_trades
+- backtest_equity_curves
+- optimization_results
+- walk_forward_results
+
+## AI
+
+- ai_analyses
+- ai_market_briefings
+- ai_trade_explanations
+- ai_research_sessions
+
+برای داده‌های پرتعداد، Partitioning و Retention Policy در نظر بگیر.
+
+از ذخیره‌سازی بی‌رویه Tick Data در جداول معمولی جلوگیری کن.
+
+برای فایل‌های حجیم تاریخی، Object Storage را بررسی کن.
+
+تمام جداول باید دارای کلیدهای اصلی، Indexهای مناسب، Constraint و Timestampهای استاندارد باشند.
+
+---
+
+# 27. Real-Time Communication Architecture
+
+سیستم باید Real-Time باشد.
+
+از WebSocket برای انتقال داده زنده استفاده کن.
+
+Event Types:
+
+- PRICE_UPDATE
+- TICK_UPDATE
+- BAR_UPDATE
+- SPREAD_UPDATE
+- SIGNAL_CREATED
+- SIGNAL_UPDATED
+- SIGNAL_INVALIDATED
+- NEWS_RECEIVED
+- NEWS_ANALYZED
+- REGIME_CHANGED
+- POSITION_OPENED
+- POSITION_UPDATED
+- POSITION_CLOSED
+- ORDER_PLACED
+- ORDER_FILLED
+- ORDER_REJECTED
+- RISK_ALERT
+- PROVIDER_DISCONNECTED
+
+برای هر Event:
+
+- Event ID
+- Event Type
+- Timestamp
+- Source
+- Payload
+- Version
+
+باید مشخص باشد کدام Eventها قابل تکرار هستند و چگونه از پردازش دوباره جلوگیری می‌شود.
+
+سیستم باید Reconnection و Recovery داشته باشد.
+
+---
+
+# 28. API Design
+
+APIها را Versioned طراحی کن.
+
+نمونه Endpointها:
+
+## Market
+
+- GET /api/v1/market/quote
+- GET /api/v1/market/bars
+- GET /api/v1/market/ticks
+- GET /api/v1/market/sessions
+- GET /api/v1/market/status
+
+## Analysis
+
+- GET /api/v1/analysis/market-regime
+- GET /api/v1/analysis/market-structure
+- GET /api/v1/analysis/ict
+- GET /api/v1/analysis/volume-profile
+- GET /api/v1/analysis/market-profile
+- GET /api/v1/analysis/order-flow
+- GET /api/v1/analysis/footprint
+- GET /api/v1/analysis/liquidity
+
+## Signals
+
+- GET /api/v1/signals
+- GET /api/v1/signals/{id}
+- POST /api/v1/signals/evaluate
+- POST /api/v1/signals/{id}/invalidate
+
+## Strategies
+
+- GET /api/v1/strategies
+- POST /api/v1/strategies
+- PUT /api/v1/strategies/{id}
+- POST /api/v1/strategies/{id}/run
+- GET /api/v1/strategies/{id}/performance
+
+## Backtesting
+
+- POST /api/v1/backtests
+- GET /api/v1/backtests
+- GET /api/v1/backtests/{id}
+- GET /api/v1/backtests/{id}/report
+
+## News
+
+- GET /api/v1/news
+- GET /api/v1/news/sentiment
+- GET /api/v1/news/calendar
+- GET /api/v1/news/impact
+
+## Trading
+
+- GET /api/v1/trading/accounts
+- GET /api/v1/trading/positions
+- GET /api/v1/trading/orders
+- POST /api/v1/trading/orders
+- POST /api/v1/trading/orders/{id}/cancel
+- POST /api/v1/trading/positions/{id}/close
+
+تمام Endpointها باید دارای Validation، Authentication، Authorization و Error Handling باشند.
+
+---
+
+# 29. Testing & Quality Assurance
+
+سیستم باید دارای Testing Strategy کامل باشد.
+
+## Unit Tests
+
+- Indicators
+- Price Action
+- ICT
+- Volume Profile
+- Market Profile
+- Delta
+- CVD
+- Risk Calculations
+- Position Sizing
+- Signal Logic
+
+## Integration Tests
+
+- Data Providers
+- Redis
+- PostgreSQL
+- WebSocket
+- MetaTrader Bridge
+- Backtest Engine
+- News Pipeline
+
+## End-to-End Tests
+
+- Dashboard
+- Chart
+- Signal Generation
+- Backtest Workflow
+- Paper Trading
+- Account Synchronization
+
+## Financial Correctness Tests
+
+برای فرمول‌های مالی، مجموعه داده‌های مرجع و تست‌های عددی مستقل ایجاد کن.
+
+تمام الگوریتم‌های حساس باید در برابر داده‌های ساختگی کنترل‌شده و داده تاریخی واقعی آزمایش شوند.
+
+---
+
+# 30. Security & Reliability
+
+الزامات:
+
+- Secure Authentication
+- Role-Based Authorization
+- Encrypted Credentials
+- Secret Management
+- API Rate Limiting
+- Audit Logs
+- Secure WebSocket
+- Input Validation
+- SQL Injection Protection
+- XSS Protection
+- CSRF Protection
+- Dependency Scanning
+- Container Security
+
+اطلاعات ورود به حساب Broker و MetaTrader نباید در Frontend یا Logها ذخیره شوند.
+
+از Secretهای Hardcoded خودداری کن.
+
+سیستم باید دارای:
+
+- Error Recovery
+- Retry Policy
+- Circuit Breaker
+- Health Monitoring
+- Graceful Shutdown
+- Backup
+- Restore
+- Data Integrity Checks
+
+باشد.
+
+---
+
+# 31. Monitoring & Observability
+
+شاخص‌های زیر را مانیتور کن:
+
+- API Latency
+- WebSocket Latency
+- Market Data Latency
+- Signal Generation Latency
+- Backtest Execution Time
+- Database Query Time
+- Redis Performance
+- MT5 Connection Status
+- Data Feed Status
+- Provider Error Rate
+- Missing Data Rate
+- CPU Usage
+- Memory Usage
+
+برای تمام سیگنال‌ها و معاملات باید بتوان مسیر تصمیم‌گیری را از داده اولیه تا خروجی نهایی ردیابی کرد.
+
+---
+
+# 32. Development Roadmap
+
+پروژه را مرحله‌به‌مرحله توسعه بده.
+
+بدون تکمیل و اعتبارسنجی یک مرحله، به مرحله بعد نرو.
+
+## Phase 0 — Product Architecture
+
+- تعریف دقیق Requirements
+- معماری کلان
+- طراحی Domain Model
+- طراحی Module Boundaries
+- انتخاب Technology Stack
+- تعریف استاندارد کدنویسی
+- تعریف Testing Strategy
+- طراحی Roadmap
+- ثبت تصمیمات معماری
+
+Deliverable:
+Architecture Specification
+
+## Phase 1 — Infrastructure & Foundation
+
+- ایجاد Monorepo
+- راه‌اندازی Next.js
+- راه‌اندازی FastAPI
+- راه‌اندازی PostgreSQL
+- راه‌اندازی Redis
+- راه‌اندازی Docker
+- ایجاد Logging
+- ایجاد Configuration Management
+- ایجاد Health Checks
+
+Deliverable:
+Working Development Environment
+
+## Phase 2 — Data Acquisition
+
+- MT5 Connector
+- Historical Data Import
+- Live Price Feed
+- Tick Data Processing
+- Candle Aggregation
+- Data Validation
+- Data Storage
+- WebSocket Streaming
+
+Deliverable:
+Reliable Market Data Pipeline
+
+## Phase 3 — Charting Engine
+
+- Candlestick Chart
+- Multi-Timeframe
+- Indicators
+- Drawing Tools
+- Chart Layouts
+- Real-Time Updates
+- Chart Synchronization
+- Trade Markers
+
+Deliverable:
+Professional Charting Workspace
+
+## Phase 4 — Technical Analysis
+
+- Price Action
+- Market Structure
+- Indicators
+- Support / Resistance
+- Volatility
+- Session Analysis
+- MTF Analysis
+
+Deliverable:
+Technical Analysis Engine
+
+## Phase 5 — ICT Engine
+
+- Liquidity
+- FVG
+- Order Blocks
+- Structure Shifts
+- Premium / Discount
+- Kill Zones
+- ICT Setups
+- ICT Visualization
+
+Deliverable:
+ICT Analysis Module
+
+## Phase 6 — Profile Engine
+
+- TPO
+- Market Profile
+- Volume Profile
+- POC
+- VAH / VAL
+- HVN / LVN
+- Session Profiles
+- Composite Profiles
+
+Deliverable:
+Profile Analysis Engine
+
+## Phase 7 — Order Flow Engine
+
+- Trade Classification
+- Bid / Ask Volume
+- Delta
+- CVD
+- Footprint
+- Imbalance
+- Absorption
+- Large Trade Detection
+
+Deliverable:
+Order Flow Engine
+
+## Phase 8 — Liquidity Engine
+
+- L1
+- L2
+- DOM
+- Heatmap
+- Liquidity Clusters
+- Order Book Imbalance
+- Liquidity Events
+
+Deliverable:
+Liquidity Intelligence
+
+## Phase 9 — Fundamental & News Intelligence
+
+- News Collection
+- Economic Calendar
+- News Classification
+- Sentiment Analysis
+- Event Risk
+- Macro Analysis
+- AI News Summaries
+
+Deliverable:
+News Intelligence Engine
+
+## Phase 10 — Market Regime
+
+- Regime Detection
+- Volatility Classification
+- Trend Classification
+- Range Detection
+- Regime Transitions
+
+Deliverable:
+Market Regime Engine
+
+## Phase 11 — Strategy Framework
+
+- Strategy Interface
+- Strategy Registry
+- Price Action Strategies
+- ICT Strategies
+- Trend Following
+- Mean Reversion
+- Breakout
+- Momentum
+- Scalping
+- Profile Strategies
+- Order Flow Strategies
+- Strategy Versioning
+
+Deliverable:
+Strategy Intelligence Framework
+
+## Phase 12 — Signal Engine
+
+- Multi-Timeframe Analysis
+- Strategy Evaluation
+- Signal Generation
+- Entry / Exit
+- Stop Loss
+- Take Profit
+- Confidence
+- Explainability
+- Signal Visualization
+
+Deliverable:
+Real-Time Signal Engine
+
+## Phase 13 — Risk Management
+
+- Position Sizing
+- Risk/Reward
+- Daily Limits
+- Drawdown Protection
+- Exposure Management
+- News Restrictions
+- Execution Validation
+
+Deliverable:
+Risk Management Engine
+
+## Phase 14 — Backtesting
+
+- Event-Driven Engine
+- Execution Simulator
+- Historical Replay
+- Metrics
+- Equity Curve
+- Drawdown
+- Trade Analysis
+- Multi-Timeframe Backtesting
+
+Deliverable:
+Professional Backtesting System
+
+## Phase 15 — Statistical Validation
+
+- Out-of-Sample
+- Walk-Forward
+- Monte Carlo
+- Parameter Sensitivity
+- Robustness
+- Overfitting Detection
+
+Deliverable:
+Strategy Validation Lab
+
+## Phase 16 — Paper Trading
+
+- Virtual Account
+- Virtual Orders
+- Real-Time Signals
+- Simulated Execution
+- Performance Comparison
+
+Deliverable:
+Paper Trading Environment
+
+## Phase 17 — MetaTrader Integration
+
+- Account Connection
+- Position Sync
+- Order Sync
+- Trade History
+- Manual Execution
+- Execution Validation
+- Emergency Stop
+
+Deliverable:
+MT5 Integration
+
+## Phase 18 — AI Trading Analyst
+
+- Market Briefing
+- News Analysis
+- Signal Explanation
+- Scenario Analysis
+- Backtest Analysis
+- Natural Language Interface
+
+Deliverable:
+AI Research Assistant
+
+## Phase 19 — Production Hardening
+
+- Performance Optimization
+- Security Audit
+- Load Testing
+- Failure Recovery
+- Data Integrity
+- Monitoring
+- Backup
+- Deployment
+
+Deliverable:
+Production-Ready Platform
+
+## Phase 20 — Controlled Live Trading
+
+- Live Account Validation
+- Restricted Risk
+- Manual Approval
+- Execution Monitoring
+- Trade Reconciliation
+- Performance Monitoring
+
+Deliverable:
+Controlled Live Trading System
+
+---
+
+# 33. Repository Research & External References
+
+از Repositoryهای زیر برای مطالعه الگوریتم‌ها، معماری و روش‌های پیاده‌سازی استفاده کن.
+
+هیچ Repository را بدون بررسی کیفیت، لایسنس، وضعیت نگهداری، تست‌ها و سازگاری با نیاز پروژه وارد Production نکن.
+
+## Market Profile
+
+https://github.com/bfolkens/py-market-profile
+
+https://github.com/srlcarlg/srl-python-indicators
+
+## Charting & Order Flow
+
+https://github.com/marketcalls/openalgo-charts
+
+https://github.com/tapedelta/kline-orderbook-chart
+
+https://github.com/mamonet/orderbook-heatmap
+
+## Bookmap API
+
+https://github.com/BookmapAPI/python-api
+
+## Technical Indicators
+
+https://github.com/xgboosted/pandas-ta-classic
+
+## Backtesting
+
+https://github.com/polakowo/vectorbt
+
+https://github.com/kernc/backtesting.py
+
+https://github.com/mementum/backtrader
+
+این فهرست صرفاً نقطه شروع تحقیق است.
+
+قبل از انتخاب هر Repository:
+
+1. لایسنس را بررسی کن.
+2. آخرین وضعیت نگهداری را بررسی کن.
+3. وابستگی‌ها را بررسی کن.
+4. تست‌های پروژه را بررسی کن.
+5. محدودیت‌های Performance را بررسی کن.
+6. کیفیت مستندات را بررسی کن.
+7. سازگاری با Python و Next.js فعلی را بررسی کن.
+8. امکان استفاده تجاری را بررسی کن.
+9. امنیت Dependencies را بررسی کن.
+
+در صورت وجود محدودیت لایسنس یا کیفیت پایین، از آن فقط برای مطالعه الگوریتم استفاده کن و پیاده‌سازی مستقل انجام بده.
+
+---
+
+# 34. Engineering Standards
+
+تمام توسعه باید بر اساس استانداردهای زیر انجام شود:
+
+- Clean Architecture
+- SOLID
+- Domain-Driven Design Where Appropriate
+- Separation of Concerns
+- Dependency Injection
+- Strong Typing
+- Modular Design
+- Reusable Components
+- API Versioning
+- Database Migrations
+- Structured Logging
+- Comprehensive Testing
+- Documentation
+- Error Handling
+- Performance Profiling
+
+از ایجاد یک فایل بزرگ شامل تمام منطق پروژه خودداری کن.
+
+هر ماژول باید Interface مشخص داشته باشد.
+
+برای محاسبات مالی و معاملاتی، Precision و Decimal Handling را جدی بگیر.
+
+از Float برای محاسبات حساس مالی بدون بررسی خطای عددی استفاده نکن.
+
+تمام Timestampها باید با UTC ذخیره شوند و فقط هنگام نمایش به Timezone کاربر تبدیل شوند.
+
+---
+
+# 35. Critical Trading System Rules
+
+این قوانین غیرقابل مذاکره هستند:
+
+1. هیچ داده تخمینی نباید به‌عنوان داده واقعی نمایش داده شود.
+2. هیچ سیگنالی نباید بدون Timestamp معتبر تولید شود.
+3. هیچ استراتژی نباید از داده آینده استفاده کند.
+4. هیچ سیگنال تاریخی نباید با داده‌ای که در آن زمان در دسترس نبوده محاسبه شود.
+5. تمام Backtestها باید Spread و هزینه‌های معامله را لحاظ کنند.
+6. تمام معاملات باید دارای Stop Loss یا سیاست ریسک معادل و مستند باشند.
+7. سیستم باید از Duplicate Execution جلوگیری کند.
+8. سیستم باید وضعیت اتصال به MetaTrader را مانیتور کند.
+9. در شرایط Data Feed Failure، اجرای معامله متوقف شود.
+10. در شرایط ریسک غیرمجاز، سفارش رد شود.
+11. AI حق جعل داده یا تغییر خروجی محاسباتی Engineها را ندارد.
+12. Confidence Score نباید بدون کالیبراسیون به‌عنوان Probability معرفی شود.
+13. Order Book Wall نباید به‌تنهایی سیگنال معاملاتی باشد.
+14. Absorption و Iceberg باید با سطح اطمینان و شواهد نمایش داده شوند.
+15. داده GC و XAUUSD نباید به‌عنوان یک بازار واحد تلقی شوند.
+16. تحلیل Option Greeks و GEX باید به داده مرتبط و معتبر وابسته باشد.
+17. اخبار باید دارای Source و Timestamp باشند.
+18. معاملات واقعی باید به‌صورت پیش‌فرض غیرفعال باشند.
+19. هیچ استراتژی نباید صرفاً به دلیل سود بالا در یک Backtest تأیید شود.
+20. عملکرد گذشته تضمین‌کننده عملکرد آینده نیست.
+
+---
+
+# 36. Final Deliverables
+
+در پایان توسعه، باید موارد زیر تحویل داده شوند:
+
+1. Complete Next.js Application
+2. Python Quantitative Engine
+3. FastAPI Backend
+4. PostgreSQL Database
+5. Redis Infrastructure
+6. Professional Charting System
+7. Technical Analysis Engine
+8. ICT Engine
+9. Market Profile Engine
+10. Volume Profile Engine
+11. Order Flow Engine
+12. Footprint Engine
+13. Liquidity Heatmap Engine
+14. News Intelligence Engine
+15. Market Regime Engine
+16. Strategy Intelligence Framework
+17. Real-Time Signal Engine
+18. Risk Management Engine
+19. Backtesting Engine
+20. Optimization Lab
+21. Paper Trading
+22. MetaTrader 5 Integration
+23. AI Trading Analyst
+24. Monitoring & Observability
+25. Automated Tests
+26. Technical Documentation
+27. API Documentation
+28. Database Documentation
+29. Deployment Documentation
+30. Security Documentation
+
+---
+
+# 37. نحوه شروع و شیوه همکاری با AI Coding Agent
+
+پروژه را یک‌باره و با تولید حجم زیادی کد شروع نکن.
+
+ابتدا تمام نیازمندی‌ها را تحلیل کن و یک برنامه اجرایی دقیق بساز.
+
+## Step 1 — Research
+
+- بررسی قابلیت‌ها و محدودیت‌های Providerهای داده
+- بررسی روش اتصال به MT5
+- بررسی کتابخانه‌های چارتینگ
+- بررسی Repositoryهای معرفی‌شده
+- بررسی لایسنس‌ها
+- بررسی هزینه منابع داده
+- بررسی محدودیت‌های Order Flow برای XAUUSD
+- بررسی معماری مناسب برای Live Data
+
+## Step 2 — Architecture
+
+قبل از کدنویسی این اسناد را ایجاد کن:
+
+- PRD.md
+- SYSTEM_ARCHITECTURE.md
+- DATABASE_SCHEMA.md
+- API_SPECIFICATION.md
+- DATA_PIPELINE.md
+- QUANT_ENGINE_DESIGN.md
+- STRATEGY_SPECIFICATION.md
+- BACKTEST_ARCHITECTURE.md
+- MT5_INTEGRATION.md
+- CHARTING_ENGINE.md
+- SECURITY_SPECIFICATION.md
+- TESTING_STRATEGY.md
+- IMPLEMENTATION_ROADMAP.md
+
+## Step 3 — Implementation
+
+هر Phase را مستقل توسعه بده.
+
+برای هر Phase:
+
+1. هدف را تعریف کن.
+2. وابستگی‌ها را بررسی کن.
+3. فایل‌ها و ساختار لازم را طراحی کن.
+4. Implementation Plan ارائه بده.
+5. کد را توسعه بده.
+6. Unit Tests بنویس.
+7. Integration Tests اجرا کن.
+8. Type Check اجرا کن.
+9. Lint اجرا کن.
+10. Performance را بررسی کن.
+11. Documentation را به‌روزرسانی کن.
+12. نتیجه را گزارش بده.
+
+## Step 4 — Phase Completion Report
+
+در پایان هر Phase گزارش زیر را ارائه کن:
+
+- Phase Number
+- Implemented Features
+- Files Created
+- Files Modified
+- Database Changes
+- API Changes
+- Tests Executed
+- Test Results
+- Known Issues
+- Technical Debt
+- Performance Notes
+- Security Notes
+- Remaining Tasks
+- Next Phase Dependencies
+
+هیچ‌وقت با اعلام موفقیت ظاهری، یک Phase را تمام‌شده فرض نکن.
+
+تمام تست‌های ضروری باید واقعاً اجرا شده باشند.
+
+---
+
+# 38. دستور نهایی
+
+اکنون توسعه پروژه را آغاز کن.
+
+در اولین پاسخ، به‌جای تولید کدهای پراکنده، ابتدا:
+
+1. تمام نیازمندی‌های این سند را تحلیل کن.
+2. موارد مبهم، پرریسک و وابسته به Provider را مشخص کن.
+3. معماری نهایی سیستم را طراحی کن.
+4. تکنولوژی‌های مناسب را با استدلال انتخاب کن.
+5. ساختار کامل Monorepo را پیشنهاد بده.
+6. معماری Data Pipeline را طراحی کن.
+7. معماری ارتباط Next.js، Python و MetaTrader را مشخص کن.
+8. معماری Charting Engine را طراحی کن.
+9. معماری Backtesting Engine را مشخص کن.
+10. Database Schema اولیه را طراحی کن.
+11. API Contractهای اولیه را مشخص کن.
+12. Roadmap را به Taskهای کوچک، دقیق و قابل اجرا تبدیل کن.
+13. Acceptance Criteria برای هر Task تعریف کن.
+14. ریسک‌های فنی و وابستگی‌های خارجی را گزارش کن.
+
+پس از ارائه Architecture Blueprint، منتظر تأیید من بمان.
+
+بعد از تأیید، فقط Phase 0 و Phase 1 را مطابق برنامه اجرا کن و تا زمانی که تست‌ها و معیارهای پذیرش آن‌ها تأیید نشده‌اند، وارد Phase بعدی نشو.
+
+**مهم‌ترین اصل: کیفیت معماری، صحت داده، اعتبار آماری، دقت اجرای معاملات و قابلیت اطمینان سیستم از سرعت تولید کد مهم‌تر هستند.**
+
+هدف نهایی، ساخت یک پلتفرم معاملاتی حرفه‌ای و قابل توسعه است، نه صرفاً یک نمونه نمایشی یا پروژه‌ای که فقط در ظاهر امکانات زیادی دارد.

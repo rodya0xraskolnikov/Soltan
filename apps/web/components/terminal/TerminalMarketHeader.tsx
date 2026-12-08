@@ -72,26 +72,26 @@ function GoldBarsMark() {
     <svg viewBox="0 0 48 42" className="reference-gold-bars" aria-hidden="true">
       <defs>
         <linearGradient id="qt-bar-gold" x1="0" x2="1" y1="0" y2="1">
-          <stop offset="0" stopColor="#FFE99B" />
-          <stop offset=".48" stopColor="#EEAB24" />
-          <stop offset="1" stopColor="#A86509" />
+          <stop offset="0" stopColor="#FEF08A" />
+          <stop offset=".5" stopColor="#F5C451" />
+          <stop offset="1" stopColor="#9A6408" />
         </linearGradient>
       </defs>
-      <path d="m4 27 11-7 11 7-11 7Z" fill="#9B5D0A" />
-      <path d="m4 27 11 7v6L4 33Z" fill="#D58A12" />
+      <path d="m4 27 11-7 11 7-11 7Z" fill="#925A0A" />
+      <path d="m4 27 11 7v6L4 33Z" fill="#D99B1E" />
       <path d="m15 34 11-7v6l-11 7Z" fill="url(#qt-bar-gold)" />
-      <path d="m18 18 11-7 11 7-11 7Z" fill="#FFE08A" />
-      <path d="m18 18 11 7v7l-11-7Z" fill="#D98F11" />
+      <path d="m18 18 11-7 11 7-11 7Z" fill="#FDE68A" />
+      <path d="m18 18 11 7v7l-11-7Z" fill="#D99B1E" />
       <path d="m29 25 11-7v7l-11 7Z" fill="url(#qt-bar-gold)" />
-      <path d="m2 14 9-6 10 6-10 6Z" fill="#FFE08A" />
-      <path d="m2 14 9 6v7l-9-7Z" fill="#D98F12" />
+      <path d="m2 14 9-6 10 6-10 6Z" fill="#FEF08A" />
+      <path d="m2 14 9 6v7l-9-7Z" fill="#D99B1E" />
       <path d="m11 20 10-6v7l-10 6Z" fill="url(#qt-bar-gold)" />
     </svg>
   );
 }
 
 function RegimeSignalBars({ tone }: { tone: "bullish" | "bearish" | "neutral" | "unavailable" }) {
-  const color = tone === "bullish" ? "#00D6A0" : tone === "bearish" ? "#FF526D" : tone === "neutral" ? "#FFB547" : "#6E80AA";
+  const color = tone === "bullish" ? "#10B981" : tone === "bearish" ? "#F43F5E" : tone === "neutral" ? "#F5C451" : "#64748B";
   const heights = tone === "bearish" ? [20, 15, 10, 6] : tone === "neutral" ? [11, 15, 13, 15] : [6, 11, 16, 21];
   return (
     <svg className="terminal-regime-bars" viewBox="0 0 28 24" aria-hidden="true">

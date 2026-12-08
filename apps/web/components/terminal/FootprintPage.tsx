@@ -158,7 +158,7 @@ export function FootprintPage() {
               {layers.stacked ? <div className="fp-stacked-tag">Stacked Imbalance <b>3×</b></div> : null}
             </div>
             <div className="fp-price-scale"><span>4,013.50</span><span>4,013.25</span><span>4,013.00</span><span>4,012.75</span><span className="is-current">4,012.50</span><span>4,012.25</span><span>4,012.00</span><span>4,011.75</span><span>4,011.50</span></div>
-            <div className="fp-volume-profile"><small>VOL PROFILE</small>{[22,31,43,58,81,94,88,73,58,43,32,24,18].map((width, index) => <i key={index} style={{width:`${width}%`, background:index > 3 && index < 9 ? "linear-gradient(90deg,#6638E7,#257BFA)" : "linear-gradient(90deg,#124A9F,#176DD7)"}} />)}</div>
+            <div className="fp-volume-profile"><small>VOL PROFILE</small>{[22,31,43,58,81,94,88,73,58,43,32,24,18].map((width, index) => <i key={index} style={{width:`${width}%`, background:index > 3 && index < 9 ? "linear-gradient(90deg,#D99B1E,#F5C451)" : "linear-gradient(90deg,#0284C7,#22D3EE)"}} />)}</div>
             <div className="fp-current-price-line"><span>4,012.29</span></div>
             <div className="fp-volume-bars">{[30,45,52,37,64,92,48,39,57,75,44,30,51,73,42,61,83,54,37,66,48,71,58,34].map((height, index) => <i key={index} className={index % 4 === 1 || index % 7 === 0 ? "is-sell" : "is-buy"} style={{height:`${height}%`}} />)}</div>
           </div>
@@ -199,7 +199,7 @@ export function FootprintPage() {
 
         <article className="fp-panel fp-cvd-panel">
           <header className="fp-panel-heading"><div><span className="fp-heading-icon cyan">∿</span><h2>Cumulative Delta (CVD)</h2></div><span className="fp-panel-meta">Session reset · NY</span></header>
-          <div className="fp-cvd-chart"><div className="fp-cvd-gridline line-one"/><div className="fp-cvd-gridline line-two"/><svg viewBox="0 0 450 126" preserveAspectRatio="none" role="img" aria-label="نمودار نمایشی Cumulative Delta"><defs><linearGradient id="fp-cvd-fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#11D7D5" stopOpacity=".28"/><stop offset="1" stopColor="#11D7D5" stopOpacity="0"/></linearGradient></defs><path d={`${cvdPath} L450,126 L0,126 Z`} fill="url(#fp-cvd-fill)"/><path d={cvdPath} fill="none" stroke="#16D9D1" strokeWidth="2.2" vectorEffect="non-scaling-stroke"/></svg><div className="fp-cvd-scale"><span>50K</span><span>25K</span><span>0</span></div></div>
+          <div className="fp-cvd-chart"><div className="fp-cvd-gridline line-one"/><div className="fp-cvd-gridline line-two"/><svg viewBox="0 0 450 126" preserveAspectRatio="none" role="img" aria-label="نمودار نمایشی Cumulative Delta"><defs><linearGradient id="fp-cvd-fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#22D3EE" stopOpacity=".28"/><stop offset="1" stopColor="#22D3EE" stopOpacity="0"/></linearGradient></defs><path d={`${cvdPath} L450,126 L0,126 Z`} fill="url(#fp-cvd-fill)"/><path d={cvdPath} fill="none" stroke="#22D3EE" strokeWidth="2.2" vectorEffect="non-scaling-stroke"/></svg><div className="fp-cvd-scale"><span>50K</span><span>25K</span><span>0</span></div></div>
           <footer className="fp-mini-footer"><span>مقدار تجمعی</span><strong className="fp-positive">+42.8K · +2.1%</strong></footer>
         </article>
 
