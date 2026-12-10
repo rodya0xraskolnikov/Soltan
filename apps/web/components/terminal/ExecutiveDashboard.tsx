@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type {
   BacktestRun,
   Dataset,
@@ -12,8 +12,14 @@ import type {
   SystemStatus,
 } from "@/lib/types";
 import { computeMarketRegime, computeVolumeProfile } from "@/lib/terminal-analytics";
-import { MarketChart } from "@/components/MarketChart";
-import type { ChartDrawingAction } from "@/components/MarketChart";
+import { buildPreviewBars } from "@/lib/chart-tv-helpers";
+import {
+  MarketChart,
+  type ChartDrawingAction,
+  type ChartLayerFlags,
+  type ChartPriceAlert,
+  type ChartStyleKind,
+} from "@/components/MarketChart";
 import { ReferenceChartOverlays } from "./ReferenceChartOverlays";
 import { ReferenceChartPreview } from "./ReferenceChartPreview";
 import { TerminalIcon } from "./TerminalIcon";
@@ -31,6 +37,11 @@ type Props = {
   liveBar: MarketBar | null;
   feedState: FeedState;
   previewMode: boolean;
+  previewTimeframe?: string;
+  chartStyle?: ChartStyleKind;
+  priceAlerts?: ChartPriceAlert[];
+  isReplay?: boolean;
+  replayPosition?: number;
   isLoadingBars: boolean;
   hasMoreBars: boolean;
   isLoadingOlderBars: boolean;
@@ -40,6 +51,7 @@ type Props = {
   backtests: BacktestRun[];
   drawingCommand: { action: ChartDrawingAction; sequence: number } | null;
   onSelectTimeframe: (timeframe: string) => void;
+  onToggleIndicator?: (indicator: string, enabled: boolean) => void;
   onLoadOlderHistory: () => void;
   onChartFullscreen: () => void;
   onRefresh: () => void;
@@ -64,6 +76,17 @@ function timeframeKey(value: string): string {
   const hourSuffix = normalized.match(/^(\d+)H$/);
   if (hourSuffix) return `H${hourSuffix[1]}`;
   return normalized;
+}
+function timeframeDisplay(value: string): string {
+  const k = timeframeKey(value);
+  if (k === "H1") return "1H";
+  if (k === "H4") return "4H";
+  if (k === "D1") return "1D";
+  if (k === "W1") return "1W";
+  if (k === "MN1") return "1M";
+  const m = k.match(/^M(\d+)$/);
+  if (m) return `${m[1]}M`;
+  return k;
 }
 function getTimeframeMatches(datasets: Dataset[], symbol: string, timeframe: string): Dataset | null {
   const target = timeframeKey(timeframe);
@@ -101,7 +124,18 @@ function sampleSparkline(variant: number): string {
 
 function Sparkline({ values, sample = false, variant = 0, tone = "emerald" }: { values: number[]; sample?: boolean; variant?: number; tone?: "emerald" | "cyan" | "gold" }) {
   const path = sample ? sampleSparkline(variant) : makeSparkline(values);
-  return <svg className={`qt-exec-sparkline is-${tone}`} viewBox="0 0 100 34" preserveAspectRatio="none" aria-hidden="true"><path className="qt-spark-fill" d={`${path} L100 34 L0 34 Z`}/><path className="qt-spark-line" d={path}/></svg>;
+  return (
+    <svg className={`qt-exec-sparkline is-${tone}`} viewBox="0 0 100 34" preserveAspectRatio="none" aria-hidden="true">
+      {path ? (
+        <>
+          <path className="qt-spark-fill" d={`${path} L100 34 L0 34 Z`} />
+          <path className="qt-spark-line" d={path} />
+        </>
+      ) : (
+        <line className="qt-spark-line" x1="0" y1="22" x2="100" y2="22" strokeOpacity="0.22" />
+      )}
+    </svg>
+  );
 }
 
 function PanelHeading({ icon, title, hint }: { icon: "chart" | "database" | "brain" | "analytics" | "target" | "news" | "strategy" | "activity"; title: string; hint?: string }) {
@@ -142,18 +176,43 @@ function formatUtc(value?: string | null): string {
 
 export function ExecutiveDashboard({
   dataset, datasets, bars, volumeSource, systemStatus, mt5Status, liveQuote, liveBar, feedState, previewMode,
+  previewTimeframe = "H1", chartStyle = "candles", priceAlerts = [], isReplay = false, replayPosition,
   isLoadingBars, hasMoreBars, isLoadingOlderBars, indicators, selectedIndicators, signals, backtests,
-  drawingCommand, onSelectTimeframe, onLoadOlderHistory, onChartFullscreen, onRefresh, onTogglePreview, onNotice,
+  drawingCommand, onSelectTimeframe, onToggleIndicator, onLoadOlderHistory, onChartFullscreen, onRefresh, onTogglePreview, onNotice,
 }: Props) {
   const [range, setRange] = useState<"TODAY" | "24H" | "7D">("TODAY");
+  const [nowMs, setNowMs] = useState<number | null>(null);
+  const [layerFlags, setLayerFlags] = useState<Omit<ChartLayerFlags, "vwap">>({
+    marketStructure: true,
+    ictZones: true,
+    volumeProfile: true,
+  });
+  const [hoverCandle, setHoverCandle] = useState<{ bar: MarketBar; previousClose: number | null } | null>(null);
+
+  useEffect(() => {
+    queueMicrotask(() => setNowMs(Date.now()));
+    const intervalId = window.setInterval(() => setNowMs(Date.now()), 30_000);
+    return () => window.clearInterval(intervalId);
+  }, []);
+
+  const effectiveLayers: ChartLayerFlags = useMemo(
+    () => ({ ...layerFlags, vwap: selectedIndicators.includes("VWAP") }),
+    [layerFlags, selectedIndicators],
+  );
+
+  const previewSeries = useMemo(
+    () => (previewMode ? buildPreviewBars(previewTimeframe) : []),
+    [previewMode, previewTimeframe],
+  );
+
   const regime = useMemo(() => computeMarketRegime(bars), [bars]);
   const profile = useMemo(() => computeVolumeProfile(bars, volumeSource, { binCount: 18, maxSampleBars: 480 }), [bars, volumeSource]);
-  const latest = bars[bars.length - 1] ?? null;
-  const previous = bars[bars.length - 2] ?? null;
+  const latest = previewMode ? (previewSeries[previewSeries.length - 1] ?? null) : (bars[bars.length - 1] ?? null);
+  const previous = previewMode ? (previewSeries[previewSeries.length - 2] ?? null) : (bars[bars.length - 2] ?? null);
   const close = finite(latest?.close);
   const previousClose = finite(previous?.close);
-  const delta = close !== null && previousClose !== null ? close - previousClose : null;
-  const deltaPct = delta !== null && previousClose ? (delta / previousClose) * 100 : null;
+  void close;
+  void previousClose;
   const liveReady = feedState === "CONNECTED" && liveQuote?.state === "QUOTE_AVAILABLE" && finite(liveQuote.age_seconds) !== null && Number(liveQuote.age_seconds) <= 5;
   const rangeBars = useMemo(() => {
     if (previewMode || bars.length === 0) return bars;
@@ -177,14 +236,15 @@ export function ExecutiveDashboard({
   const recentRuns = useMemo(() => [...backtests].slice(0, 4), [backtests]);
   const symbol = previewMode ? "XAUUSD" : dataset?.symbol ?? "XAUUSD";
   const chartTimeframe = previewMode ? "H1" : dataset?.timeframe ?? "H1";
+  const activeDisplayTimeframe = previewMode ? previewTimeframe : chartTimeframe;
   const calendarSourceState = systemStatus?.data_conditional_modules?.FOREX_FACTORY_EVENT_INGESTION ?? null;
   const apiState = systemStatus ? "good" as const : "muted" as const;
   const databaseState = statusFrom(systemStatus?.database);
   const mt5State = previewMode ? "warning" as const : mt5Status?.snapshot_state === "SNAPSHOT_AVAILABLE" ? "good" as const : statusFrom(systemStatus?.mt5_agent);
-  const feedStatus = feedState === "CONNECTED" ? "good" : feedState === "ERROR" ? "bad" : feedState === "CONNECTING" ? "warning" : "muted";
+  const feedStatus: "good" | "warning" | "bad" | "muted" = feedState === "CONNECTED" ? "good" : feedState === "ERROR" ? "bad" : feedState === "CONNECTING" ? "warning" : "muted";
   const historicalState = dataset && bars.length ? statusFrom(dataset.quality_status) : "muted";
   const quoteAge = finite(liveQuote?.age_seconds);
-  const barAge = latest?.timestamp_utc ? (Date.now() - new Date(latest.timestamp_utc).getTime()) / 1000 : null;
+  const barAge = nowMs !== null && latest?.timestamp_utc ? (nowMs - new Date(latest.timestamp_utc).getTime()) / 1000 : null;
   const dataAge = liveReady ? quoteAge : barAge;
   const validHighs = bars.slice(-480).map((bar) => finite(bar.high)).filter((value): value is number => value !== null);
   const validLows = bars.slice(-480).map((bar) => finite(bar.low)).filter((value): value is number => value !== null);
@@ -207,7 +267,16 @@ export function ExecutiveDashboard({
   }, [signals, rangeBars, previewMode]);
   const signalCount = previewMode ? 3 : rangeSignalCounts.reduce((sum, value) => sum + value, 0);
   const dataQualityLabel = dataset ? dataset.quality_status : "Unavailable";
-  const marketTime = new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date());
+  const marketTime = nowMs !== null ? new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date(nowMs)) : "—";
+
+  const displayCandle = hoverCandle?.bar ?? latest;
+  const displayOpen = finite(displayCandle?.open);
+  const displayHigh = finite(displayCandle?.high);
+  const displayLow = finite(displayCandle?.low);
+  const displayClose = finite(displayCandle?.close);
+  const displayPrev = hoverCandle ? hoverCandle.previousClose : previousClose;
+  const displayDelta = displayClose !== null && displayPrev !== null ? displayClose - displayPrev : null;
+  const displayDeltaPct = displayDelta !== null && displayPrev ? (displayDelta / displayPrev) * 100 : null;
 
   const levels = previewMode ? [
     ["PDH", "2,713.25", "+0.15%", "positive"], ["PWH", "2,716.80", "+0.33%", "positive"],
@@ -251,13 +320,13 @@ export function ExecutiveDashboard({
               </>}
             </div>
           </div>
-          <div className="qt-exec-session-line"><StatusDot state={previewMode ? "good" : "muted"}/><span>{previewMode ? "Session: London / NY Overlap · sample" : `London reference clock: ${new Intl.DateTimeFormat("en-US", { timeZone: "Europe/London", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date())} · session classification unavailable`}</span></div>
+          <div className="qt-exec-session-line"><StatusDot state={previewMode ? "good" : "muted"}/><span>{previewMode ? "Session: London / NY Overlap · sample" : `London reference clock: ${nowMs !== null ? new Intl.DateTimeFormat("en-US", { timeZone: "Europe/London", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date(nowMs)) : "—"} · session classification unavailable`}</span></div>
         </section>
 
         <section className="qt-exec-panel qt-exec-connections-panel">
           <PanelHeading icon="database" title="Data & Connections" hint="Provider health and provenance"/>
           <div className="qt-exec-connection-list">
-            {connectionRows.map((item) => <div className={`qt-exec-connection-row${previewMode ? " is-preview" : ""}`} key={item.label}>
+            {connectionRows.map((item) => <div className={`qt-exec-connection-row${previewMode ? " is-preview" : ""}`} key={item.label} title={item.detail}>
               <StatusDot state={item.state}/><span className="qt-exec-connection-name">{item.label}</span><b className={`is-${item.state}`}>{item.statusLabel}</b>
               {!previewMode ? <small title={item.detail}>{item.detail}</small> : null}
             </div>)}
@@ -278,7 +347,7 @@ export function ExecutiveDashboard({
 
       <div className="qt-exec-center">
         <div className="qt-exec-dashboard-heading">
-          <div className="qt-exec-dashboard-title"><span className="qt-exec-title-mark"><TerminalIcon name="analytics" size={18}/></span><div><h1>Market Command Center</h1><p>{symbol} · {chartTimeframe} · {previewMode ? `Sample Snapshot · ${marketTime} UTC` : dataset ? dataset.name : "No market Dataset selected"}</p></div><button type="button" className={`qt-exec-snapshot-badge qt-exec-preview-toggle ${previewMode ? "is-sample" : liveReady ? "is-live" : "is-muted"}`} onClick={onTogglePreview} aria-pressed={previewMode} title={previewMode ? "Return to source-backed operational dashboard" : "Open the reference dashboard with clearly labeled sample data"}>{previewMode ? "SAMPLE SNAPSHOT · EXIT" : liveReady ? "LIVE QUOTE · VIEW SAMPLE" : "OPEN REFERENCE PREVIEW"}</button></div>
+          <div className="qt-exec-dashboard-title"><span className="qt-exec-title-mark"><TerminalIcon name="analytics" size={18}/></span><div><h1>Market Command Center</h1><p>{symbol} · {timeframeDisplay(activeDisplayTimeframe)} · {previewMode ? `Sample Snapshot · ${marketTime} UTC` : dataset ? dataset.name : "No market Dataset selected"}</p></div><button type="button" className={`qt-exec-snapshot-badge qt-exec-preview-toggle ${previewMode ? "is-sample" : liveReady ? "is-live" : "is-muted"}`} onClick={onTogglePreview} aria-pressed={previewMode} title={previewMode ? "Return to source-backed operational dashboard" : "Open the reference dashboard with clearly labeled sample data"}>{previewMode ? "SAMPLE SNAPSHOT · EXIT" : liveReady ? "LIVE QUOTE · VIEW SAMPLE" : "OPEN REFERENCE PREVIEW"}</button></div>
           <div className="qt-exec-range-switch" role="group" aria-label="Dashboard time range">{([ ["TODAY", "Today"], ["24H", "24H"], ["7D", "7D"] ] as const).map(([key, label]) => <button type="button" key={key} className={range === key ? "is-active" : ""} aria-pressed={range === key} onClick={() => setRange(key)} title={key === "TODAY" ? "Filter summary metrics to the UTC day of the last loaded candle" : key === "24H" ? "Filter summary metrics to the last 24 hours of loaded data" : "Filter summary metrics to the last 7 days of loaded data"}>{label}</button>)}</div>
         </div>
 
@@ -286,32 +355,64 @@ export function ExecutiveDashboard({
           <article className="qt-exec-kpi-card is-emerald"><div className="qt-exec-kpi-copy"><span>{previewMode ? "XAUUSD Change" : "Selected Range Change"}</span><strong>{previewMode ? "+0.42%" : pct(rangeChangePct)}</strong><small>{previewMode ? "Illustrative snapshot" : rangeBars.length >= 2 ? `${range === "TODAY" ? "UTC day" : range === "24H" ? "Last 24 hours" : "Last 7 days"} · ${rangeBars.length} bars` : "No bars in selected range"}</small></div><Sparkline sample={previewMode} variant={0} values={rangeBars.slice(-24).map((bar) => Number(bar.close)).filter(Number.isFinite)}/></article>
           <article className="qt-exec-kpi-card is-cyan"><div className="qt-exec-kpi-copy"><span>{previewMode ? "Realized Volatility" : "48-bar Return σ"}</span><strong>{previewMode ? "14.8%" : recentVolatility === null ? "—" : `${recentVolatility.toFixed(3)}%`}</strong><small>{previewMode ? "Illustrative sample" : "Last 48 bars · unannualized log-return σ"}</small></div><Sparkline sample={previewMode} variant={1} tone="cyan" values={rangeBars.slice(-24).map((bar) => Number(bar.close)).filter(Number.isFinite).slice(2)}/></article>
           <article className="qt-exec-kpi-card is-gold"><div className="qt-exec-kpi-copy"><span>{previewMode ? "Active Signals" : "Strategy Events"}</span><strong>{previewMode ? "03" : dataset ? integerFmt.format(signalCount) : "—"}</strong><small>{previewMode ? "Sample signals · not actionable" : "Strategy events in selected range"}</small></div><Sparkline sample={previewMode} variant={2} tone="gold" values={rangeSignalCounts}/></article>
-          <article className="qt-exec-kpi-card is-emerald"><div className="qt-exec-kpi-copy"><span>{previewMode ? "Data Quality" : "Dataset QA"}</span><strong>{previewMode ? "98.6%" : dataQualityLabel}</strong><small>{previewMode ? "Illustrative QA score" : dataset ? `${integerFmt.format(dataset.bar_count)} source bars · ${dataset.classification}` : "No Dataset selected"}</small></div>{previewMode ? <Sparkline sample variant={3} tone="emerald" values={[]}/> : <div className={`qt-exec-quality-indicator is-${historicalState}`} title={`Dataset quality status: ${dataQualityLabel}`}><span/></div>}</article>
+          <article className="qt-exec-kpi-card is-emerald"><div className="qt-exec-kpi-copy"><span>{previewMode ? "Data Quality" : "Dataset QA"}</span><strong>{previewMode ? "98.6%" : dataQualityLabel}</strong><small>{previewMode ? "Illustrative QA score" : dataset ? `${integerFmt.format(dataset.bar_count)} source bars · ${dataset.classification}` : "No Dataset selected"}</small></div>{previewMode ? <Sparkline sample variant={3} tone="emerald" values={[]}/> : <div className={`qt-exec-quality-indicator is-${historicalState}`} title={`Dataset quality status: ${dataQualityLabel}`}><span/><b>{dataset ? dataset.classification : "NO DATA"}</b></div>}</article>
         </div>
 
         <section className="qt-exec-chart-panel" id="qt-exec-market-chart">
           <div className="qt-exec-chart-head">
-            <div className="qt-exec-chart-instrument"><strong>{symbol} · {chartTimeframe} · Spot</strong><span>{previewMode ? <><b>O: 2,709.48</b> H: 2,711.20 L: 2,706.95 C: 2,710.81 <em className="is-up">+1.33 (+0.05%)</em></> : latest ? <><b>O: {price(finite(latest.open))}</b> H: {price(finite(latest.high))} L: {price(finite(latest.low))} C: {price(close)} {delta !== null ? <em className={delta >= 0 ? "is-up" : "is-down"}>{delta >= 0 ? "+" : "−"}{price(Math.abs(delta))} ({pct(deltaPct)})</em> : null}</> : "Waiting for selected market data"}</span></div>
+            <div className="qt-exec-chart-instrument">
+              <strong>{symbol} · {timeframeDisplay(activeDisplayTimeframe)} · Spot</strong>
+              <span>
+                {previewMode && !hoverCandle && activeDisplayTimeframe === "H1" ? (
+                  <><b>O: 2,709.48</b> H: 2,711.20 L: 2,706.95 C: 2,710.81 <em className="is-up">+1.33 (+0.05%)</em></>
+                ) : displayCandle ? (
+                  <><b>O: {price(displayOpen)}</b> H: {price(displayHigh)} L: {price(displayLow)} C: {price(displayClose)} {displayDelta !== null ? <em className={displayDelta >= 0 ? "is-up" : "is-down"}>{displayDelta >= 0 ? "+" : "−"}{price(Math.abs(displayDelta))} ({pct(displayDeltaPct)})</em> : null}</>
+                ) : "Waiting for selected market data"}
+              </span>
+            </div>
             <div className="qt-exec-chart-meta"><span className={`qt-exec-source-chip ${previewMode ? "is-sample" : dataset?.classification === "SYNTHETIC" ? "is-simulated" : ""}`}>{previewMode ? "BROKER SAMPLE" : dataset ? dataset.classification : "NO DATA"}</span><button type="button" onClick={onChartFullscreen} aria-label="Fullscreen chart" title="Fullscreen chart"><TerminalIcon name="maximize" size={15}/></button></div>
           </div>
-          <div className="qt-exec-chart-layerbar">
-            <span>Market Structure</span><span>ICT Zones</span><span>Volume Profile</span><span>VWAP</span>
-            <small>{previewMode ? "OHLCV · ESTIMATED" : volumeSource ? `${volumeSource.replace("_", " ")} · PRICE ALLOCATION ESTIMATED` : "VOLUME PROFILE UNAVAILABLE"}</small>
+          <div className="qt-exec-chart-layerbar" role="group" aria-label="TradingView interactive overlays">
+            <button
+              type="button"
+              className={effectiveLayers.marketStructure ? "is-active" : ""}
+              aria-pressed={effectiveLayers.marketStructure}
+              onClick={() => setLayerFlags((curr) => ({ ...curr, marketStructure: !curr.marketStructure }))}
+            >Market Structure</button>
+            <button
+              type="button"
+              className={effectiveLayers.ictZones ? "is-active" : ""}
+              aria-pressed={effectiveLayers.ictZones}
+              onClick={() => setLayerFlags((curr) => ({ ...curr, ictZones: !curr.ictZones }))}
+            >ICT Zones</button>
+            <button
+              type="button"
+              className={effectiveLayers.volumeProfile ? "is-active" : ""}
+              aria-pressed={effectiveLayers.volumeProfile}
+              onClick={() => setLayerFlags((curr) => ({ ...curr, volumeProfile: !curr.volumeProfile }))}
+            >Volume Profile</button>
+            <button
+              type="button"
+              className={effectiveLayers.vwap ? "is-active" : ""}
+              aria-pressed={effectiveLayers.vwap}
+              onClick={() => onToggleIndicator?.("VWAP", !effectiveLayers.vwap)}
+            >VWAP</button>
+            <small>{previewMode ? "OHLCV · INTERACTIVE TV" : volumeSource ? `${volumeSource.replace("_", " ")} · PRICE ALLOCATION ESTIMATED` : "VOLUME PROFILE UNAVAILABLE"}</small>
           </div>
           <div className="qt-exec-chart-canvas">
-            {previewMode ? <div className="chart-shell reference-chart-shell qt-exec-reference-chart-shell"><ReferenceChartPreview/></div> : isLoadingBars ? <div className="qt-exec-chart-empty"><span className="qt-exec-loader"/><strong>Loading market history</strong><small>Waiting for the selected Dataset candles.</small></div> : bars.length ? <div className="chart-shell reference-chart-shell qt-exec-real-chart-shell">
-              <MarketChart bars={bars} volumeSource={volumeSource} liveBar={liveReady ? liveBar : null} ariaLabel={`${symbol} ${chartTimeframe} executive dashboard chart`} hasMoreHistory={hasMoreBars} isLoadingOlderHistory={isLoadingOlderBars} onLoadOlderHistory={onLoadOlderHistory} indicators={indicators} signalMarkers={signals} trades={[]} height={288} widthPercent={100} onHeightChange={() => undefined} onWidthChange={() => undefined} drawingCommand={drawingCommand}/>
+            {previewMode ? <div className="chart-shell reference-chart-shell qt-exec-reference-chart-shell"><ReferenceChartPreview previewTimeframe={previewTimeframe} selectedIndicators={selectedIndicators} chartStyle={chartStyle} drawingCommand={drawingCommand} activeLayerFlags={effectiveLayers} priceAlerts={priceAlerts} isReplay={isReplay} replayPosition={replayPosition} onCrosshairBar={setHoverCandle}/></div> : isLoadingBars ? <div className="qt-exec-chart-empty"><span className="qt-exec-loader"/><strong>Loading market history</strong><small>Waiting for the selected Dataset candles.</small></div> : bars.length ? <div className="chart-shell reference-chart-shell qt-exec-real-chart-shell">
+              <MarketChart bars={bars} volumeSource={volumeSource} liveBar={liveReady ? liveBar : null} ariaLabel={`${symbol} ${chartTimeframe} executive dashboard chart`} hasMoreHistory={hasMoreBars} isLoadingOlderHistory={isLoadingOlderBars} onLoadOlderHistory={onLoadOlderHistory} indicators={indicators} signalMarkers={signals} trades={[]} height={320} widthPercent={100} onHeightChange={() => undefined} onWidthChange={() => undefined} drawingCommand={drawingCommand} chartStyle={chartStyle} activeLayerFlags={effectiveLayers} priceAlerts={priceAlerts} onCrosshairBar={setHoverCandle}/>
               <ReferenceChartOverlays bars={bars} volumeSource={volumeSource} symbol={symbol} timeframe={chartTimeframe} indicators={selectedIndicators}/>
             </div> : <div className="qt-exec-chart-empty"><span><TerminalIcon name="chart" size={23}/></span><strong>No market Dataset selected</strong><small>Choose or import a validated Dataset to display real OHLC history. No synthetic candles are shown in operational mode.</small></div>}
           </div>
-          <div className="qt-exec-chart-footer"><span><i className="qt-exec-live-dot"/>{previewMode ? "Illustrative chart · not live" : liveReady ? `Live quote · ${ageLabel(quoteAge)}` : dataset ? "Historical Dataset · not a live consolidated market feed" : "No source connected"}</span><span>{previewMode ? "Profile: OHLCV Estimated" : dataset ? `${dataset.timeframe} · ${integerFmt.format(bars.length)} bars · ${dataset.quality_status}` : "Data provenance unavailable"}</span></div>
+          <div className="qt-exec-chart-footer"><span><i className="qt-exec-live-dot"/>{previewMode ? "Interactive TradingView sample · not live" : liveReady ? `Live quote · ${ageLabel(quoteAge)}` : dataset ? "Historical Dataset · not a live consolidated market feed" : "No source connected"}</span><span>{previewMode ? "Profile: OHLCV Interactive" : dataset ? `${dataset.timeframe} · ${integerFmt.format(bars.length)} bars · ${dataset.quality_status}` : "Data provenance unavailable"}</span></div>
         </section>
 
         <div className="qt-exec-analysis-row">
           <section className="qt-exec-panel qt-exec-mtf-panel">
             <PanelHeading icon="analytics" title="Multi-Timeframe Bias" hint="Higher timeframe context → execution timeframe"/>
             <div className="qt-exec-mtf-table">
-              <div className="qt-exec-mtf-header"><span>Dimension</span>{timeframeOptions.map((item) => <button key={item.key} type="button" className={timeframeKey(chartTimeframe) === item.key ? "is-current" : ""} disabled={previewMode} onClick={() => onSelectTimeframe(item.key)}>{item.label}</button>)}</div>
+              <div className="qt-exec-mtf-header"><span>Dimension</span>{timeframeOptions.map((item) => <button key={item.key} type="button" className={timeframeKey(activeDisplayTimeframe) === item.key ? "is-current" : ""} onClick={() => onSelectTimeframe(item.key)}>{item.label}</button>)}</div>
               {previewMode ? <>
                 <div className="qt-exec-mtf-row"><b>Bias</b><span className="is-positive">Bullish</span><span className="is-warning">Pullback</span><span>Waiting</span></div>
                 <div className="qt-exec-mtf-row"><b>Structure</b><span className="is-positive">Uptrend</span><span>Consolidation</span><span>—</span></div>

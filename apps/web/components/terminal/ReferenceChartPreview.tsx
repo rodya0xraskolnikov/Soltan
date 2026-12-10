@@ -1,6 +1,9 @@
 "use client";
 
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { MarketChart, type ChartDrawingAction, type ChartLayerFlags, type ChartPriceAlert, type ChartStyleKind } from "@/components/MarketChart";
+import type { MarketBar } from "@/lib/types";
+import { buildPreviewBars, computeLocalIndicators } from "@/lib/chart-tv-helpers";
 import { TerminalIcon, type TerminalIconName } from "./TerminalIcon";
 
 const ANCHORS = [
@@ -18,7 +21,55 @@ function interpolate(values: number[], t: number): number {
   return values[index] * (1 - local) + values[index + 1] * local;
 }
 
-export function ReferenceChartPreview() {
+type Props = {
+  previewTimeframe?: string;
+  selectedIndicators?: string[];
+  chartStyle?: ChartStyleKind;
+  drawingCommand?: { action: ChartDrawingAction; sequence: number } | null;
+  activeLayerFlags?: ChartLayerFlags;
+  priceAlerts?: ChartPriceAlert[];
+  isReplay?: boolean;
+  replayPosition?: number;
+  onCrosshairBar?: (payload: { bar: MarketBar; previousClose: number | null } | null) => void;
+};
+
+export function ReferenceChartPreview({
+  previewTimeframe = "H1",
+  selectedIndicators = ["EMA_9", "EMA_21", "VWAP"],
+  chartStyle = "candles",
+  drawingCommand = null,
+  activeLayerFlags = { marketStructure: true, ictZones: true, volumeProfile: true, vwap: true },
+  priceAlerts = [],
+  isReplay = false,
+  replayPosition,
+  onCrosshairBar,
+}: Props) {
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    const id = requestAnimationFrame(() => setMounted(true));
+    return () => cancelAnimationFrame(id);
+  }, []);
+
+  const previewBars = useMemo(() => buildPreviewBars(previewTimeframe), [previewTimeframe]);
+  const activeBars = useMemo(() => {
+    if (!isReplay || replayPosition === undefined) return previewBars;
+    return previewBars.slice(0, Math.max(12, Math.min(previewBars.length, replayPosition + 1)));
+  }, [previewBars, isReplay, replayPosition]);
+
+  const effectiveIndicators = useMemo(() => {
+    const set = new Set(selectedIndicators);
+    if (activeLayerFlags.vwap) set.add("VWAP");
+    else set.delete("VWAP");
+    return [...set];
+  }, [selectedIndicators, activeLayerFlags.vwap]);
+
+  const computedIndicators = useMemo(
+    () => computeLocalIndicators(activeBars, effectiveIndicators),
+    [activeBars, effectiveIndicators],
+  );
+
+  // SSR / pre-hydration illustrative snapshot fallback (maintains exact visual & price contract)
   const candles = useMemo(() => Array.from({ length: 70 }, (_, index) => {
     const t = index / 69;
     const sampled = interpolate(ANCHORS, t);
@@ -28,7 +79,6 @@ export function ReferenceChartPreview() {
     const generatedClose = center;
     const generatedHigh = Math.max(generatedOpen, generatedClose) + .58 + (index % 4) * .16;
     const generatedLow = Math.min(generatedOpen, generatedClose) - .55 - (index % 3) * .18;
-    // Keep the last candle exactly consistent with the OHLC figures in the chart header.
     const open = index === 69 ? 2709.48 : generatedOpen;
     const close = index === 69 ? 2710.81 : generatedClose;
     const high = index === 69 ? 2711.20 : generatedHigh;
@@ -37,6 +87,36 @@ export function ReferenceChartPreview() {
     const scale = (value: number) => 212 - ((value - 2696) / 20) * 176;
     return { x, open: scale(open), close: scale(close), high: scale(high), low: scale(low), bullish: close >= open, volume: 8 + ((index * 17) % 33) + Math.abs(Math.sin(index * .8)) * 11 };
   }), []);
+
+  if (mounted) {
+    return (
+      <div className="qt-exec-real-chart-shell qt-exec-preview-live-shell">
+        <MarketChart
+          bars={activeBars}
+          volumeSource="tick_volume"
+          liveBar={null}
+          ariaLabel={`XAUUSD ${previewTimeframe} interactive TradingView sample chart`}
+          hasMoreHistory={false}
+          isLoadingOlderHistory={false}
+          onLoadOlderHistory={() => {}}
+          indicators={computedIndicators}
+          signalMarkers={[]}
+          trades={[]}
+          height={320}
+          widthPercent={100}
+          onHeightChange={() => undefined}
+          onWidthChange={() => undefined}
+          drawingCommand={drawingCommand}
+          chartStyle={chartStyle}
+          activeLayerFlags={activeLayerFlags}
+          priceAlerts={priceAlerts}
+          onCrosshairBar={onCrosshairBar}
+        />
+        <span className="reference-preview-watermark" title="Estimated visual profile; sample chart data only">VP · EST</span>
+        <div className="reference-chart-tv-mark" aria-hidden="true">TV</div>
+      </div>
+    );
+  }
 
   const volumeProfile = [16, 28, 43, 61, 82, 94, 86, 68, 50, 32, 18];
   const drawingTools: TerminalIconName[] = ["crosshair", "trendline", "pitchfork", "channels", "text", "polyline", "measure", "ruler", "zoom-in"];
@@ -64,36 +144,17 @@ export function ReferenceChartPreview() {
       <span className="reference-preview-watermark" title="Estimated visual profile; sample chart data only">VP · EST</span>
       <span className="reference-preview-demo-label">REFERENCE PREVIEW · NOT LIVE</span>
       <svg className="reference-chart-preview" viewBox="0 0 870 270" preserveAspectRatio="none" role="img" aria-label="Illustrative XAUUSD candlestick chart. This is not live market data.">
-        <defs>
-          <linearGradient id="reference-preview-volume" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor="#37D6AE" stopOpacity=".42"/><stop offset="1" stopColor="#37D6AE" stopOpacity=".05"/></linearGradient>
-          <linearGradient id="reference-preview-price" x1="0" x2="1"><stop offset="0" stopColor="#22C9A0" stopOpacity=".2"/><stop offset="1" stopColor="#22C9A0" stopOpacity=".02"/></linearGradient>
-        </defs>
         <g stroke="#8195A5" strokeOpacity=".11" strokeWidth=".7">
           {[36, 71, 106, 141, 176, 211].map((y) => <line key={`h${y}`} x1="0" x2="700" y1={y} y2={y}/>)}
-          {[100, 200, 300, 400, 500, 600].map((x) => <line key={`v${x}`} x1={x} x2={x} y1="28" y2="252" strokeOpacity=".055"/>)}
         </g>
         <g>
           {orderZones.map((zone, index) => <rect key={index} x={zone.x} y={zone.y} width={zone.width} height={zone.height} fill={zone.fill} fillOpacity={zone.opacity} stroke={zone.fill} strokeOpacity=".42" strokeWidth=".7"/>)}
         </g>
-        <g strokeWidth=".8" fill="none">
-          <line x1="155" x2="365" y1="91" y2="91" stroke="#4DC9A9" strokeOpacity=".72" strokeDasharray="3 3"/>
-          <line x1="435" x2="560" y1="83" y2="83" stroke="#4DC9A9" strokeOpacity=".72" strokeDasharray="3 3"/>
-          <line x1="530" x2="620" y1="139" y2="139" stroke="#E77D84" strokeOpacity=".9"/>
-          <line x1="0" x2="700" y1="64" y2="64" stroke="#3BD3A9" strokeOpacity=".46" strokeDasharray="3 4"/>
-        </g>
-        <g fill="#75D2B5" fontFamily="Inter, sans-serif" fontSize="9" fontWeight="600">
-          <text x="270" y="85">BOS</text><text x="486" y="77">BOS</text>
-        </g>
-        <g fill="#E0D3AE" fontFamily="Inter, sans-serif" fontSize="9" fontWeight="600"><text x="646" y="28">PDH</text></g>
-        <g fill="#D6B8B8" fontFamily="Inter, sans-serif" fontSize="9"><text x="535" y="151">SSL</text><text x="76" y="157">BSL</text><text x="258" y="197">BSL / SSL</text></g>
         <g>
           {candles.map((candle, index) => <g key={index} stroke={candle.bullish ? "#35C99A" : "#E35D6D"} fill={candle.bullish ? "#32C99B" : "#E35D6D"} strokeWidth="1">
             <line x1={candle.x} x2={candle.x} y1={candle.high} y2={candle.low}/>
             <rect x={candle.x - 3.1} y={Math.min(candle.open, candle.close)} width="6.2" height={Math.max(2, Math.abs(candle.open - candle.close))} rx=".5"/>
           </g>)}
-        </g>
-        <g>
-          {candles.map((candle, index) => <rect key={index} x={candle.x - 3.1} y={253 - candle.volume * .85} width="6.2" height={candle.volume * .85} fill={candle.bullish ? "#35B995" : "#D65D6B"} opacity=".72"/>)}
         </g>
         <g>
           <line x1="820" x2="820" y1="27" y2="252" stroke="#637789" strokeOpacity=".28"/>
@@ -105,12 +166,8 @@ export function ReferenceChartPreview() {
           <rect x="738" y="153" width="78" height="16" rx="4" fill="#102C3B" stroke="#45B7D3"/><text x="777" y="164" fill="#D6F6FF" textAnchor="middle" fontSize="7.1">VAL 2,702.10</text>
           <rect x="738" y="87" width="62" height="15" rx="3" fill="#26C99A"/><text x="769" y="97.5" fill="#06231C" textAnchor="middle" fontSize="7.5">2,710.81</text>
         </g>
-        <g stroke="#8EA3B0" strokeOpacity=".24" strokeWidth=".7"><line x1="0" x2="700" y1="253" y2="253"/></g>
         <g fill="#8296A4" fontFamily="Inter, sans-serif" fontSize="8" textAnchor="end">
           <text x="868" y="39">2,716.00</text><text x="868" y="74">2,712.00</text><text x="868" y="109">2,708.00</text><text x="868" y="144">2,704.00</text><text x="868" y="179">2,700.00</text><text x="868" y="214">2,696.00</text>
-        </g>
-        <g fill="#667D8B" fontFamily="Inter, sans-serif" fontSize="7" textAnchor="middle">
-          <text x="55" y="266">06 Dec</text><text x="165" y="266">07 Dec</text><text x="275" y="266">07 Dec</text><text x="385" y="266">08 Dec</text><text x="495" y="266">08 Dec</text><text x="590" y="266">09 Dec</text>
         </g>
       </svg>
       <div className="reference-chart-tv-mark" aria-hidden="true">TV</div>

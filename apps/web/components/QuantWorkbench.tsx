@@ -31,7 +31,7 @@ import type {
   SystemStatus,
   TradeListResponse,
 } from "@/lib/types";
-import { EquityCurveChart, MarketChart, type ChartDrawingAction } from "@/components/MarketChart";
+import { EquityCurveChart, MarketChart, type ChartDrawingAction, type ChartPriceAlert, type ChartStyleKind } from "@/components/MarketChart";
 import { ForexFactoryCalendar } from "@/components/ForexFactoryCalendar";
 import { TradingViewAdvancedChart } from "@/components/TradingViewAdvancedChart";
 import { useAuthUser } from "@/components/AppAuthGate";
@@ -42,9 +42,6 @@ import { TerminalMarketHeader } from "@/components/terminal/TerminalMarketHeader
 import { TerminalIntelligenceRail } from "@/components/terminal/TerminalIntelligenceRail";
 import { TerminalDataPanels } from "@/components/terminal/TerminalDataPanels";
 import { ReferenceChartToolbar } from "@/components/terminal/ReferenceChartToolbar";
-import { ReferenceChartOverlays } from "@/components/terminal/ReferenceChartOverlays";
-import { ReferenceChartPreview } from "@/components/terminal/ReferenceChartPreview";
-import { TerminalPositionsPanel } from "@/components/terminal/TerminalPositionsPanel";
 import { LiveTradingWorkspace } from "@/components/terminal/LiveTradingWorkspace";
 import { MarketAnalysisPage } from "@/components/terminal/MarketAnalysisPage";
 import { ICTAnalysisPage } from "@/components/terminal/ICTAnalysisPage";
@@ -189,10 +186,6 @@ function SectionHeading({ eyebrow, title, detail, icon }: { eyebrow: string; tit
   );
 }
 
-function TerminalIconFallback() {
-  return <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19V5h18v14zM7 15l3-3 2 2 5-6" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"/></svg>;
-}
-
 export default function QuantWorkbench() {
   const authenticatedUser = useAuthUser();
   const isReadOnly = authenticatedUser?.role === "viewer";
@@ -205,7 +198,9 @@ export default function QuantWorkbench() {
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const requestedMode = params.get("uiPreview");
-    setReferencePreviewOverride(requestedMode === "reference" ? true : requestedMode === "operational" ? false : null);
+    queueMicrotask(() => {
+      setReferencePreviewOverride(requestedMode === "reference" ? true : requestedMode === "operational" ? false : null);
+    });
   }, []);
   const [systemStatus, setSystemStatus] = useState<SystemStatus | null>(null);
   const [mt5SnapshotStatus, setMt5SnapshotStatus] = useState<Mt5SnapshotStatus | null>(null);
@@ -277,6 +272,9 @@ export default function QuantWorkbench() {
   const [chartWidthPercent, setChartWidthPercent] = useState(100);
   const [replayIndex, setReplayIndex] = useState<number | null>(null);
   const [isReplayPlaying, setIsReplayPlaying] = useState(false);
+  const [previewTimeframe, setPreviewTimeframe] = useState("H1");
+  const [chartStyle, setChartStyle] = useState<ChartStyleKind>("candles");
+  const [chartAlerts, setChartAlerts] = useState<ChartPriceAlert[]>([]);
   const [drawingCommand, setDrawingCommand] = useState<{ action: ChartDrawingAction; sequence: number } | null>(null);
   const [showIntelligenceRail, setShowIntelligenceRail] = useState(true);
   const [showMicrostructure, setShowMicrostructure] = useState(true);
@@ -337,12 +335,14 @@ export default function QuantWorkbench() {
     window.history.replaceState(window.history.state, "", `${window.location.pathname}${query ? `?${query}` : ""}${window.location.hash}`);
   };
 
+  const replayBarLimit = showReferencePreview ? 120 : bars.length;
+
   useEffect(() => {
-    if (!isReplayPlaying || replayIndex === null || bars.length === 0) return;
+    if (!isReplayPlaying || replayIndex === null || replayBarLimit === 0) return;
     const timer = window.setInterval(() => {
       setReplayIndex((current) => {
         if (current === null) return null;
-        if (current >= bars.length - 1) {
+        if (current >= replayBarLimit - 1) {
           setIsReplayPlaying(false);
           return current;
         }
@@ -350,9 +350,15 @@ export default function QuantWorkbench() {
       });
     }, 650);
     return () => window.clearInterval(timer);
-  }, [isReplayPlaying, replayIndex, bars.length]);
+  }, [isReplayPlaying, replayIndex, replayBarLimit]);
 
   function selectChartTimeframe(timeframe: string) {
+    if (showReferencePreview) {
+      setPreviewTimeframe(timeframe.toUpperCase());
+      setReplayIndex(null);
+      setIsReplayPlaying(false);
+      return;
+    }
     const symbol = selectedDataset?.symbol ?? "XAUUSD";
     const match = datasets.find((dataset) => dataset.symbol === symbol && dataset.timeframe.toUpperCase() === timeframe.toUpperCase());
     if (!match) {
@@ -381,16 +387,17 @@ export default function QuantWorkbench() {
     if (replayIndex !== null) {
       setReplayIndex(null);
       setIsReplayPlaying(false);
-      setNotice({ kind: "info", text: "Chart replay stopped. Live/history view restored." });
+      setNotice({ kind: "info", text: "بازپخش متوقف شد و نمای نمودار بازیابی گردید." });
       return;
     }
-    if (bars.length < 2) {
-      setNotice({ kind: "info", text: "Load at least two market bars before starting replay." });
+    const availableCount = showReferencePreview ? 120 : bars.length;
+    if (availableCount < 2) {
+      setNotice({ kind: "info", text: "پیش از شروع بازپخش، حداقل دو کندل باید بارگذاری شود." });
       return;
     }
-    setReplayIndex(Math.max(0, bars.length - Math.min(80, bars.length)));
+    setReplayIndex(Math.max(12, availableCount - Math.min(40, availableCount)));
     setIsReplayPlaying(false);
-    setNotice({ kind: "success", text: "Replay mode is ready. Use Play or the timeline slider to advance historical bars." });
+    setNotice({ kind: "success", text: "حالت بازپخش فعال شد؛ از دکمه Play، گام ۱+ کندل یا نوار زمان استفاده کنید." });
   }
 
   function requestChartDrawing(action: ChartDrawingAction) {
@@ -1229,10 +1236,14 @@ export default function QuantWorkbench() {
         />
         {activePage !== "market-analysis" && activePage !== "ict-analysis" && activePage !== "price-action" && activePage !== "volume-profile" && activePage !== "footprint" && activePage !== "liquidity-heatmap" && activePage !== "news-intelligence" ? (
           <ReferenceChartToolbar
-            datasets={showReferencePreview ? [] : datasets}
+            datasets={datasets}
             selectedDataset={showReferencePreview ? null : selectedDataset}
             previewMode={showReferencePreview}
-            currentPrice={liveFeedConnection === "CONNECTED" && activeLiveQuote?.state === "QUOTE_AVAILABLE" ? (Number(activeLiveQuote.last ?? activeLiveQuote.bid) || null) : null}
+            activeTimeframeOverride={showReferencePreview ? previewTimeframe : undefined}
+            chartStyle={chartStyle}
+            onChartStyleChange={setChartStyle}
+            onAlertsChange={setChartAlerts}
+            currentPrice={showReferencePreview ? 2710.81 : liveFeedConnection === "CONNECTED" && activeLiveQuote?.state === "QUOTE_AVAILABLE" ? (Number(activeLiveQuote.last ?? activeLiveQuote.bid) || null) : bars.length ? Number(bars[bars.length - 1].close) : null}
             selectedIndicators={selectedIndicators}
             onToggleIndicator={toggleChartIndicator}
             onSelectDataset={(id) => { clearCurrentResult(); setReplayIndex(null); setIsReplayPlaying(false); setSelectedDatasetId(id); }}
@@ -1240,7 +1251,7 @@ export default function QuantWorkbench() {
             isReplay={isReplay}
             isReplayPlaying={isReplayPlaying}
             replayPosition={replayIndex ?? 0}
-            replayMaximum={Math.max(0, bars.length - 1)}
+            replayMaximum={Math.max(0, (showReferencePreview ? 120 : bars.length) - 1)}
             onReplayToggle={toggleReplay}
             onReplayPlayToggle={() => setIsReplayPlaying((current) => !current)}
             onReplayPositionChange={(index) => { setReplayIndex(index); setIsReplayPlaying(false); }}
@@ -1327,6 +1338,11 @@ export default function QuantWorkbench() {
             liveBar={activeLiveQuote?.state === "QUOTE_AVAILABLE" && liveFeedConnection === "CONNECTED" && activeLiveQuote.current_bar ? toLiveMarketBar(activeLiveQuote.current_bar) : null}
             feedState={liveFeedConnection}
             previewMode={showReferencePreview}
+            previewTimeframe={previewTimeframe}
+            chartStyle={chartStyle}
+            priceAlerts={chartAlerts}
+            isReplay={isReplay}
+            replayPosition={replayIndex ?? undefined}
             isLoadingBars={isLoadingBars}
             hasMoreBars={hasMoreBars && replayIndex === null}
             isLoadingOlderBars={isLoadingOlderBars}
@@ -1336,6 +1352,7 @@ export default function QuantWorkbench() {
             backtests={backtests}
             drawingCommand={drawingCommand}
             onSelectTimeframe={selectChartTimeframe}
+            onToggleIndicator={toggleChartIndicator}
             onLoadOlderHistory={() => { if (selectedDataset && replayIndex === null) void loadOlderBars(selectedDataset.id); }}
             onChartFullscreen={toggleChartFullscreen}
             onRefresh={() => void handleRefresh()}

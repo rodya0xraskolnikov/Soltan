@@ -7,8 +7,9 @@ export type TerminalIconName =
   | "risk" | "settings" | "search" | "bell" | "sun" | "moon" | "refresh" | "chevron"
   | "shield" | "database" | "clock" | "external" | "arrow-up" | "arrow-down" | "minus" | "layers" | "power"
   | "crosshair" | "trendline" | "channels" | "pitchfork" | "rectangle" | "measure" | "text" | "plus-circle"
-  | "ruler" | "zoom-in" | "star" | "magnet" | "undo" | "redo" | "pencil" | "pen" | "wave"
+  | "ruler" | "zoom-in" | "zoom-out" | "star" | "magnet" | "undo" | "redo" | "pencil" | "pen" | "wave"
   | "check" | "close" | "download" | "save" | "trend" | "alert"
+  | "eye" | "lock" | "trash" | "hline"
   | "polyline" | "brush" | "lasso" | "layout" | "maximize" | "chevron-down" | "target";
 
 const paths: Record<TerminalIconName, string> = {
@@ -61,7 +62,12 @@ const paths: Record<TerminalIconName, string> = {
   "plus-circle": "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 8v8M8 12h8",
   ruler: "M3 17 17 3l4 4L7 21zM8 12l2 2m2-6 2 2m2-6 2 2",
   "zoom-in": "M10.5 18a7.5 7.5 0 1 0 0-15 7.5 7.5 0 0 0 0 15zM16 16l5 5M10.5 7v7m-3.5-3.5h7",
+  "zoom-out": "M10.5 18a7.5 7.5 0 1 0 0-15 7.5 7.5 0 0 0 0 15zM16 16l5 5M7 10.5h7",
   star: "m12 3 2.7 5.5 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z",
+  eye: "M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z",
+  lock: "M6 11h12v9H6zM8 11V7a4 4 0 0 1 8 0v4",
+  trash: "M4 6h16M9 6V4h6v2M7 6v14h10V6",
+  hline: "M3 12h18M12 12m-2.2 0a2.2 2.2 0 1 0 4.4 0 2.2 2.2 0 1 0-4.4 0",
   magnet: "M6 4v8a6 6 0 0 0 12 0V4M6 8h5m2 0h5M6 4h5v7H6zM13 4h5v7h-5z",
   undo: "M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-2",
   redo: "m15 14 5-5-5-5m5 5H10a6 6 0 0 0 0 12h2",

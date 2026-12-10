@@ -1,34 +1,71 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent, type PointerEvent } from "react";
 import {
+  AreaSeries,
   CandlestickSeries,
-  HistogramSeries,
   ColorType,
   createChart,
   createSeriesMarkers,
+  HistogramSeries,
   LineSeries,
+  PriceScaleMode,
   type IChartApi,
   type ISeriesApi,
   type ISeriesMarkersPluginApi,
+  type Logical,
   type SeriesMarker,
   type Time,
   type UTCTimestamp,
 } from "lightweight-charts";
-import type { EquityPoint, IndicatorSeries, MarketBar, StrategySignalMarker, BacktestTrade } from "@/lib/types";
+import type { BacktestTrade, EquityPoint, IndicatorSeries, MarketBar, StrategySignalMarker } from "@/lib/types";
 import { TerminalIcon } from "@/components/terminal/TerminalIcon";
-import { computeInitialVisibleRange } from "@/lib/terminal-analytics";
+import { computeInitialVisibleRange, computeVolumeProfile, type VolumeSourceKind } from "@/lib/terminal-analytics";
+import { detectChartStructures, transformToHeikinAshi } from "@/lib/chart-tv-helpers";
 
-export type ChartDrawingAction = "select" | "horizontal" | "trendline" | "measure" | "clear" | "fit" | "undo" | "redo" | "range" | "fibonacci" | "annotation" | "channel" | "zoom-in" | "zoom-out";
+export type ChartDrawingAction =
+  | "select"
+  | "horizontal"
+  | "trendline"
+  | "measure"
+  | "clear"
+  | "fit"
+  | "undo"
+  | "redo"
+  | "range"
+  | "fibonacci"
+  | "annotation"
+  | "channel"
+  | "zoom-in"
+  | "zoom-out";
+
+export type ChartStyleKind = "candles" | "hollow" | "heikin-ashi" | "line" | "area";
+export type ChartScaleMode = "normal" | "log" | "percent";
+
+export type ChartLayerFlags = {
+  marketStructure: boolean;
+  ictZones: boolean;
+  volumeProfile: boolean;
+  vwap: boolean;
+};
+
+export type ChartPriceAlert = {
+  id: string;
+  price: number;
+  direction: "above" | "below";
+  active: boolean;
+};
+
 type DrawingTool = "none" | "horizontal" | "trendline" | "measure" | "range" | "fibonacci" | "annotation" | "channel";
 type DrawingPoint = { time: UTCTimestamp; price: number };
-type PriceLineHandle = ReturnType<ISeriesApi<"Candlestick">["createPriceLine"]>;
-type DrawingDefinition =
-  | { kind: "price"; price: number; title: string; color: string }
-  | { kind: "trend"; points: DrawingPoint[]; title: string; color: string };
-type DrawingEntry =
-  | { kind: "price"; price: number; title: string; color: string; handle: PriceLineHandle }
-  | { kind: "trend"; points: DrawingPoint[]; title: string; color: string; handle: ISeriesApi<"Line"> };
+
+type DrawingShape =
+  | { id: string; kind: "horizontal"; price: number; color: string; title: string }
+  | { id: string; kind: "trendline"; p1: DrawingPoint; p2: DrawingPoint; color: string }
+  | { id: string; kind: "channel"; p1: DrawingPoint; p2: DrawingPoint; offset: number; color: string }
+  | { id: string; kind: "range"; p1: DrawingPoint; p2: DrawingPoint; color: string }
+  | { id: string; kind: "fibonacci"; p1: DrawingPoint; p2: DrawingPoint; color: string }
+  | { id: string; kind: "annotation"; point: DrawingPoint; text: string; color: string };
 
 export type ChartEventMarker = {
   time_utc: string;
@@ -40,7 +77,7 @@ export type ChartEventMarker = {
 
 type ChartProps = {
   bars: MarketBar[];
-  volumeSource: "real_volume" | "tick_volume" | null;
+  volumeSource: VolumeSourceKind;
   liveBar?: MarketBar | null;
   ariaLabel: string;
   hasMoreHistory: boolean;
@@ -55,6 +92,10 @@ type ChartProps = {
   onHeightChange: (height: number) => void;
   onWidthChange: (widthPercent: number) => void;
   drawingCommand?: { action: ChartDrawingAction; sequence: number } | null;
+  chartStyle?: ChartStyleKind;
+  activeLayerFlags?: ChartLayerFlags | null;
+  priceAlerts?: ChartPriceAlert[];
+  onCrosshairBar?: (payload: { bar: MarketBar; previousClose: number | null } | null) => void;
 };
 
 type EquityChartProps = { points: EquityPoint[] };
@@ -73,40 +114,39 @@ function toUtcTimestamp(iso: string): UTCTimestamp {
   return Math.floor(new Date(iso).getTime() / 1000) as UTCTimestamp;
 }
 
-
 const baseOptions = {
   autoSize: false,
   layout: {
-    attributionLogo: true,
-    background: { type: ColorType.Solid, color: "#070E14" },
-    textColor: "#94A3B8",
+    attributionLogo: false,
+    background: { type: ColorType.Solid, color: "#061018" },
+    textColor: "#8FA4B2",
     fontFamily: 'Inter, "SF Pro Display", "Segoe UI", sans-serif',
-    fontSize: 12,
+    fontSize: 11,
     panes: {
-      separatorColor: "rgba(148, 163, 184, 0.14)",
+      separatorColor: "rgba(116, 174, 192, 0.16)",
       separatorHoverColor: "rgba(245, 196, 81, 0.50)",
       enableResize: true,
     },
   },
   grid: {
-    vertLines: { color: "rgba(148, 163, 184, 0.05)" },
-    horzLines: { color: "rgba(148, 163, 184, 0.065)" },
+    vertLines: { color: "rgba(118, 172, 192, 0.05)" },
+    horzLines: { color: "rgba(118, 172, 192, 0.065)" },
   },
   rightPriceScale: {
-    borderColor: "rgba(255, 255, 255, 0.08)",
-    minimumWidth: 88,
-    scaleMargins: { top: 0.12, bottom: 0.16 },
+    borderColor: "rgba(118, 172, 192, 0.14)",
+    minimumWidth: 84,
+    scaleMargins: { top: 0.16, bottom: 0.20 },
   },
   timeScale: {
-    borderColor: "rgba(255, 255, 255, 0.08)",
+    borderColor: "rgba(118, 172, 192, 0.14)",
     timeVisible: true,
     secondsVisible: false,
-    rightOffset: 3,
-    barSpacing: 7,
+    rightOffset: 6,
+    barSpacing: 7.5,
   },
   crosshair: {
-    vertLine: { color: "rgba(245, 196, 81, 0.55)", width: 1 as const, style: 2 },
-    horzLine: { color: "rgba(245, 196, 81, 0.48)", width: 1 as const, style: 2 },
+    vertLine: { color: "rgba(233, 200, 121, 0.50)", width: 1 as const, style: 2 },
+    horzLine: { color: "rgba(233, 200, 121, 0.45)", width: 1 as const, style: 2 },
   },
 };
 
@@ -114,6 +154,7 @@ const HISTORY_PREFETCH_THRESHOLD = 50;
 const INDICATOR_COLORS: Record<string, string> = {
   EMA_9: "#F5C451",
   EMA_21: "#38BDF8",
+  EMA_50: "#F472B6",
   SMA_20: "#C084FC",
   SMA_50: "#818CF8",
   VWAP: "#22D3EE",
@@ -127,6 +168,16 @@ const INDICATOR_COLORS: Record<string, string> = {
   MACD_SIGNAL: "#F5C451",
   ATR_14: "#22D3EE",
 };
+
+const FIB_LEVELS = [
+  { ratio: 0, label: "0", color: "#94A3B8" },
+  { ratio: 0.236, label: "0.236", color: "#38BDF8" },
+  { ratio: 0.382, label: "0.382", color: "#22D3EE" },
+  { ratio: 0.5, label: "0.5", color: "#23D6A2" },
+  { ratio: 0.618, label: "0.618", color: "#E9C879" },
+  { ratio: 0.786, label: "0.786", color: "#F59E0B" },
+  { ratio: 1, label: "1", color: "#A855F7" },
+] as const;
 
 function signalMarker(marker: StrategySignalMarker): SeriesMarker<UTCTimestamp> {
   if (marker.direction === 1) {
@@ -161,6 +212,13 @@ function tradeMarkers(trades: BacktestTrade[]): SeriesMarker<UTCTimestamp>[] {
   return markers;
 }
 
+function formatDurationSeconds(seconds: number): string {
+  const abs = Math.abs(Math.round(seconds));
+  if (abs < 3600) return `${Math.max(1, Math.round(abs / 60))}m`;
+  if (abs < 86400) return `${Math.floor(abs / 3600)}h ${Math.floor((abs % 3600) / 60)}m`;
+  return `${Math.floor(abs / 86400)}d ${Math.floor((abs % 86400) / 3600)}h`;
+}
+
 export function MarketChart({
   bars,
   volumeSource,
@@ -178,29 +236,48 @@ export function MarketChart({
   onHeightChange,
   onWidthChange,
   drawingCommand = null,
+  chartStyle = "candles",
+  activeLayerFlags = null,
+  priceAlerts = [],
+  onCrosshairBar,
 }: ChartProps) {
-  const containerRef = useRef<HTMLDivElement>(null);
+  const surfaceRef = useRef<HTMLDivElement>(null);
+  const canvasMountRef = useRef<HTMLDivElement>(null);
   const chartRef = useRef<IChartApi | null>(null);
   const seriesRef = useRef<ISeriesApi<"Candlestick"> | null>(null);
+  const lineSeriesRef = useRef<ISeriesApi<"Area"> | null>(null);
   const volumeSeriesRef = useRef<ISeriesApi<"Histogram"> | null>(null);
-  const volumeSourceRef = useRef<"real_volume" | "tick_volume" | null>(null);
+  const volumeSourceRef = useRef<VolumeSourceKind>(null);
   const previousBarsRef = useRef<MarketBar[]>([]);
   const userInteractedRef = useRef(false);
   const indicatorSeriesRef = useRef(new Map<string, ISeriesApi<"Line">>());
+  const alertLinesRef = useRef<Array<ReturnType<ISeriesApi<"Candlestick">["createPriceLine"]>>>([]);
   const markersPluginRef = useRef<ISeriesMarkersPluginApi<Time> | null>(null);
   const dragStartRef = useRef<DragStart | null>(null);
+
   const [drawingTool, setDrawingTool] = useState<DrawingTool>("none");
-  const [drawingCount, setDrawingCount] = useState(0);
-  const [measureLabel, setMeasureLabel] = useState("");
+  const [drawings, setDrawings] = useState<DrawingShape[]>([]);
+  const redoStackRef = useRef<DrawingShape[]>([]);
+  const [drawingsHidden, setDrawingsHidden] = useState(false);
+  const [drawingsLocked, setDrawingsLocked] = useState(false);
   const [magnetEnabled, setMagnetEnabled] = useState(false);
+  const [scaleMode, setScaleMode] = useState<ChartScaleMode>("normal");
+  const [autoScaleEnabled, setAutoScaleEnabled] = useState(true);
+  const [measureLabel, setMeasureLabel] = useState("");
+  const [measureBox, setMeasureBox] = useState<{ p1: DrawingPoint; p2: DrawingPoint } | null>(null);
+  const [hoverPoint, setHoverPoint] = useState<DrawingPoint | null>(null);
+  const [draftAnchors, setDraftAnchors] = useState<DrawingPoint[]>([]);
+  const [annotationDraft, setAnnotationDraft] = useState<{ point: DrawingPoint; x: number; y: number } | null>(null);
+  const [annotationInput, setAnnotationInput] = useState("");
+  const [plotMetrics, setPlotMetrics] = useState<{ width: number; height: number; rev: number }>({ width: 0, height: 0, rev: 0 });
+  const [chartApi, setChartApi] = useState<{ chart: IChartApi; series: ISeriesApi<"Candlestick"> } | null>(null);
+
   const drawingToolRef = useRef(drawingTool);
-  const magnetEnabledRef = useRef(false);
-  const firstDrawingPointRef = useRef<{ time: UTCTimestamp; price: number } | null>(null);
-  const channelPointsRef = useRef<DrawingPoint[]>([]);
-  const priceLinesRef = useRef<Array<ReturnType<ISeriesApi<"Candlestick">["createPriceLine"]>>>([]);
-  const drawingSeriesRef = useRef<ISeriesApi<"Line">[]>([]);
-  const drawingHistoryRef = useRef<DrawingEntry[]>([]);
-  const drawingRedoRef = useRef<DrawingDefinition[]>([]);
+  const drawingsLockedRef = useRef(drawingsLocked);
+  const magnetEnabledRef = useRef(magnetEnabled);
+  const draftAnchorsRef = useRef<DrawingPoint[]>(draftAnchors);
+  const onCrosshairBarRef = useRef(onCrosshairBar);
+
   const historyStateRef = useRef<{
     hasMoreHistory: boolean;
     isLoadingOlderHistory: boolean;
@@ -211,29 +288,79 @@ export function MarketChart({
     onLoadOlderHistory: () => {},
   });
 
-  useEffect(() => {
-    historyStateRef.current = { hasMoreHistory, isLoadingOlderHistory, onLoadOlderHistory };
-  }, [hasMoreHistory, isLoadingOlderHistory, onLoadOlderHistory]);
+  const displayBars = useMemo(
+    () => (chartStyle === "heikin-ashi" ? transformToHeikinAshi(bars) : bars),
+    [bars, chartStyle],
+  );
+
+  const structureSnapshot = useMemo(
+    () => (activeLayerFlags && (activeLayerFlags.marketStructure || activeLayerFlags.ictZones) ? detectChartStructures(bars) : null),
+    [bars, activeLayerFlags],
+  );
+
+  const vpSnapshot = useMemo(
+    () => (activeLayerFlags?.volumeProfile ? computeVolumeProfile(bars, volumeSource ?? "tick_volume", { binCount: 20, maxSampleBars: 70 }) : null),
+    [bars, volumeSource, activeLayerFlags?.volumeProfile],
+  );
+
+  useEffect(() => { onCrosshairBarRef.current = onCrosshairBar; }, [onCrosshairBar]);
+  useEffect(() => { historyStateRef.current = { hasMoreHistory, isLoadingOlderHistory, onLoadOlderHistory }; }, [hasMoreHistory, isLoadingOlderHistory, onLoadOlderHistory]);
+  useEffect(() => { drawingsLockedRef.current = drawingsLocked; }, [drawingsLocked]);
+  useEffect(() => { magnetEnabledRef.current = magnetEnabled; }, [magnetEnabled]);
 
   useEffect(() => {
     drawingToolRef.current = drawingTool;
-    firstDrawingPointRef.current = null;
-    channelPointsRef.current = [];
+    draftAnchorsRef.current = [];
     queueMicrotask(() => {
-      if (containerRef.current) setMeasureLabel("");
+      setDraftAnchors([]);
+      setHoverPoint(null);
+      if (drawingTool !== "measure") setMeasureBox(null);
+      if (drawingTool !== "annotation") setAnnotationDraft(null);
     });
   }, [drawingTool]);
 
-  useEffect(() => {
-    magnetEnabledRef.current = magnetEnabled;
-  }, [magnetEnabled]);
+  const bumpOverlayRender = useCallback(() => {
+    const mount = canvasMountRef.current;
+    setPlotMetrics((prev) => ({
+      width: mount?.clientWidth ?? prev.width,
+      height: mount?.clientHeight ?? prev.height,
+      rev: prev.rev + 1,
+    }));
+  }, []);
+
+  const handleUndo = useCallback(() => {
+    setDrawings((curr) => {
+      if (!curr.length) return curr;
+      const last = curr[curr.length - 1];
+      redoStackRef.current = [...redoStackRef.current, last];
+      return curr.slice(0, -1);
+    });
+  }, []);
+
+  const handleRedo = useCallback(() => {
+    const stack = redoStackRef.current;
+    if (!stack.length) return;
+    const item = stack[stack.length - 1];
+    redoStackRef.current = stack.slice(0, -1);
+    setDrawings((d) => [...d, item]);
+  }, []);
+
+  const handleClearDrawings = useCallback(() => {
+    setDrawings([]);
+    redoStackRef.current = [];
+    draftAnchorsRef.current = [];
+    setDraftAnchors([]);
+    setMeasureBox(null);
+    setMeasureLabel("");
+    setDrawingTool("none");
+  }, []);
 
   useEffect(() => {
     if (!drawingCommand) return;
     const { action } = drawingCommand;
-    if (action === "select") { queueMicrotask(() => { if (containerRef.current) setDrawingTool("none"); }); return; }
+    if (action === "select") { queueMicrotask(() => setDrawingTool("none")); return; }
     if (["horizontal", "trendline", "measure", "range", "fibonacci", "annotation", "channel"].includes(action)) {
-      queueMicrotask(() => { if (containerRef.current) setDrawingTool(action as DrawingTool); });
+      queueMicrotask(() => setDrawingTool(action as DrawingTool));
       return;
     }
     if (action === "fit") { chartRef.current?.timeScale().fitContent(); return; }
@@ -248,309 +375,330 @@ export function MarketChart({
       }
       return;
     }
-    if (action === "clear") {
-      const series = seriesRef.current;
-      const chart = chartRef.current;
-      if (series) for (const line of priceLinesRef.current) series.removePriceLine(line);
-      if (chart) for (const drawing of drawingSeriesRef.current) chart.removeSeries(drawing);
-      priceLinesRef.current = [];
-      drawingSeriesRef.current = [];
-      drawingHistoryRef.current = [];
-      drawingRedoRef.current = [];
-      firstDrawingPointRef.current = null;
-      channelPointsRef.current = [];
-      queueMicrotask(() => {
-        if (!containerRef.current) return;
-        setDrawingCount(0);
-        setMeasureLabel("");
-        setDrawingTool("none");
-      });
-      return;
-    }
-    if (action === "undo") {
-      const entry = drawingHistoryRef.current.pop();
-      if (!entry) { queueMicrotask(() => { if (containerRef.current) setMeasureLabel("No drawing to undo."); }); return; }
-      if (entry.kind === "price") {
-        seriesRef.current?.removePriceLine(entry.handle);
-        priceLinesRef.current = priceLinesRef.current.filter((line) => line !== entry.handle);
-        drawingRedoRef.current.push({ kind: "price", price: entry.price, title: entry.title, color: entry.color });
-      } else {
-        chartRef.current?.removeSeries(entry.handle);
-        drawingSeriesRef.current = drawingSeriesRef.current.filter((line) => line !== entry.handle);
-        drawingRedoRef.current.push({ kind: "trend", points: entry.points, title: entry.title, color: entry.color });
-      }
-      queueMicrotask(() => {
-        if (!containerRef.current) return;
-        setDrawingCount((count) => Math.max(0, count - 1));
-        setMeasureLabel("Last drawing removed. Redo is available.");
-      });
-      return;
-    }
-    if (action === "redo") {
-      const entry = drawingRedoRef.current.pop();
-      const series = seriesRef.current;
-      const chart = chartRef.current;
-      if (!entry || !series || !chart) { queueMicrotask(() => { if (containerRef.current) setMeasureLabel("No drawing to redo."); }); return; }
-      if (entry.kind === "price") {
-        const handle = series.createPriceLine({ price: entry.price, color: entry.color, lineWidth: 1, lineStyle: 2, axisLabelVisible: true, title: entry.title });
-        priceLinesRef.current.push(handle);
-        drawingHistoryRef.current.push({ kind: "price", price: entry.price, title: entry.title, color: entry.color, handle });
-      } else {
-        const handle = chart.addSeries(LineSeries, { color: entry.color, lineWidth: 2, lineStyle: 2, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false, title: entry.title }, 0);
-        handle.setData(entry.points.map((point) => ({ time: point.time, value: point.price })));
-        drawingSeriesRef.current.push(handle);
-        drawingHistoryRef.current.push({ kind: "trend", points: entry.points, title: entry.title, color: entry.color, handle });
-      }
-      queueMicrotask(() => {
-        if (!containerRef.current) return;
-        setDrawingCount((count) => count + 1);
-        setMeasureLabel("Last drawing restored.");
-      });
-    }
-  }, [drawingCommand]);
+    if (action === "clear") { queueMicrotask(handleClearDrawings); return; }
+    if (action === "undo") { queueMicrotask(handleUndo); return; }
+    if (action === "redo") { queueMicrotask(handleRedo); }
+  }, [drawingCommand, handleClearDrawings, handleUndo, handleRedo]);
 
   useEffect(() => {
-    const container = containerRef.current;
-    if (!container) return;
+    const surface = surfaceRef.current;
+    const container = canvasMountRef.current;
+    if (!surface || !container) return;
     const indicatorSeries = indicatorSeriesRef.current;
 
     const chart = createChart(container, {
       ...baseOptions,
-      width: Math.max(container.clientWidth, 320),
-      height: Math.max(container.clientHeight, 200),
+      width: Math.max(container.clientWidth, 280),
+      height: Math.max(container.clientHeight, 180),
       localization: {
         locale: "en-US",
-        priceFormatter: (price: number) => price.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 4 }),
+        priceFormatter: (price: number) => price.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
       },
     });
+
     const applyChartTheme = () => {
       const isLight = document.documentElement.dataset.theme === "light";
       chart.applyOptions({
         layout: {
-          background: { type: ColorType.Solid, color: isLight ? "#F8FAFD" : "#080D16" },
-          textColor: isLight ? "#334155" : "#A4ADB8",
+          background: { type: ColorType.Solid, color: isLight ? "#F8FAFD" : "#061018" },
+          textColor: isLight ? "#334155" : "#8EA4B2",
         },
         grid: {
-          vertLines: { color: isLight ? "rgba(15, 23, 42, 0.055)" : "rgba(41, 55, 70, 0.32)" },
-          horzLines: { color: isLight ? "rgba(15, 23, 42, 0.065)" : "rgba(41, 55, 70, 0.36)" },
+          vertLines: { color: isLight ? "rgba(15, 23, 42, 0.055)" : "rgba(118, 172, 192, 0.05)" },
+          horzLines: { color: isLight ? "rgba(15, 23, 42, 0.065)" : "rgba(118, 172, 192, 0.065)" },
         },
-        rightPriceScale: { borderColor: isLight ? "rgba(15, 23, 42, 0.12)" : "rgba(53, 68, 81, 0.55)" },
-        timeScale: { borderColor: isLight ? "rgba(15, 23, 42, 0.12)" : "rgba(53, 68, 81, 0.55)" },
+        rightPriceScale: { borderColor: isLight ? "rgba(15, 23, 42, 0.12)" : "rgba(118, 172, 192, 0.15)" },
+        timeScale: { borderColor: isLight ? "rgba(15, 23, 42, 0.12)" : "rgba(118, 172, 192, 0.15)" },
       });
     };
     applyChartTheme();
     const themeObserver = new MutationObserver(applyChartTheme);
     themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
 
-    const series = chart.addSeries(CandlestickSeries, {
-      upColor: "#36D49B",
-      downColor: "#E65F70",
-      borderUpColor: "#36D49B",
-      borderDownColor: "#E65F70",
-      wickUpColor: "#36D49B",
-      wickDownColor: "#E65F70",
+    const candleSeries = chart.addSeries(CandlestickSeries, {
+      upColor: "#2BD9A2",
+      downColor: "#E45A6B",
+      borderUpColor: "#2BD9A2",
+      borderDownColor: "#E45A6B",
+      wickUpColor: "#2BD9A2",
+      wickDownColor: "#E45A6B",
       priceLineVisible: true,
       lastValueVisible: true,
+      priceLineColor: "#2BD9A2",
     });
+    const areaSeries = chart.addSeries(AreaSeries, {
+      lineColor: "#2BD9A2",
+      topColor: "rgba(43, 217, 162, 0.28)",
+      bottomColor: "rgba(43, 217, 162, 0.02)",
+      lineWidth: 2,
+      visible: false,
+      priceLineVisible: false,
+      lastValueVisible: false,
+    });
+
     chartRef.current = chart;
-    seriesRef.current = series;
-    markersPluginRef.current = createSeriesMarkers(series, []);
+    seriesRef.current = candleSeries;
+    lineSeriesRef.current = areaSeries;
+    markersPluginRef.current = createSeriesMarkers(candleSeries, []);
 
-    const addPriceLine = (price: number, title: string, color = "#F5C451") => {
-      const handle = series.createPriceLine({ price, color, lineWidth: 1, lineStyle: 2, axisLabelVisible: true, title });
-      priceLinesRef.current.push(handle);
-      drawingHistoryRef.current.push({ kind: "price", price, title, color, handle });
-      drawingRedoRef.current = [];
-    };
-
-    const addTrendLine = (points: DrawingPoint[], title: string, color = "#F5C451") => {
-      const ordered = [...points].sort((left, right) => Number(left.time) - Number(right.time));
-      const handle = chart.addSeries(LineSeries, {
-        color, lineWidth: 2, lineStyle: 2, priceLineVisible: false,
-        lastValueVisible: false, crosshairMarkerVisible: false, title,
-      }, 0);
-      handle.setData(ordered.map((item) => ({ time: item.time, value: item.price })));
-      drawingSeriesRef.current.push(handle);
-      drawingHistoryRef.current.push({ kind: "trend", points: ordered, title, color, handle });
-      drawingRedoRef.current = [];
-    };
-
-    const handleChartClick = (param: Parameters<typeof chart.subscribeClick>[0] extends (event: infer T) => void ? T : never) => {
-      const tool = drawingToolRef.current;
-      if (tool === "none" || !param.point || typeof param.time !== "number") return;
-      const rawPrice = series.coordinateToPrice(param.point.y);
-      if (rawPrice === null || !Number.isFinite(rawPrice)) return;
-      let price = Number(rawPrice);
-      const pointTime = param.time as UTCTimestamp;
-
-      if (magnetEnabledRef.current) {
-        const candle = previousBarsRef.current.find((bar) => Number(toUtcTimestamp(bar.timestamp_utc)) === Number(pointTime));
-        if (candle) {
-          const levels = [Number(candle.open), Number(candle.high), Number(candle.low), Number(candle.close)].filter(Number.isFinite);
-          if (levels.length) price = levels.reduce((nearest, candidate) => Math.abs(candidate - price) < Math.abs(nearest - price) ? candidate : nearest, levels[0]);
+    const resolvePoint = (param: { point?: { x: number; y: number }; time?: Time }): DrawingPoint | null => {
+      if (!param.point) return null;
+      const rawPrice = candleSeries.coordinateToPrice(param.point.y);
+      if (rawPrice === null || !Number.isFinite(rawPrice)) return null;
+      let resolvedTime: UTCTimestamp | null = typeof param.time === "number" ? (param.time as UTCTimestamp) : null;
+      if (resolvedTime === null) {
+        const logical = chart.timeScale().coordinateToLogical(param.point.x);
+        const list = previousBarsRef.current;
+        if (logical !== null && list.length > 0) {
+          const clampedIdx = Math.max(0, Math.min(list.length - 1, Math.round(logical)));
+          resolvedTime = toUtcTimestamp(list[clampedIdx].timestamp_utc);
         }
       }
-      const point = { time: pointTime, price };
+      if (resolvedTime === null) return null;
+      let price = Number(rawPrice);
+      if (magnetEnabledRef.current) {
+        const candle = previousBarsRef.current.find((bar) => Number(toUtcTimestamp(bar.timestamp_utc)) === Number(resolvedTime));
+        if (candle) {
+          const levels = [Number(candle.open), Number(candle.high), Number(candle.low), Number(candle.close)].filter(Number.isFinite);
+          if (levels.length) {
+            price = levels.reduce((nearest, candidate) => (Math.abs(candidate - price) < Math.abs(nearest - price) ? candidate : nearest), levels[0]);
+          }
+        }
+      }
+      return { time: resolvedTime, price };
+    };
+
+    const handleCrosshairMove = (param: { point?: { x: number; y: number }; time?: Time }) => {
+      if (typeof param.time === "number" && onCrosshairBarRef.current) {
+        const list = previousBarsRef.current;
+        const idx = list.findIndex((bar) => Number(toUtcTimestamp(bar.timestamp_utc)) === Number(param.time));
+        if (idx >= 0) {
+          const previousClose = idx > 0 ? Number(list[idx - 1].close) : null;
+          onCrosshairBarRef.current({ bar: list[idx], previousClose });
+        }
+      } else if (!param.time && onCrosshairBarRef.current) {
+        onCrosshairBarRef.current(null);
+      }
+
+      const tool = drawingToolRef.current;
+      if (tool !== "none" && draftAnchorsRef.current.length > 0) {
+        const pt = resolvePoint(param);
+        if (pt) setHoverPoint(pt);
+      }
+    };
+    chart.subscribeCrosshairMove(handleCrosshairMove);
+
+    const handleChartClick = (param: { point?: { x: number; y: number }; time?: Time }) => {
+      const tool = drawingToolRef.current;
+      if (tool === "none" || drawingsLockedRef.current || !param.point) return;
+      const point = resolvePoint(param);
+      if (!point) return;
 
       if (tool === "horizontal") {
-        addPriceLine(point.price, "Manual level");
-        setDrawingCount((count) => count + 1);
+        setDrawings((curr) => [...curr, { id: `d-${Date.now()}-${Math.random()}`, kind: "horizontal", price: point.price, color: "#E9C879", title: `Level ${point.price.toFixed(2)}` }]);
+        redoStackRef.current = [];
         setMeasureLabel(`Horizontal level · ${point.price.toFixed(2)}`);
         return;
       }
 
       if (tool === "annotation") {
-        const annotation = window.prompt("Annotation text for this price level:")?.trim();
-        if (annotation) {
-          addPriceLine(point.price, annotation.slice(0, 80), "#58A2FF");
-          setDrawingCount((count) => count + 1);
-          setMeasureLabel(`Annotation added · ${point.price.toFixed(2)}`);
-        } else {
-          setMeasureLabel("Annotation cancelled.");
-        }
-        setDrawingTool("none");
+        setAnnotationDraft({ point, x: param.point.x, y: param.point.y });
+        setAnnotationInput("");
         return;
       }
 
       if (tool === "channel") {
-        const points = channelPointsRef.current;
-        points.push(point);
-        if (points.length < 3) {
-          setMeasureLabel(`Parallel channel · point ${points.length} of 3`);
+        const anchors = [...draftAnchorsRef.current, point];
+        if (anchors.length < 3) {
+          draftAnchorsRef.current = anchors;
+          setDraftAnchors(anchors);
+          setMeasureLabel(`Channel point ${anchors.length} of 3`);
           return;
         }
-        const [startPoint, endPoint, offsetPoint] = points;
+        const [startPoint, endPoint, offsetPoint] = anchors;
         const span = Number(endPoint.time) - Number(startPoint.time);
         const fraction = span === 0 ? 0 : (Number(offsetPoint.time) - Number(startPoint.time)) / span;
         const expectedAtOffset = startPoint.price + (endPoint.price - startPoint.price) * fraction;
         const offset = offsetPoint.price - expectedAtOffset;
-        addTrendLine([startPoint, endPoint], "Channel base");
-        addTrendLine([
-          { ...startPoint, price: startPoint.price + offset },
-          { ...endPoint, price: endPoint.price + offset },
-        ], "Channel parallel", "#58A2FF");
-        channelPointsRef.current = [];
-        setDrawingCount((count) => count + 2);
-        setMeasureLabel("Parallel channel drawn.");
+        setDrawings((curr) => [...curr, { id: `d-${Date.now()}-${Math.random()}`, kind: "channel", p1: startPoint, p2: endPoint, offset, color: "#38BDF8" }]);
+        redoStackRef.current = [];
+        draftAnchorsRef.current = [];
+        setDraftAnchors([]);
+        setHoverPoint(null);
+        setMeasureLabel("Parallel channel added.");
         return;
       }
 
-      const first = firstDrawingPointRef.current;
+      const first = draftAnchorsRef.current[0];
       if (!first) {
-        firstDrawingPointRef.current = point;
-        setMeasureLabel(tool === "measure" ? "First point selected; choose the second point." : "First anchor selected; choose the second point.");
-        return;
-      }
-      if (first.time === point.time) {
-        setMeasureLabel("Choose a different candle to complete this tool.");
+        draftAnchorsRef.current = [point];
+        setDraftAnchors([point]);
+        if (tool === "measure") setMeasureBox(null);
+        setMeasureLabel(tool === "measure" ? "Select second point to measure" : "Select second anchor");
         return;
       }
 
       if (tool === "trendline") {
-        addTrendLine([first, point], "Manual trendline");
-        setDrawingCount((count) => count + 1);
+        setDrawings((curr) => [...curr, { id: `d-${Date.now()}-${Math.random()}`, kind: "trendline", p1: first, p2: point, color: "#F5C451" }]);
+        redoStackRef.current = [];
         setMeasureLabel("Trendline drawn.");
       } else if (tool === "range") {
-        const upper = Math.max(first.price, point.price);
-        const lower = Math.min(first.price, point.price);
-        addPriceLine(upper, "Range high", "#2688FF");
-        addPriceLine(lower, "Range low", "#2688FF");
-        setDrawingCount((count) => count + 2);
-        setMeasureLabel(`Price range · ${lower.toFixed(2)}–${upper.toFixed(2)}`);
+        setDrawings((curr) => [...curr, { id: `d-${Date.now()}-${Math.random()}`, kind: "range", p1: first, p2: point, color: "#22D3EE" }]);
+        redoStackRef.current = [];
+        setMeasureLabel(`Range · ${Math.min(first.price, point.price).toFixed(2)}–${Math.max(first.price, point.price).toFixed(2)}`);
       } else if (tool === "fibonacci") {
-        const levels = [
-          { ratio: 0, label: "Fib 0.0%" },
-          { ratio: 0.382, label: "Fib 38.2%" },
-          { ratio: 0.5, label: "Fib 50.0%" },
-          { ratio: 0.618, label: "Fib 61.8%" },
-          { ratio: 1, label: "Fib 100%" },
-        ];
-        for (const level of levels) addPriceLine(first.price + (point.price - first.price) * level.ratio, level.label, "#A855F7");
-        setDrawingCount((count) => count + levels.length);
-        setMeasureLabel("Fibonacci retracement drawn · 0 / 38.2 / 50 / 61.8 / 100.");
-      } else {
-        const deltaPrice = point.price - first.price;
-        const deltaSeconds = Number(point.time) - Number(first.time);
-        setMeasureLabel(`Δ price: ${deltaPrice >= 0 ? "+" : ""}${deltaPrice.toFixed(2)} · Δ time: ${Math.round(Math.abs(deltaSeconds) / 60)} minutes`);
+        setDrawings((curr) => [...curr, { id: `d-${Date.now()}-${Math.random()}`, kind: "fibonacci", p1: first, p2: point, color: "#E9C879" }]);
+        redoStackRef.current = [];
+        setMeasureLabel("Fibonacci retracement added.");
+      } else if (tool === "measure") {
+        setMeasureBox({ p1: first, p2: point });
+        const dp = point.price - first.price;
+        const pctChange = first.price !== 0 ? (dp / first.price) * 100 : 0;
+        const dur = formatDurationSeconds(Number(point.time) - Number(first.time));
+        setMeasureLabel(`${dp >= 0 ? "+" : ""}${dp.toFixed(2)} (${pctChange >= 0 ? "+" : ""}${pctChange.toFixed(2)}%) · ${dur}`);
       }
-      firstDrawingPointRef.current = null;
+
+      draftAnchorsRef.current = [];
+      setDraftAnchors([]);
+      setHoverPoint(null);
     };
     chart.subscribeClick(handleChartClick);
 
     const markUserInteraction = () => { userInteractedRef.current = true; };
-    const maybeLoadOlderHistory = () => {
+    const onRangeChange = () => {
+      bumpOverlayRender();
       if (!userInteractedRef.current) return;
       const range = chart.timeScale().getVisibleLogicalRange();
       if (!range) return;
       const historyState = historyStateRef.current;
       if (!historyState.hasMoreHistory || historyState.isLoadingOlderHistory) return;
-      const rangeInfo = series.barsInLogicalRange(range);
+      const rangeInfo = candleSeries.barsInLogicalRange(range);
       if (rangeInfo && rangeInfo.barsBefore < HISTORY_PREFETCH_THRESHOLD) historyState.onLoadOlderHistory();
     };
+
     const observer = new ResizeObserver(() => {
       if (!container.isConnected) return;
-      chart.applyOptions({ width: Math.max(container.clientWidth, 280), height: Math.max(container.clientHeight, 200) });
+      const w = Math.max(container.clientWidth, 280);
+      const h = Math.max(container.clientHeight, 180);
+      chart.applyOptions({ width: w, height: h });
+      bumpOverlayRender();
     });
-    container.addEventListener("pointerdown", markUserInteraction, { passive: true });
-    container.addEventListener("wheel", markUserInteraction, { passive: true });
-    chart.timeScale().subscribeVisibleLogicalRangeChange(maybeLoadOlderHistory);
+
+    surface.addEventListener("pointerdown", markUserInteraction, { passive: true });
+    surface.addEventListener("wheel", markUserInteraction, { passive: true });
+    chart.timeScale().subscribeVisibleLogicalRangeChange(onRangeChange);
     observer.observe(container);
+    queueMicrotask(() => {
+      if (!container.isConnected) return;
+      setChartApi({ chart, series: candleSeries });
+      bumpOverlayRender();
+    });
+
     return () => {
+      queueMicrotask(() => setChartApi(null));
       observer.disconnect();
       themeObserver.disconnect();
-      container.removeEventListener("pointerdown", markUserInteraction);
-      container.removeEventListener("wheel", markUserInteraction);
-      chart.timeScale().unsubscribeVisibleLogicalRangeChange(maybeLoadOlderHistory);
+      surface.removeEventListener("pointerdown", markUserInteraction);
+      surface.removeEventListener("wheel", markUserInteraction);
+      chart.timeScale().unsubscribeVisibleLogicalRangeChange(onRangeChange);
+      chart.unsubscribeCrosshairMove(handleCrosshairMove);
+      chart.unsubscribeClick(handleChartClick);
       for (const line of indicatorSeries.values()) chart.removeSeries(line);
       indicatorSeries.clear();
       if (volumeSeriesRef.current) chart.removeSeries(volumeSeriesRef.current);
       volumeSeriesRef.current = null;
       volumeSourceRef.current = null;
       markersPluginRef.current = null;
-      for (const line of priceLinesRef.current) series.removePriceLine(line);
-      priceLinesRef.current = [];
-      for (const drawing of drawingSeriesRef.current) chart.removeSeries(drawing);
-      drawingSeriesRef.current = [];
-      chart.unsubscribeClick(handleChartClick);
       previousBarsRef.current = [];
       userInteractedRef.current = false;
       seriesRef.current = null;
+      lineSeriesRef.current = null;
       chartRef.current = null;
       chart.remove();
     };
-  }, []);
+  }, [bumpOverlayRender]);
+
+  // Apply Chart Style & Scale Mode dynamically without recreating chart
+  useEffect(() => {
+    const chart = chartRef.current;
+    const candleSeries = seriesRef.current;
+    const areaSeries = lineSeriesRef.current;
+    if (!chart || !candleSeries || !areaSeries) return;
+
+    const showAreaOrLine = chartStyle === "line" || chartStyle === "area";
+    candleSeries.applyOptions({
+      visible: !showAreaOrLine,
+      upColor: chartStyle === "hollow" ? "transparent" : "#2BD9A2",
+      downColor: "#E45A6B",
+      borderUpColor: "#2BD9A2",
+      borderDownColor: "#E45A6B",
+      wickUpColor: "#2BD9A2",
+      wickDownColor: "#E45A6B",
+    });
+    areaSeries.applyOptions({
+      visible: showAreaOrLine,
+      topColor: chartStyle === "area" ? "rgba(43, 217, 162, 0.28)" : "rgba(43, 217, 162, 0)",
+      bottomColor: "rgba(43, 217, 162, 0)",
+      lineColor: "#2BD9A2",
+      lineWidth: 2,
+      priceLineVisible: showAreaOrLine,
+      lastValueVisible: showAreaOrLine,
+    });
+
+    const modeMap: Record<ChartScaleMode, PriceScaleMode> = {
+      normal: PriceScaleMode.Normal,
+      log: PriceScaleMode.Logarithmic,
+      percent: PriceScaleMode.Percentage,
+    };
+    chart.priceScale("right").applyOptions({
+      mode: modeMap[scaleMode],
+      autoScale: autoScaleEnabled,
+    });
+    bumpOverlayRender();
+  }, [chartStyle, scaleMode, autoScaleEnabled, bumpOverlayRender]);
 
   useEffect(() => {
     const chart = chartRef.current;
-    const series = seriesRef.current;
-    if (!chart || !series) return;
+    const candleSeries = seriesRef.current;
+    const areaSeries = lineSeriesRef.current;
+    if (!chart || !candleSeries || !areaSeries) return;
 
     const previousBars = previousBarsRef.current;
+    const isSameEnd = previousBars.length > 0 && displayBars.length > 0 && displayBars[displayBars.length - 1]?.timestamp_utc === previousBars[previousBars.length - 1]?.timestamp_utc;
     const isOlderHistoryPrepend =
-      previousBars.length > 0 &&
-      bars.length > previousBars.length &&
-      bars[bars.length - 1]?.timestamp_utc === previousBars[previousBars.length - 1]?.timestamp_utc &&
-      Date.parse(bars[0]?.timestamp_utc ?? "") < Date.parse(previousBars[0]?.timestamp_utc ?? "");
+      isSameEnd &&
+      displayBars.length > previousBars.length &&
+      Date.parse(displayBars[0]?.timestamp_utc ?? "") < Date.parse(previousBars[0]?.timestamp_utc ?? "");
     const previousRange = isOlderHistoryPrepend ? chart.timeScale().getVisibleLogicalRange() : null;
-    const addedOlderBars = isOlderHistoryPrepend ? bars.length - previousBars.length : 0;
+    const addedOlderBars = isOlderHistoryPrepend ? displayBars.length - previousBars.length : 0;
 
-    series.setData(bars.map((bar) => ({
+    candleSeries.setData(displayBars.map((bar) => ({
       time: toUtcTimestamp(bar.timestamp_utc),
       open: Number(bar.open),
       high: Number(bar.high),
       low: Number(bar.low),
       close: Number(bar.close),
     })));
+    areaSeries.setData(displayBars.map((bar) => ({
+      time: toUtcTimestamp(bar.timestamp_utc),
+      value: Number(bar.close),
+    })));
 
-    if (!previousBars.length && bars.length > 0) {
-      const initialRange = computeInitialVisibleRange(bars.length, 86, 4);
+    if (!previousBars.length && displayBars.length > 0) {
+      const initialRange = computeInitialVisibleRange(displayBars.length, 76, 8);
       if (initialRange) chart.timeScale().setVisibleLogicalRange(initialRange);
       else chart.timeScale().fitContent();
     } else if (previousRange && addedOlderBars > 0) {
       chart.timeScale().setVisibleLogicalRange({ from: previousRange.from + addedOlderBars, to: previousRange.to + addedOlderBars });
+    } else if (displayBars.length > 0 && previousBars.length > 0 && !isSameEnd && Math.abs(displayBars.length - previousBars.length) > 10) {
+      // New timeframe / dataset switched -> fit nicely to recent 76 candles
+      const initialRange = computeInitialVisibleRange(displayBars.length, 76, 8);
+      if (initialRange) chart.timeScale().setVisibleLogicalRange(initialRange);
+      else chart.timeScale().fitContent();
     }
-    previousBarsRef.current = bars;
-  }, [bars]);
+    previousBarsRef.current = displayBars;
+    queueMicrotask(bumpOverlayRender);
+  }, [displayBars, bumpOverlayRender]);
 
   useEffect(() => {
     const chart = chartRef.current;
@@ -567,15 +715,15 @@ export function MarketChart({
       lastValueVisible: false,
       priceLineVisible: false,
     });
-    volumeSeries.priceScale().applyOptions({ scaleMargins: { top: 0.85, bottom: 0 } });
-    volumeSeries.setData(bars.map((bar) => ({
+    volumeSeries.priceScale().applyOptions({ scaleMargins: { top: 0.84, bottom: 0 } });
+    volumeSeries.setData(displayBars.map((bar) => ({
       time: toUtcTimestamp(bar.timestamp_utc),
-      value: Number(bar[volumeSource]),
-      color: Number(bar.close) >= Number(bar.open) ? "rgba(16, 185, 129, .45)" : "rgba(244, 63, 94, .42)",
+      value: Number(bar[volumeSource] ?? 0),
+      color: Number(bar.close) >= Number(bar.open) ? "rgba(38, 214, 162, .42)" : "rgba(228, 90, 107, .42)",
     })));
     volumeSeriesRef.current = volumeSeries;
     volumeSourceRef.current = volumeSource;
-  }, [bars, volumeSource]);
+  }, [displayBars, volumeSource]);
 
   useEffect(() => {
     const volumeSeries = volumeSeriesRef.current;
@@ -585,29 +733,31 @@ export function MarketChart({
       volumeSeries.update({
         time: toUtcTimestamp(liveBar.timestamp_utc),
         value: Number(liveBar[source]),
-        color: Number(liveBar.close) >= Number(liveBar.open) ? "rgba(16, 185, 129, .45)" : "rgba(244, 63, 94, .42)",
+        color: Number(liveBar.close) >= Number(liveBar.open) ? "rgba(38, 214, 162, .42)" : "rgba(228, 90, 107, .42)",
       });
     } catch {
-      // Ignore an out-of-order forming-bar update; closed volume history remains untouched.
+      // Ignore out-of-order updates.
     }
   }, [liveBar]);
 
   useEffect(() => {
-    const series = seriesRef.current;
-    if (!series || !liveBar) return;
+    const candleSeries = seriesRef.current;
+    const areaSeries = lineSeriesRef.current;
+    if (!candleSeries || !areaSeries || !liveBar) return;
     const liveTime = toUtcTimestamp(liveBar.timestamp_utc);
     const lastClosed = previousBarsRef.current[previousBarsRef.current.length - 1];
     if (lastClosed && Number(liveTime) < Number(toUtcTimestamp(lastClosed.timestamp_utc))) return;
     try {
-      series.update({
+      candleSeries.update({
         time: liveTime,
         open: Number(liveBar.open),
         high: Number(liveBar.high),
         low: Number(liveBar.low),
         close: Number(liveBar.close),
       });
+      areaSeries.update({ time: liveTime, value: Number(liveBar.close) });
     } catch {
-      // A stale/out-of-order forming candle must never overwrite the chart's closed history.
+      // Ignore out-of-order forming candle.
     }
   }, [liveBar]);
 
@@ -633,28 +783,47 @@ export function MarketChart({
       const paneIndex = group ? paneIndexes.get(group) ?? 1 : 0;
       const line = chart.addSeries(LineSeries, {
         color: INDICATOR_COLORS[indicator.name] ?? "#a5b9ca",
-        lineWidth: 1,
+        lineWidth: indicator.name === "VWAP" ? 2 : 1,
+        lineStyle: indicator.name.startsWith("BB_UPPER") || indicator.name.startsWith("BB_LOWER") ? 2 : 0,
         priceLineVisible: false,
         lastValueVisible: false,
         crosshairMarkerVisible: false,
       }, paneIndex);
-      line.setData(indicator.values.flatMap((point) => point.value === null ? [] : [{
+      line.setData(indicator.values.flatMap((point) => (point.value === null ? [] : [{
         time: toUtcTimestamp(point.timestamp_utc),
         value: Number(point.value),
-      }]));
+      }])));
       indicatorSeriesRef.current.set(indicator.name, line);
     }
     for (const group of oscillatorGroups) {
       const paneIndex = paneIndexes.get(group);
-      if (paneIndex !== undefined) chart.panes()[paneIndex]?.setHeight(group === "macd" ? 110 : 95);
+      if (paneIndex !== undefined) chart.panes()[paneIndex]?.setHeight(group === "macd" ? 96 : 84);
     }
   }, [indicators]);
+
+  // Render price alerts directly on chart price axis
+  useEffect(() => {
+    const series = seriesRef.current;
+    if (!series) return;
+    for (const line of alertLinesRef.current) series.removePriceLine(line);
+    alertLinesRef.current = [];
+    for (const alert of priceAlerts) {
+      if (!Number.isFinite(alert.price)) continue;
+      const handle = series.createPriceLine({
+        price: alert.price,
+        color: alert.active ? "#E9C879" : "#64748B",
+        lineWidth: 1,
+        lineStyle: 1,
+        axisLabelVisible: true,
+        title: `Alert ${alert.direction === "above" ? "↑" : "↓"}`,
+      });
+      alertLinesRef.current.push(handle);
+    }
+  }, [priceAlerts]);
 
   useEffect(() => {
     const markerPlugin = markersPluginRef.current;
     if (!markerPlugin) return;
-    // Prefer actual fills recorded by a historical backtest; otherwise show strategy signals,
-    // which are explicitly theoretical next-bar-open markers and not simulated trades.
     const baseMarkers = trades.length ? tradeMarkers(trades) : signalMarkers.slice(-300).map(signalMarker);
     const structureMarkers: SeriesMarker<UTCTimestamp>[] = eventMarkers.map((marker) => ({
       time: toUtcTimestamp(marker.time_utc),
@@ -667,10 +836,68 @@ export function MarketChart({
     markerPlugin.setMarkers([...baseMarkers, ...structureMarkers].sort((left, right) => Number(left.time) - Number(right.time)));
   }, [signalMarkers, trades, eventMarkers]);
 
+  // Helper to convert (UTCTimestamp, price) -> live chart pixel coordinates
+  const timestampToIndex = useMemo(() => {
+    const map = new Map<number, number>();
+    displayBars.forEach((b, idx) => map.set(Number(toUtcTimestamp(b.timestamp_utc)), idx));
+    return map;
+  }, [displayBars]);
+
+  const projectX = useCallback((timeUtc: UTCTimestamp): number | null => {
+    if (!chartApi) return null;
+    const direct = chartApi.chart.timeScale().timeToCoordinate(timeUtc);
+    if (direct !== null) return direct;
+    const idx = timestampToIndex.get(Number(timeUtc));
+    if (idx !== undefined) return chartApi.chart.timeScale().logicalToCoordinate(idx as Logical);
+    return null;
+  }, [chartApi, timestampToIndex]);
+
+  const projectY = useCallback((price: number): number | null => {
+    if (!chartApi) return null;
+    return chartApi.series.priceToCoordinate(price);
+  }, [chartApi]);
+
+  const submitAnnotation = (event: FormEvent) => {
+    event.preventDefault();
+    if (!annotationDraft) return;
+    const text = annotationInput.trim();
+    if (text) {
+      setDrawings((curr) => [...curr, { id: `d-${Date.now()}-${Math.random()}`, kind: "annotation", point: annotationDraft.point, text: text.slice(0, 64), color: "#38BDF8" }]);
+      redoStackRef.current = [];
+      setMeasureLabel(`Note pinned at ${annotationDraft.point.price.toFixed(2)}`);
+    }
+    setAnnotationDraft(null);
+    setAnnotationInput("");
+    setDrawingTool("none");
+  };
+
+  const onKeyDownChart = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (annotationDraft) return;
+    if (event.key === "Escape") {
+      draftAnchorsRef.current = [];
+      setDraftAnchors([]);
+      setHoverPoint(null);
+      setMeasureBox(null);
+      setDrawingTool("none");
+      setMeasureLabel("");
+      return;
+    }
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "z") {
+      event.preventDefault();
+      if (event.shiftKey) handleRedo();
+      else handleUndo();
+      return;
+    }
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "y") {
+      event.preventDefault();
+      handleRedo();
+    }
+  };
+
   const onResizePointerDown = useCallback((event: PointerEvent<HTMLDivElement>, mode: DragStart["mode"]) => {
     if (event.button !== 0) return;
     const shell = event.currentTarget.closest(".chart-shell");
-    const availableWidth = shell?.parentElement?.clientWidth ?? containerRef.current?.clientWidth ?? 0;
+    const availableWidth = shell?.parentElement?.clientWidth ?? surfaceRef.current?.clientWidth ?? 0;
     dragStartRef.current = {
       pointerId: event.pointerId,
       mode,
@@ -712,57 +939,406 @@ export function MarketChart({
   const onCornerKeyDown = useCallback((event: KeyboardEvent<HTMLDivElement>) => {
     if (!["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
     event.preventDefault();
-    if (event.key === "Home") {
-      onHeightChange(320);
-      onWidthChange(100);
-    } else if (event.key === "End") {
-      onHeightChange(1000);
-      onWidthChange(55);
-    } else if (event.key === "ArrowUp") onHeightChange(Math.max(320, height - 24));
+    if (event.key === "Home") { onHeightChange(320); onWidthChange(100); }
+    else if (event.key === "End") { onHeightChange(1000); onWidthChange(55); }
+    else if (event.key === "ArrowUp") onHeightChange(Math.max(320, height - 24));
     else if (event.key === "ArrowDown") onHeightChange(Math.min(1000, height + 24));
     else onWidthChange(Math.max(55, Math.min(100, widthPercent + (event.key === "ArrowRight" ? 2.5 : -2.5))));
   }, [height, widthPercent, onHeightChange, onWidthChange]);
 
+  const plotW = Math.max(0, plotMetrics.width - 84);
+  const plotH = Math.max(0, plotMetrics.height - 24);
+  void plotMetrics.rev;
+
+  const activeMeasure = drawingTool === "measure" && draftAnchors.length === 1 && hoverPoint
+    ? { p1: draftAnchors[0], p2: hoverPoint }
+    : measureBox;
+
+  const renderShape = (shape: DrawingShape, isPreview = false) => {
+    if (shape.kind === "horizontal") {
+      const y = projectY(shape.price);
+      if (y === null || y < 0 || y > plotMetrics.height) return null;
+      return (
+        <g key={shape.id} opacity={isPreview ? 0.65 : 0.92}>
+          <line x1={0} x2={plotW} y1={y} y2={y} stroke={shape.color} strokeWidth={1.3} strokeDasharray="4 3" />
+          <rect x={plotW + 2} y={y - 9} width={76} height={18} rx={4} fill="#1A2834" stroke={shape.color} strokeWidth={0.8} />
+          <text x={plotW + 40} y={y + 3.5} textAnchor="middle" fill="#F6E2A3" fontSize="9.5" fontWeight="600">{shape.price.toFixed(2)}</text>
+        </g>
+      );
+    }
+
+    if (shape.kind === "trendline") {
+      const x1 = projectX(shape.p1.time);
+      const y1 = projectY(shape.p1.price);
+      const x2 = projectX(shape.p2.time);
+      const y2 = projectY(shape.p2.price);
+      if (x1 === null || y1 === null || x2 === null || y2 === null) return null;
+      return (
+        <g key={shape.id} opacity={isPreview ? 0.72 : 1}>
+          <line x1={x1} y1={y1} x2={x2} y2={y2} stroke={shape.color} strokeWidth={1.8} strokeDasharray={isPreview ? "4 3" : undefined} />
+          <circle cx={x1} cy={y1} r={3.5} fill="#07121B" stroke={shape.color} strokeWidth={1.6} />
+          <circle cx={x2} cy={y2} r={3.5} fill="#07121B" stroke={shape.color} strokeWidth={1.6} />
+        </g>
+      );
+    }
+
+    if (shape.kind === "channel") {
+      const x1 = projectX(shape.p1.time);
+      const y1 = projectY(shape.p1.price);
+      const x2 = projectX(shape.p2.time);
+      const y2 = projectY(shape.p2.price);
+      const y1Off = projectY(shape.p1.price + shape.offset);
+      const y2Off = projectY(shape.p2.price + shape.offset);
+      if (x1 === null || y1 === null || x2 === null || y2 === null || y1Off === null || y2Off === null) return null;
+      const y1Mid = (y1 + y1Off) / 2;
+      const y2Mid = (y2 + y2Off) / 2;
+      return (
+        <g key={shape.id} opacity={isPreview ? 0.65 : 0.95}>
+          <polygon points={`${x1},${y1} ${x2},${y2} ${x2},${y2Off} ${x1},${y1Off}`} fill="rgba(56, 189, 248, 0.14)" />
+          <line x1={x1} y1={y1} x2={x2} y2={y2} stroke={shape.color} strokeWidth={1.5} />
+          <line x1={x1} y1={y1Off} x2={x2} y2={y2Off} stroke={shape.color} strokeWidth={1.5} />
+          <line x1={x1} y1={y1Mid} x2={x2} y2={y2Mid} stroke={shape.color} strokeWidth={1} strokeDasharray="3 3" opacity={0.7} />
+          <circle cx={x1} cy={y1} r={3} fill="#07121B" stroke={shape.color} strokeWidth={1.5} />
+          <circle cx={x2} cy={y2} r={3} fill="#07121B" stroke={shape.color} strokeWidth={1.5} />
+          <circle cx={x1} cy={y1Off} r={3} fill="#07121B" stroke={shape.color} strokeWidth={1.5} />
+        </g>
+      );
+    }
+
+    if (shape.kind === "range") {
+      const x1 = projectX(shape.p1.time);
+      const y1 = projectY(shape.p1.price);
+      const x2 = projectX(shape.p2.time);
+      const y2 = projectY(shape.p2.price);
+      if (x1 === null || y1 === null || x2 === null || y2 === null) return null;
+      const rx = Math.min(x1, x2);
+      const ry = Math.min(y1, y2);
+      const rw = Math.max(4, Math.abs(x2 - x1));
+      const rh = Math.max(4, Math.abs(y2 - y1));
+      return (
+        <g key={shape.id} opacity={isPreview ? 0.65 : 0.95}>
+          <rect x={rx} y={ry} width={rw} height={rh} fill="rgba(34, 211, 238, 0.12)" stroke={shape.color} strokeWidth={1.2} strokeDasharray={isPreview ? "3 3" : undefined} />
+          <circle cx={rx} cy={ry} r={3} fill="#07121B" stroke={shape.color} strokeWidth={1.4} />
+          <circle cx={rx + rw} cy={ry + rh} r={3} fill="#07121B" stroke={shape.color} strokeWidth={1.4} />
+        </g>
+      );
+    }
+
+    if (shape.kind === "fibonacci") {
+      const x1 = projectX(shape.p1.time);
+      const x2 = projectX(shape.p2.time);
+      if (x1 === null || x2 === null) return null;
+      const lx = Math.min(x1, x2);
+      const rx = Math.max(x1, x2, lx + 90);
+      return (
+        <g key={shape.id} opacity={isPreview ? 0.7 : 0.95}>
+          {FIB_LEVELS.map((lvl, idx) => {
+            const p = shape.p1.price + (shape.p2.price - shape.p1.price) * lvl.ratio;
+            const y = projectY(p);
+            if (y === null) return null;
+            const nextLvl = FIB_LEVELS[idx + 1];
+            const nextY = nextLvl ? projectY(shape.p1.price + (shape.p2.price - shape.p1.price) * nextLvl.ratio) : null;
+            return (
+              <g key={lvl.label}>
+                {nextY !== null ? (
+                  <rect
+                    x={lx}
+                    y={Math.min(y, nextY)}
+                    width={rx - lx}
+                    height={Math.abs(nextY - y)}
+                    fill={lvl.color}
+                    fillOpacity={0.075}
+                  />
+                ) : null}
+                <line x1={lx} x2={rx} y1={y} y2={y} stroke={lvl.color} strokeWidth={1} strokeDasharray={lvl.ratio === 0.5 || lvl.ratio === 0.618 ? undefined : "3 3"} />
+                <text x={lx + 4} y={y - 3} fill={lvl.color} fontSize="9" fontWeight="600">
+                  {lvl.label} ({p.toFixed(2)})
+                </text>
+              </g>
+            );
+          })}
+        </g>
+      );
+    }
+
+    if (shape.kind === "annotation") {
+      const x = projectX(shape.point.time);
+      const y = projectY(shape.point.price);
+      if (x === null || y === null) return null;
+      const boxW = Math.min(190, Math.max(58, shape.text.length * 6.8 + 18));
+      return (
+        <g key={shape.id}>
+          <circle cx={x} cy={y} r={3.5} fill={shape.color} />
+          <line x1={x} y1={y} x2={x + 12} y2={y - 16} stroke={shape.color} strokeWidth={1.1} />
+          <rect x={x + 12} y={y - 34} width={boxW} height={20} rx={5} fill="rgba(8, 22, 33, 0.92)" stroke={shape.color} strokeWidth={1} />
+          <text x={x + 19} y={y - 20.5} fill="#E6F4FA" fontSize="10" fontWeight="600">{shape.text}</text>
+        </g>
+      );
+    }
+    return null;
+  };
+
   return (
     <>
-      <div className="chart-drawing-toolbar" role="toolbar" aria-label="Chart drawing tools">
-        <button type="button" title="Crosshair / select" aria-label="Crosshair / select" className={drawingTool === "none" ? "is-active" : ""} onClick={() => setDrawingTool("none")}><TerminalIcon name="crosshair" size={21}/></button>
-        <button type="button" title="Trend line · select two points" aria-label="Trend line" className={drawingTool === "trendline" ? "is-active" : ""} onClick={() => setDrawingTool((current) => current === "trendline" ? "none" : "trendline")}><TerminalIcon name="trendline" size={21}/></button>
-        <button type="button" title="Parallel channel · select two base points and one offset point" aria-label="Parallel channel" className={drawingTool === "channel" ? "is-active" : ""} onClick={() => setDrawingTool((current) => current === "channel" ? "none" : "channel")}><TerminalIcon name="channels" size={21}/></button>
-        <button type="button" title="Horizontal price level" aria-label="Horizontal line" className={drawingTool === "horizontal" ? "is-active" : ""} onClick={() => setDrawingTool((current) => current === "horizontal" ? "none" : "horizontal")}><TerminalIcon name="pitchfork" size={21}/></button>
-        <button type="button" title="Price range · select two prices" aria-label="Price range" className={drawingTool === "range" ? "is-active" : ""} onClick={() => setDrawingTool((current) => current === "range" ? "none" : "range")}><TerminalIcon name="rectangle" size={21}/></button>
-        <button type="button" title="Fibonacci retracement · select two points" aria-label="Fibonacci retracement" className={drawingTool === "fibonacci" ? "is-active" : ""} onClick={() => setDrawingTool((current) => current === "fibonacci" ? "none" : "fibonacci")}><TerminalIcon name="measure" size={21}/></button>
-        <button type="button" title="Add a text annotation at a price" aria-label="Text annotation" className={drawingTool === "annotation" ? "is-active" : ""} onClick={() => setDrawingTool((current) => current === "annotation" ? "none" : "annotation")}><TerminalIcon name="text" size={20}/></button>
-        <button type="button" title="Add a price level" aria-label="Add a price level" onClick={() => { setDrawingTool("horizontal"); setMeasureLabel("Click a chart price to add a horizontal level."); }}><TerminalIcon name="plus-circle" size={21}/></button>
+      <div className="chart-drawing-toolbar" role="toolbar" aria-label="TradingView drawing tools">
+        <button type="button" title="Crosshair / select (Esc)" aria-label="Crosshair / select" className={drawingTool === "none" ? "is-active" : ""} onClick={() => setDrawingTool("none")}><TerminalIcon name="crosshair" size={17} /></button>
+        <button type="button" title="Trend line (2 points)" aria-label="Trend line" className={drawingTool === "trendline" ? "is-active" : ""} onClick={() => setDrawingTool((c) => (c === "trendline" ? "none" : "trendline"))}><TerminalIcon name="trendline" size={17} /></button>
+        <button type="button" title="Horizontal price line" aria-label="Horizontal line" className={drawingTool === "horizontal" ? "is-active" : ""} onClick={() => setDrawingTool((c) => (c === "horizontal" ? "none" : "horizontal"))}><TerminalIcon name="hline" size={17} /></button>
+        <button type="button" title="Parallel channel (3 points)" aria-label="Parallel channel" className={drawingTool === "channel" ? "is-active" : ""} onClick={() => setDrawingTool((c) => (c === "channel" ? "none" : "channel"))}><TerminalIcon name="channels" size={17} /></button>
+        <button type="button" title="Price range / rectangle" aria-label="Price range" className={drawingTool === "range" ? "is-active" : ""} onClick={() => setDrawingTool((c) => (c === "range" ? "none" : "range"))}><TerminalIcon name="rectangle" size={17} /></button>
+        <button type="button" title="Fibonacci retracement" aria-label="Fibonacci retracement" className={drawingTool === "fibonacci" ? "is-active" : ""} onClick={() => setDrawingTool((c) => (c === "fibonacci" ? "none" : "fibonacci"))}><TerminalIcon name="measure" size={17} /></button>
+        <button type="button" title="Text callout note" aria-label="Text annotation" className={drawingTool === "annotation" ? "is-active" : ""} onClick={() => setDrawingTool((c) => (c === "annotation" ? "none" : "annotation"))}><TerminalIcon name="text" size={16} /></button>
+        <button type="button" title="Measure price & bars" aria-label="Measure" className={drawingTool === "measure" ? "is-active" : ""} onClick={() => setDrawingTool((c) => (c === "measure" ? "none" : "measure"))}><TerminalIcon name="ruler" size={17} /></button>
         <span className="chart-drawing-separator" aria-hidden="true" />
-        <button type="button" title="Measure price and elapsed time" aria-label="Measure" className={drawingTool === "measure" ? "is-active" : ""} onClick={() => setDrawingTool((current) => current === "measure" ? "none" : "measure")}><TerminalIcon name="ruler" size={21}/></button>
-        <button type="button" title="Zoom in" aria-label="Zoom in" onClick={() => {
-          const scale = chartRef.current?.timeScale(); const range = scale?.getVisibleLogicalRange();
-          if (scale && range) { const center = (range.from + range.to) / 2; const span = Math.max(8, (range.to - range.from) * 0.72); scale.setVisibleLogicalRange({ from: center - span / 2, to: center + span / 2 }); }
-        }}><TerminalIcon name="zoom-in" size={21}/></button>
+        <button
+          type="button"
+          title="Zoom in"
+          aria-label="Zoom in"
+          onClick={() => {
+            const scale = chartRef.current?.timeScale();
+            const range = scale?.getVisibleLogicalRange();
+            if (scale && range) {
+              const center = (range.from + range.to) / 2;
+              const span = Math.max(8, (range.to - range.from) * 0.72);
+              scale.setVisibleLogicalRange({ from: center - span / 2, to: center + span / 2 });
+            }
+          }}
+        ><TerminalIcon name="zoom-in" size={16} /></button>
+        <button
+          type="button"
+          title="Zoom out"
+          aria-label="Zoom out"
+          onClick={() => {
+            const scale = chartRef.current?.timeScale();
+            const range = scale?.getVisibleLogicalRange();
+            if (scale && range) {
+              const center = (range.from + range.to) / 2;
+              const span = Math.min(600, (range.to - range.from) * 1.38);
+              scale.setVisibleLogicalRange({ from: center - span / 2, to: center + span / 2 });
+            }
+          }}
+        ><TerminalIcon name="zoom-out" size={16} /></button>
+        <button type="button" title="Fit chart history" aria-label="Fit chart" onClick={() => {
+          const initialRange = computeInitialVisibleRange(displayBars.length, 76, 8);
+          if (initialRange) chartRef.current?.timeScale().setVisibleLogicalRange(initialRange);
+          else chartRef.current?.timeScale().fitContent();
+          setAutoScaleEnabled(true);
+        }}><TerminalIcon name="maximize" size={15} /></button>
         <span className="chart-drawing-separator" aria-hidden="true" />
-        <button type="button" title="Fit all loaded history" aria-label="Fit chart" onClick={() => chartRef.current?.timeScale().fitContent()}><TerminalIcon name="star" size={20}/></button>
-        <button type="button" title="Snap clicks to the nearest candle OHLC price" aria-label="Magnet snap" aria-pressed={magnetEnabled} className={magnetEnabled ? "is-active" : ""} onClick={() => setMagnetEnabled((enabled) => !enabled)}><TerminalIcon name="magnet" size={21}/></button>
-        <button className="chart-drawing-overflow-clear" type="button" title="Clear manual drawings" aria-label="Clear drawings" onClick={() => {
-          const series = seriesRef.current;
-          const chart = chartRef.current;
-          if (series) for (const line of priceLinesRef.current) series.removePriceLine(line);
-          if (chart) for (const drawing of drawingSeriesRef.current) chart.removeSeries(drawing);
-          priceLinesRef.current = [];
-          drawingSeriesRef.current = [];
-          drawingHistoryRef.current = [];
-          drawingRedoRef.current = [];
-          firstDrawingPointRef.current = null;
-          channelPointsRef.current = [];
-          setDrawingCount(0);
-          setMeasureLabel("");
-          setDrawingTool("none");
-        }}><TerminalIcon name="star" size={16}/></button>
+        <button type="button" title="Magnet OHLC snap" aria-label="Magnet snap" aria-pressed={magnetEnabled} className={magnetEnabled ? "is-active" : ""} onClick={() => setMagnetEnabled((v) => !v)}><TerminalIcon name="magnet" size={16} /></button>
+        <button type="button" title={drawingsLocked ? "Unlock drawings" : "Lock drawings"} aria-label="Lock drawings" aria-pressed={drawingsLocked} className={drawingsLocked ? "is-active" : ""} onClick={() => setDrawingsLocked((v) => !v)}><TerminalIcon name="lock" size={15} /></button>
+        <button type="button" title={drawingsHidden ? "Show drawings" : "Hide drawings"} aria-label="Hide drawings" aria-pressed={drawingsHidden} className={drawingsHidden ? "is-active" : ""} onClick={() => setDrawingsHidden((v) => !v)}><TerminalIcon name="eye" size={15} /></button>
+        <button type="button" title="Clear all drawings" aria-label="Clear drawings" onClick={handleClearDrawings}><TerminalIcon name="trash" size={15} /></button>
         <span className="chart-volume-source">{volumeSource === "real_volume" ? "Real Volume" : volumeSource === "tick_volume" ? "Tick Volume" : "Volume unavailable"}</span>
-        {measureLabel ? <span className="chart-drawing-feedback" role="status">{measureLabel}</span> : null}
-        {drawingCount > 0 ? <span className="chart-drawing-feedback" role="status">{drawingCount} drawing items</span> : null}
       </div>
-      <div ref={containerRef} className="chart-surface" role="img" aria-label={ariaLabel} />
+
+      <div
+        ref={surfaceRef}
+        className={`chart-surface${drawingTool !== "none" ? " is-drawing-cursor" : ""}`}
+        role="img"
+        aria-label={ariaLabel}
+        tabIndex={0}
+        onKeyDown={onKeyDownChart}
+      >
+        <div ref={canvasMountRef} className="tv-canvas-mount" />
+
+        {plotMetrics.width > 0 && plotMetrics.height > 0 ? (
+          <svg className="tv-interactive-overlay" viewBox={`0 0 ${plotMetrics.width} ${plotMetrics.height}`} aria-hidden="true">
+            <defs>
+              <clipPath id="tv-plot-clip">
+                <rect x={0} y={0} width={Math.max(1, plotW)} height={Math.max(1, plotH)} />
+              </clipPath>
+            </defs>
+
+            {/* Live Coordinate-Synced SMC & Volume Profile Layers */}
+            <g clipPath="url(#tv-plot-clip)">
+              {activeLayerFlags?.ictZones && structureSnapshot?.zones.map((zone, idx) => {
+                const x1 = projectX(toUtcTimestamp(zone.startTimeUtc));
+                const x2 = projectX(toUtcTimestamp(zone.endTimeUtc));
+                const y1 = projectY(zone.upper);
+                const y2 = projectY(zone.lower);
+                if (x1 === null || x2 === null || y1 === null || y2 === null) return null;
+                const fill = zone.kind === "fvg"
+                  ? (zone.direction === "bullish" ? "rgba(49, 188, 169, 0.16)" : "rgba(157, 138, 185, 0.22)")
+                  : (zone.direction === "bullish" ? "rgba(21, 158, 129, 0.17)" : "rgba(217, 95, 104, 0.18)");
+                const stroke = zone.kind === "fvg"
+                  ? (zone.direction === "bullish" ? "rgba(49, 188, 169, 0.55)" : "rgba(157, 138, 185, 0.55)")
+                  : (zone.direction === "bullish" ? "rgba(33, 184, 141, 0.55)" : "rgba(217, 95, 104, 0.55)");
+                return (
+                  <g key={`z-${idx}`}>
+                    <rect
+                      x={Math.min(x1, x2)}
+                      y={Math.min(y1, y2)}
+                      width={Math.max(14, Math.abs(x2 - x1))}
+                      height={Math.max(4, Math.abs(y2 - y1))}
+                      fill={fill}
+                      stroke={stroke}
+                      strokeWidth={0.7}
+                    />
+                  </g>
+                );
+              })}
+
+              {activeLayerFlags?.marketStructure && structureSnapshot?.structures.map((st, idx) => {
+                const x1 = projectX(toUtcTimestamp(st.startTimeUtc));
+                const x2 = projectX(toUtcTimestamp(st.endTimeUtc));
+                const y = projectY(st.price);
+                if (x1 === null || x2 === null || y === null) return null;
+                const color = st.label === "PDH" ? "#E0D3AE" : st.direction === "bullish" ? "#4DC9A9" : "#E77D84";
+                return (
+                  <g key={`st-${idx}`}>
+                    <line x1={x1} x2={x2} y1={y} y2={y} stroke={color} strokeWidth={1} strokeDasharray="3 3" opacity={0.82} />
+                    <text x={(x1 + x2) / 2} y={y - 4} fill={color} fontSize="9.5" fontWeight="650" textAnchor="middle">{st.label}</text>
+                  </g>
+                );
+              })}
+
+              {activeLayerFlags?.ictZones && structureSnapshot?.liquidity.map((liq, idx) => {
+                const x1 = projectX(toUtcTimestamp(liq.startTimeUtc));
+                const x2 = projectX(toUtcTimestamp(liq.endTimeUtc));
+                const y = projectY(liq.price);
+                if (x1 === null || x2 === null || y === null) return null;
+                const color = liq.kind === "BSL" ? "#93C5FD" : "#F08C98";
+                return (
+                  <g key={`liq-${idx}`}>
+                    <line x1={x1} x2={x2} y1={y} y2={y} stroke={color} strokeWidth={1} opacity={0.85} />
+                    <text x={(x1 + x2) / 2} y={liq.kind === "SSL" ? y + 11 : y - 4} fill={color} fontSize="9" fontWeight="600" textAnchor="middle">{liq.kind}</text>
+                  </g>
+                );
+              })}
+
+              {/* Volume Profile aligned flush to the left of the price scale */}
+              {vpSnapshot ? (
+                <g>
+                  <line x1={plotW - 1} x2={plotW - 1} y1={6} y2={plotH - 4} stroke="rgba(116, 174, 192, 0.22)" />
+                  {vpSnapshot.bins.map((bin, idx) => {
+                    const yTop = projectY(bin.upper);
+                    const yBot = projectY(bin.lower);
+                    if (yTop === null || yBot === null) return null;
+                    const barW = Math.min(82, (bin.widthPercent / 100) * 78);
+                    const barH = Math.max(2, Math.abs(yBot - yTop) - 1.2);
+                    return (
+                      <rect
+                        key={`vp-${idx}`}
+                        x={plotW - barW}
+                        y={Math.min(yTop, yBot)}
+                        width={barW}
+                        height={barH}
+                        rx={0.5}
+                        fill={bin.isPoc || bin.inValueArea ? "#EBCB6D" : "#25C4D9"}
+                        fillOpacity={bin.isPoc ? 0.92 : bin.inValueArea ? 0.68 : 0.62}
+                      />
+                    );
+                  })}
+                  {([
+                    { label: `VAH ${vpSnapshot.vah.toFixed(2)}`, price: vpSnapshot.vah, bg: "#123D39", border: "#31C6B4", text: "#D6FFF7" },
+                    { label: `POC ${vpSnapshot.poc.toFixed(2)}`, price: vpSnapshot.poc, bg: "#3C3219", border: "#E9C86F", text: "#FFF0B0" },
+                    { label: `VAL ${vpSnapshot.val.toFixed(2)}`, price: vpSnapshot.val, bg: "#102C3B", border: "#45B7D3", text: "#D6F6FF" },
+                  ] as const).map((tag) => {
+                    const ty = projectY(tag.price);
+                    if (ty === null || ty < 12 || ty > plotH - 12) return null;
+                    return (
+                      <g key={tag.label}>
+                        <rect x={plotW - 88} y={ty - 8.5} width={84} height={17} rx={4} fill={tag.bg} stroke={tag.border} strokeWidth={0.9} />
+                        <text x={plotW - 46} y={ty + 3} textAnchor="middle" fill={tag.text} fontSize="8.5" fontWeight="700">{tag.label}</text>
+                      </g>
+                    );
+                  })}
+                </g>
+              ) : null}
+
+              {/* Committed User Drawings */}
+              {!drawingsHidden ? drawings.map((shape) => renderShape(shape, false)) : null}
+
+              {/* Real-Time Rubber-Band Hover Preview */}
+              {!drawingsHidden && hoverPoint && draftAnchors.length === 1 ? (() => {
+                const first = draftAnchors[0];
+                if (drawingTool === "trendline") return renderShape({ id: "prev", kind: "trendline", p1: first, p2: hoverPoint, color: "#F5C451" }, true);
+                if (drawingTool === "range") return renderShape({ id: "prev", kind: "range", p1: first, p2: hoverPoint, color: "#22D3EE" }, true);
+                if (drawingTool === "fibonacci") return renderShape({ id: "prev", kind: "fibonacci", p1: first, p2: hoverPoint, color: "#E9C879" }, true);
+                if (drawingTool === "channel") return renderShape({ id: "prev", kind: "trendline", p1: first, p2: hoverPoint, color: "#38BDF8" }, true);
+                return null;
+              })() : null}
+
+              {!drawingsHidden && hoverPoint && draftAnchors.length === 2 && drawingTool === "channel" ? (() => {
+                const [startPoint, endPoint] = draftAnchors;
+                const span = Number(endPoint.time) - Number(startPoint.time);
+                const fraction = span === 0 ? 0 : (Number(hoverPoint.time) - Number(startPoint.time)) / span;
+                const offset = hoverPoint.price - (startPoint.price + (endPoint.price - startPoint.price) * fraction);
+                return renderShape({ id: "prev-ch", kind: "channel", p1: startPoint, p2: endPoint, offset, color: "#38BDF8" }, true);
+              })() : null}
+
+              {/* Live Interactive Measure Ruler Box */}
+              {activeMeasure ? (() => {
+                const x1 = projectX(activeMeasure.p1.time);
+                const y1 = projectY(activeMeasure.p1.price);
+                const x2 = projectX(activeMeasure.p2.time);
+                const y2 = projectY(activeMeasure.p2.price);
+                if (x1 === null || y1 === null || x2 === null || y2 === null) return null;
+                const up = activeMeasure.p2.price >= activeMeasure.p1.price;
+                const stroke = up ? "#38BDF8" : "#F43F5E";
+                const fill = up ? "rgba(56, 189, 248, 0.16)" : "rgba(244, 63, 94, 0.16)";
+                const rx = Math.min(x1, x2);
+                const ry = Math.min(y1, y2);
+                const rw = Math.max(4, Math.abs(x2 - x1));
+                const rh = Math.max(4, Math.abs(y2 - y1));
+                const dp = activeMeasure.p2.price - activeMeasure.p1.price;
+                const pctChange = activeMeasure.p1.price !== 0 ? (dp / activeMeasure.p1.price) * 100 : 0;
+                const barsDelta = Math.abs((timestampToIndex.get(Number(activeMeasure.p2.time)) ?? 0) - (timestampToIndex.get(Number(activeMeasure.p1.time)) ?? 0));
+                const dur = formatDurationSeconds(Number(activeMeasure.p2.time) - Number(activeMeasure.p1.time));
+                const label = `${dp >= 0 ? "+" : ""}${dp.toFixed(2)} (${pctChange >= 0 ? "+" : ""}${pctChange.toFixed(2)}%) · ${barsDelta} bars · ${dur}`;
+                const tipW = Math.min(230, label.length * 6.1 + 18);
+                const tipX = Math.max(6, Math.min(plotW - tipW - 6, rx + rw / 2 - tipW / 2));
+                const tipY = up ? Math.max(8, ry - 26) : Math.min(plotH - 26, ry + rh + 6);
+                return (
+                  <g>
+                    <rect x={rx} y={ry} width={rw} height={rh} fill={fill} stroke={stroke} strokeWidth={1} />
+                    <line x1={x1} y1={(y1 + y2) / 2} x2={x2} y2={(y1 + y2) / 2} stroke={stroke} strokeWidth={1} strokeDasharray="3 2" />
+                    <line x1={(x1 + x2) / 2} y1={y1} x2={(x1 + x2) / 2} y2={y2} stroke={stroke} strokeWidth={1} strokeDasharray="3 2" />
+                    <rect x={tipX} y={tipY} width={tipW} height={20} rx={5} fill="#0B2230" stroke={stroke} strokeWidth={0.9} />
+                    <text x={tipX + tipW / 2} y={tipY + 13} textAnchor="middle" fill="#EFF7FA" fontSize="9.5" fontWeight="600">{label}</text>
+                  </g>
+                );
+              })() : null}
+            </g>
+          </svg>
+        ) : null}
+
+        {/* Inline Dark-Glass Note Popover (replaces window.prompt) */}
+        {annotationDraft ? (
+          <form
+            className="tv-annotation-popover"
+            style={{ left: Math.max(12, Math.min((plotW || 360) - 210, annotationDraft.x)), top: Math.max(12, Math.min((plotH || 240) - 70, annotationDraft.y - 44)) }}
+            onSubmit={submitAnnotation}
+          >
+            <input
+              type="text"
+              autoFocus
+              value={annotationInput}
+              onChange={(e) => setAnnotationInput(e.target.value)}
+              placeholder={`Note @ ${annotationDraft.point.price.toFixed(2)}...`}
+            />
+            <button type="submit">Pin</button>
+            <button type="button" onClick={() => { setAnnotationDraft(null); setDrawingTool("none"); }}>×</button>
+          </form>
+        ) : null}
+
+        {/* Status HUD + Bottom-Right TradingView Scale Bar */}
+        <div className="tv-chart-hud-bottom">
+          {measureLabel || drawings.length > 0 ? (
+            <div className="tv-draw-status-pill" role="status">
+              {measureLabel ? <span>{measureLabel}</span> : null}
+              {drawings.length > 0 ? <b>{drawings.length} {drawings.length === 1 ? "drawing" : "drawings"}</b> : null}
+            </div>
+          ) : null}
+          <div className="tv-scale-controls" role="group" aria-label="Price scale mode">
+            <button type="button" className={scaleMode === "percent" ? "is-active" : ""} aria-pressed={scaleMode === "percent"} title="Percentage scale" onClick={() => setScaleMode((m) => (m === "percent" ? "normal" : "percent"))}>%</button>
+            <button type="button" className={scaleMode === "log" ? "is-active" : ""} aria-pressed={scaleMode === "log"} title="Logarithmic scale" onClick={() => setScaleMode((m) => (m === "log" ? "normal" : "log"))}>log</button>
+            <button type="button" className={autoScaleEnabled ? "is-active" : ""} aria-pressed={autoScaleEnabled} title="Auto price scale" onClick={() => setAutoScaleEnabled((v) => !v)}>auto</button>
+          </div>
+        </div>
+      </div>
+
       <div
         className="chart-resize-handle"
         role="separator"
@@ -795,7 +1371,7 @@ export function MarketChart({
         onPointerUp={onResizePointerUp}
         onPointerCancel={onResizePointerUp}
         onKeyDown={onCornerKeyDown}
-        title="با کشیدن گوشه اندازه افقی و عمودی را تغییر دهید؛ کلیدهای جهت‌دار نیز قابل استفاده‌اند. Home برای بازکردن عرض کامل و End برای کوچک‌کردن به‌کار می‌روند."
+        title="با کشیدن گوشه اندازه افقی و عمودی را تغییر دهید؛ کلیدهای جهت‌دار نیز قابل استفاده‌اند."
       />
     </>
   );

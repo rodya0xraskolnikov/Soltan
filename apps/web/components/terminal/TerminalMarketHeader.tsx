@@ -147,7 +147,7 @@ export function TerminalMarketHeader({ selectedDataset, bars, liveQuote, feedSta
         <GoldBarsMark />
         <div>
           <strong>{useIllustrativeValues ? "XAUUSD" : selectedDataset?.symbol ?? "XAUUSD"}</strong>
-          <span>{useIllustrativeValues || !selectedDataset || selectedDataset.symbol === "XAUUSD" ? "طلای نقدی · XAU/USD" : "ابزار بازار"}</span>
+          <span>{useIllustrativeValues || !selectedDataset || selectedDataset.symbol === "XAUUSD" ? "Spot Gold" : "Market Instrument"}</span>
         </div>
         <span className="terminal-symbol-chevron" aria-hidden="true">⌄</span>
       </div>
