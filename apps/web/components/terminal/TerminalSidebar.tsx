@@ -4,7 +4,7 @@ import { useState } from "react";
 import { TerminalIcon, type TerminalIconName } from "./TerminalIcon";
 import { faLabel } from "@/lib/i18n-fa";
 
-const navigation: Array<{ id: string; label: string; icon: TerminalIconName }> = [
+const navigation: Array<{ id: string; label: string; icon: TerminalIconName; disabled?: boolean }> = [
   { id: "dashboard", label: "Dashboard", icon: "dashboard" },
   { id: "live-trading", label: "Live Trading", icon: "activity" },
   { id: "advanced-chart", label: "Advanced Chart", icon: "chart" },
@@ -20,12 +20,12 @@ const navigation: Array<{ id: string; label: string; icon: TerminalIconName }> =
   { id: "economic-calendar", label: "Economic Calendar", icon: "calendar" },
   { id: "market-sentiment", label: "Market Sentiment", icon: "sentiment" },
   { id: "strategy-center", label: "Strategy Center", icon: "strategy" },
+  { id: "strategy-tools", label: "Strategy Center", icon: "target" },
   { id: "signal-center", label: "Signal Center", icon: "signals" },
   { id: "backtesting", label: "Backtesting", icon: "backtest" },
   { id: "optimization", label: "Optimization", icon: "optimize" },
-  { id: "paper-trading", label: "Paper Trading", icon: "paper" },
+  { id: "assets", label: "Assets", icon: "profile", disabled: true },
   { id: "metatrader", label: "MetaTrader 5", icon: "terminal" },
-  { id: "trade-journal", label: "Trade Journal", icon: "journal" },
   { id: "risk-management", label: "Risk Management", icon: "risk" },
   { id: "ai-analyst", label: "AI Analyst", icon: "brain" },
   { id: "settings", label: "Settings", icon: "settings" },
@@ -106,8 +106,8 @@ export function TerminalSidebar({ onNavigation, activeItem: controlledActiveItem
     if (controlledActiveItem === undefined) setInternalActiveItem(id);
     onNavigation?.(id);
   };
-  const primaryNav = navigation.slice(0, 18);
-  const secondaryNav = navigation.slice(18);
+  const primaryNav = navigation.slice(0, 19);
+  const secondaryNav = navigation.slice(19);
 
   return (
     <>
@@ -121,9 +121,11 @@ export function TerminalSidebar({ onNavigation, activeItem: controlledActiveItem
           {primaryNav.map((item) => (
             <button
               type="button"
-              className={`terminal-nav-item${activeItem === item.id ? " is-active" : ""}`}
+              className={`terminal-nav-item${activeItem === item.id ? " is-active" : ""}${item.disabled ? " is-muted" : ""}`}
               key={item.id}
               onClick={() => handleNavigation(item.id)}
+              disabled={item.disabled}
+              aria-disabled={item.disabled || undefined}
               aria-current={activeItem === item.id ? "page" : undefined}
               title={faLabel(item.label)}
             >
@@ -135,9 +137,11 @@ export function TerminalSidebar({ onNavigation, activeItem: controlledActiveItem
           {secondaryNav.map((item) => (
             <button
               type="button"
-              className={`terminal-nav-item${activeItem === item.id ? " is-active" : ""}`}
+              className={`terminal-nav-item${activeItem === item.id ? " is-active" : ""}${item.disabled ? " is-muted" : ""}`}
               key={item.id}
               onClick={() => handleNavigation(item.id)}
+              disabled={item.disabled}
+              aria-disabled={item.disabled || undefined}
               aria-current={activeItem === item.id ? "page" : undefined}
               title={faLabel(item.label)}
             >

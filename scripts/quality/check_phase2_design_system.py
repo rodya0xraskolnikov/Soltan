@@ -11,6 +11,8 @@ ROOT = Path(__file__).resolve().parents[2]
 CSS_PATH = ROOT / "apps/web/app/globals.css"
 THEME_PROVIDER_PATH = ROOT / "apps/web/components/ThemeProvider.tsx"
 WORKBENCH_PATH = ROOT / "apps/web/components/QuantWorkbench.tsx"
+DASHBOARD_PATH = ROOT / "apps/web/components/terminal/ExecutiveDashboard.tsx"
+DASHBOARD_THEME_PATH = ROOT / "apps/web/components/terminal/TerminalGlassTheme.css"
 MARKET_HEADER_PATH = ROOT / "apps/web/components/terminal/TerminalMarketHeader.tsx"
 SIDEBAR_PATH = ROOT / "apps/web/components/terminal/TerminalSidebar.tsx"
 CHART_PATH = ROOT / "apps/web/components/MarketChart.tsx"
@@ -27,7 +29,9 @@ REQUIRED = {
     "theme control has pressed state": (MARKET_HEADER_PATH, "aria-pressed={theme === \"light\"}"),
     "reference-led terminal navigation": (SIDEBAR_PATH, 'label: "Dashboard"'),
     "flat reference navigation keeps the pictured modules visible": (SIDEBAR_PATH, 'label: "Liquidity Heatmap"'),
-    "chart-centric workspace grid": (WORKBENCH_PATH, 'reference-dashboard-grid'),
+    "executive dashboard is separated from the workbench router": (WORKBENCH_PATH, 'import { ExecutiveDashboard }'),
+    "executive dashboard has a chart-centric two-column interior": (DASHBOARD_PATH, 'className="qt-exec-center"'),
+    "dashboard reference geometry is dimensioned in the shared terminal theme": (DASHBOARD_THEME_PATH, 'grid-template-columns: 302px minmax(0,1fr)'),
     "chart responds to theme changes": (CHART_PATH, 'attributeFilter: ["data-theme"]'),
     "main content skip target": (WORKBENCH_PATH, 'id="main-content"'),
     "theme provider wired at application root": (LAYOUT_PATH, "<ThemeProvider><PersianLocalizationBridge>{children}</PersianLocalizationBridge></ThemeProvider>"),

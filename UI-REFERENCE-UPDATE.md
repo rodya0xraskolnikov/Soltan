@@ -49,3 +49,9 @@ Added a complete Volume Profile workstation aligned to the supplied 1672×941 re
 The calculation module supports source-consistent price-bin allocation, POC, contiguous Value Area, HVN/LVN, D/P/b/B/double/elongated shape classification, session/daily/weekly/monthly/fixed/visible/composite/anchored modes, independent TPO, history, and comparison. Chart overlays are separated into appropriate clipping regions so volume bars and level labels are not clipped with candle bodies.
 
 The UI marks OHLC-to-price volume allocation as estimated, distinguishes spot and futures instruments, and does not synthesize buy/sell aggressor volume. Full Python/FastAPI, WebSocket and PostgreSQL/TimescaleDB services described as future architecture in the reference specification are not part of this frontend implementation.
+
+## QuantumTrade 1376 × 768 screenshot alignment (2026-12-09)
+
+The dashboard route now has a separate, target-specific compact-desktop layout matching the supplied QuantumTrade reference proportions: 245px left rail, 918px central workspace at the 1376px target width, 151px right navigation, 302px chart, 154px analytical modules, and 133px bottom trading row. The new rules are scoped to the dashboard route and do not replace the layouts of the other analysis workspaces. See [`docs/REFERENCE-UI-1376x768.md`](docs/REFERENCE-UI-1376x768.md) for the geometry contract, exact files changed, and validation instructions.
+
+The UI preserves source integrity rather than copying illustrative screenshot values into live-looking widgets. Account performance curves now require supplied equity history; missing market depth, trade-level flow, news, or account data stays explicitly unavailable. The reference acceptance checker was updated and passes 22 contracts. Dependency-backed TypeScript/build and browser rendering remain to be verified where npm dependencies are installable.

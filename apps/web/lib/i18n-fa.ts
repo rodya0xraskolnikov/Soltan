@@ -38,6 +38,7 @@ const labels: Record<string, string> = {
   "Save": "ذخیره",
   "Saved": "ذخیره شد",
   "Asset": "دارایی",
+  "Assets": "دارایی‌ها",
   "Trend": "روند",
   "Structure": "ساختار",
   "Last BOS": "آخرین BOS",

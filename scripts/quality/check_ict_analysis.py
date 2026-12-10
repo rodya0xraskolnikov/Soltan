@@ -21,9 +21,9 @@ def main() -> int:
         '"dashboard"', '"live-trading"', '"advanced-chart"', '"market-analysis"',
         '"ict-analysis"', '"price-action"', '"volume-profile"', '"market-profile"',
         '"order-flow"', '"footprint"', '"liquidity-heatmap"', '"news-intelligence"',
-        '"economic-calendar"', '"market-sentiment"', '"strategy-center"',
-        '"signal-center"', '"backtesting"', '"optimization"', '"paper-trading"',
-        '"metatrader"', '"trade-journal"', '"risk-management"', '"ai-analyst"', '"settings"',
+        '"economic-calendar"', '"market-sentiment"', '"strategy-center"', '"strategy-tools"',
+        '"signal-center"', '"backtesting"', '"optimization"', '"assets"',
+        '"metatrader"', '"risk-management"', '"ai-analyst"', '"settings"',
     )
     required_page_sections = (
         "ICT Analysis", "Overview", "Market Structure", "Liquidity", "FVG & OB", "Sessions", "Kill Zones", "Tools",
@@ -33,7 +33,7 @@ def main() -> int:
     )
     checks = {
         "ICT is a dedicated page and is rendered by the workbench": 'export function ICTAnalysisPage' in page and 'import { ICTAnalysisPage } from "@/components/terminal/ICTAnalysisPage"' in workbench and "<ICTAnalysisPage" in workbench,
-        "Sidebar contains all 24 reference navigation entries": all(item in sidebar for item in required_nav),
+        "Sidebar contains the 24 entries in the current 19+5 reference navigation": all(item in sidebar for item in required_nav),
         "ICT navigation activates the page and retains the shared shell": 'id === "ict-analysis"' in workbench and 'activeItem={activePage}' in workbench,
         "Global chart toolbar is hidden on dedicated analytics pages": 'activePage !== "market-analysis" && activePage !== "ict-analysis"' in workbench,
         "Mobile quick navigation includes ICT Analysis": 'id: "ict-analysis", label: "ICT"' in sidebar,

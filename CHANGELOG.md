@@ -1,3 +1,14 @@
+## Unreleased — Executive Dashboard v7 (2026-12-09)
+
+- Replaced the legacy Dashboard composition with a dedicated Executive Command Center while keeping the specialist workspaces and their navigation routes independent.
+- Added the left intelligence rail (Market Regime, Data & Connections, AI Market Brief), four range-aware KPI cards, a full-width XAUUSD chart, a 1H/15M/1M bias matrix, dataset-derived key levels, evidence-linked strategy markers, News & Economic Risk, Strategy Monitor and a persistent system-health footer.
+- Wired the page to existing Dataset, OHLC, volume profile, strategy marker, backtest, MT5 quote and system-status contracts. The MT5 forming candle now passes through the canonical decimal-string MarketBar serializer.
+- Kept unsupported AI briefing, News, calendar, calibrated confidence, Order Flow and OOS expectancy unavailable unless source-backed values exist. The URL-gated reference preview is explicitly marked SAMPLE DATA · NOT LIVE.
+- Added dashboard-scoped desktop/tablet/mobile geometry and a unified glass surface system; corrected a compact-desktop navigation background collision and duplicate legacy drawing-toolbar pseudo-icons.
+- Added 30 Dashboard acceptance contracts and browser geometry probes at 1648×928, 1920×1080, 1376×768, 1024×768 and 390×844. The 1648 reference frame measured 302px left rail, 1113px center workspace, 180px right navigation and 42px system footer with no horizontal document overflow at tested viewports.
+- Validation: 14/14 Python quality checkers passed; 15/15 Python test modules exited successfully; Price Action (15), Volume Profile (27), Footprint UI (17) and Liquidity Heatmap UI (27) smoke assertions passed; isolated ICT runtime smoke (12) passed with a temporary generated-schema placeholder. TSX syntax and PostCSS parsing passed.
+- Full Next.js build, full project typecheck/lint and actual React screenshot comparison remain unverified: npm dependency installation timed out in this environment and the uploaded source archive does not include generated `apps/web/lib/api-schema.d.ts`. News Intelligence's optional preview-contract smoke also references a missing `docs/preview/news-intelligence-browser-preview.html` file and is unrelated to the Dashboard implementation.
+
 ## Unreleased — Footprint UI workstation (2026-11-20)
 - Added the dedicated Footprint page to the existing terminal shell and wired the right-sidebar navigation route without duplicating the shared header or navigation.
 - Added a specialized cluster workspace with Bid × Ask / Delta / Volume display modes, timeframe selection, selectable cells, DOM ladder, volume profile strip, per-candle Delta, CVD chart, and event filtering.
@@ -358,3 +369,19 @@ Validation: Backend + MT5 agent `70 passed, 2 skipped`; contract snapshot check 
 - When the provider supplies only OHLC with real/tick volume, volume allocation across price bins is an estimate and is labelled accordingly.
 - Buy/sell volume and delta are unavailable unless valid aggressor-side trade data is provided.
 - This frontend integration does not add a Python/FastAPI streaming service, WebSocket events, or new PostgreSQL/TimescaleDB persistence tables; those remain backend work.
+
+## 2026-12-09 — QuantumTrade 1376 × 768 reference alignment
+
+- Added a dashboard-route-only compact desktop geometry matching the supplied 1376 × 768 terminal reference.
+- Aligned the Persian navigation inventory and disabled the unimplemented Assets item.
+- Removed the account panel's fixed illustrative equity sparkline; it now requires sourced account history or displays an unavailable state.
+- Updated the reference dashboard static acceptance checks and added a layout/data-integrity implementation note.
+- Static reference acceptance: 22 contracts passing. Dependency-backed build/type-check and browser screenshot were not completed because dependency installation timed out.
+
+## QuantumTrade 1376 × 768 reference reconstruction — detailed pass (2026-12-09)
+
+- Rebuilt the dashboard's no-Dataset presentation as an explicit `?uiPreview=reference` visual fixture, with a separate, non-live SVG chart and screenshot-matched preview values; loading a real Dataset disables the sample fixture.
+- Added the full preview candlestick scene, Market Structure / Order Blocks / FVG / Liquidity / Volume Profile / VWAP chips, BOS and liquidity annotations, candle-aligned volume bars, right-side VAH/POC/VAL profile, and chart drawing rail.
+- Refined the header geometry, static preview session, quote cards, price delta, left signal rows, news sentiment marker, lower analytical cards, positions strip and account sparkline.
+- Kept live-mode integrity: Footprint and Order Book remain unavailable without tick/depth sources; account equity history remains source-gated; preview values are clearly labelled as non-live.
+- Expanded the Dashboard acceptance suite to 29 contracts. All 13 quality checkers passed; Price Action, Volume Profile and Liquidity Heatmap smoke checks passed. Full dependency-backed Next.js typecheck/build and browser screenshot comparison remain unverified because npm registry access was unavailable.

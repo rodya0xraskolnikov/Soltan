@@ -51,6 +51,7 @@ type Props = {
   onDrawingAction: (action: ChartDrawingAction) => void;
   onNotice: (message: string) => void;
   publishLabel?: string;
+  previewMode?: boolean;
 };
 
 export function ReferenceChartToolbar({
@@ -75,6 +76,7 @@ export function ReferenceChartToolbar({
   onDrawingAction,
   onNotice,
   publishLabel = "Publish",
+  previewMode = false,
 }: Props) {
   const [search, setSearch] = useState("");
   const [indicatorOpen, setIndicatorOpen] = useState(false);
@@ -161,6 +163,8 @@ export function ReferenceChartToolbar({
           aria-label="Search symbols and datasets"
           placeholder="Search..."
           value={search}
+          disabled={previewMode}
+          title={previewMode ? "Dataset search is disabled in the static reference preview" : "Search symbols and datasets"}
           onChange={(event) => setSearch(event.target.value)}
           onKeyDown={(event) => {
             if (event.key === "Enter" && searchMatches[0]) {
@@ -185,7 +189,7 @@ export function ReferenceChartToolbar({
 
       <div className="reference-timeframes" role="group" aria-label="Chart timeframe">
         {TIMEFRAMES.map((option) => (
-          <button type="button" key={option.value} className={activeTimeframe === option.value ? "is-active" : ""} onClick={() => onTimeframeChange(option.value)} title={`Switch to ${option.label}`}>
+          <button type="button" key={option.value} className={activeTimeframe === option.value ? "is-active" : ""} disabled={previewMode} onClick={() => onTimeframeChange(option.value)} title={previewMode ? "The reference preview is fixed to the 1H illustrative chart" : `Switch to ${option.label}`}>
             {option.label}
           </button>
         ))}
@@ -193,7 +197,7 @@ export function ReferenceChartToolbar({
 
       <div className="reference-toolbar-divider" />
       <div className="reference-toolbar-popover-wrap">
-        <button type="button" className={`reference-toolbar-action${indicatorOpen ? " is-active" : ""}`} onClick={() => { setIndicatorOpen((value) => !value); setAlertOpen(false); setShowAlerts(false); }} aria-expanded={indicatorOpen}>
+        <button type="button" className={`reference-toolbar-action${indicatorOpen ? " is-active" : ""}`} disabled={previewMode} onClick={() => { setIndicatorOpen((value) => !value); setAlertOpen(false); setShowAlerts(false); }} aria-expanded={indicatorOpen}>
           <TerminalIcon name="layers" size={16} /> Indicators
         </button>
         {indicatorOpen ? (
@@ -208,7 +212,7 @@ export function ReferenceChartToolbar({
       </div>
 
       <div className="reference-toolbar-popover-wrap">
-        <button type="button" className={`reference-toolbar-action${alertOpen || showAlerts ? " is-active" : ""}`} onClick={() => { setAlertOpen((value) => !value); setIndicatorOpen(false); setShowAlerts(false); }}><TerminalIcon name="bell" size={16} /> Alert{alerts.some((item) => item.active) ? <i className="reference-alert-count">{alerts.filter((item) => item.active).length}</i> : null}</button>
+        <button type="button" className={`reference-toolbar-action${alertOpen || showAlerts ? " is-active" : ""}`} disabled={previewMode} onClick={() => { setAlertOpen((value) => !value); setIndicatorOpen(false); setShowAlerts(false); }}><TerminalIcon name="bell" size={16} /> Alert{alerts.some((item) => item.active) ? <i className="reference-alert-count">{alerts.filter((item) => item.active).length}</i> : null}</button>
         {alertOpen ? (
           <div className="reference-popover reference-alert-popover">
             <div className="reference-popover-title"><strong>Create price alert</strong><button type="button" onClick={() => setAlertOpen(false)} aria-label="Close">×</button></div>
@@ -218,20 +222,20 @@ export function ReferenceChartToolbar({
         ) : null}
       </div>
 
-      <button type="button" className={`reference-toolbar-action${isReplay ? " is-active" : ""}`} onClick={onReplayToggle}><TerminalIcon name="clock" size={15} /> Replay</button>
-      <div className="reference-toolbar-draw-group" aria-label="Drawing shortcuts">
-        <button type="button" title="Undo drawing" aria-label="Undo drawing" onClick={onUndo}><TerminalIcon name="undo" size={18}/></button>
-        <button type="button" title="خط روند" aria-label="خط روند" onClick={() => onDrawingAction("trendline")}><TerminalIcon name="pencil" size={18}/></button>
-        <button type="button" title="Horizontal line" aria-label="Horizontal line" onClick={() => onDrawingAction("horizontal")}><TerminalIcon name="pen" size={18}/></button>
-        <button type="button" title="Measure price and time" aria-label="اندازه‌گیری" onClick={() => onDrawingAction("measure")}><TerminalIcon name="wave" size={18}/></button>
-        <button type="button" title="کانال موازی" aria-label="کانال موازی" onClick={() => onDrawingAction("channel")}><TerminalIcon name="polyline" size={18}/></button>
-        <button type="button" title="Price range" aria-label="Price range" onClick={() => onDrawingAction("range")}><TerminalIcon name="brush" size={18}/></button>
-        <button type="button" title="Select / pan" aria-label="Select" onClick={() => onDrawingAction("select")}><TerminalIcon name="lasso" size={18}/></button>
-        <button type="button" title="Redo drawing" aria-label="Redo drawing" onClick={onRedo}><TerminalIcon name="redo" size={18}/></button>
+      <button type="button" className={`reference-toolbar-action${isReplay ? " is-active" : ""}`} disabled={previewMode} onClick={onReplayToggle}><TerminalIcon name="clock" size={15} /> Replay</button>
+      <div className="reference-toolbar-draw-group" aria-label="Drawing shortcuts" aria-disabled={previewMode ? "true" : undefined}>
+        <button type="button" disabled={previewMode} title="Undo drawing" aria-label="Undo drawing" onClick={onUndo}><TerminalIcon name="undo" size={18}/></button>
+        <button type="button" disabled={previewMode} title="خط روند" aria-label="خط روند" onClick={() => onDrawingAction("trendline")}><TerminalIcon name="pencil" size={18}/></button>
+        <button type="button" disabled={previewMode} title="Horizontal line" aria-label="Horizontal line" onClick={() => onDrawingAction("horizontal")}><TerminalIcon name="pen" size={18}/></button>
+        <button type="button" disabled={previewMode} title="Measure price and time" aria-label="اندازه‌گیری" onClick={() => onDrawingAction("measure")}><TerminalIcon name="wave" size={18}/></button>
+        <button type="button" disabled={previewMode} title="کانال موازی" aria-label="کانال موازی" onClick={() => onDrawingAction("channel")}><TerminalIcon name="polyline" size={18}/></button>
+        <button type="button" disabled={previewMode} title="Price range" aria-label="Price range" onClick={() => onDrawingAction("range")}><TerminalIcon name="brush" size={18}/></button>
+        <button type="button" disabled={previewMode} title="Select / pan" aria-label="Select" onClick={() => onDrawingAction("select")}><TerminalIcon name="lasso" size={18}/></button>
+        <button type="button" disabled={previewMode} title="Redo drawing" aria-label="Redo drawing" onClick={onRedo}><TerminalIcon name="redo" size={18}/></button>
       </div>
       <div className="reference-toolbar-spacer" />
       <div className="reference-toolbar-popover-wrap">
-        <button type="button" className={`reference-toolbar-square${layoutOpen ? " is-active" : ""}`} onClick={() => { setLayoutOpen((value) => !value); setIndicatorOpen(false); setAlertOpen(false); setShowAlerts(false); }} title="Chart layout" aria-label="Chart layout" aria-expanded={layoutOpen}><TerminalIcon name="layout" size={18}/></button>
+        <button type="button" className={`reference-toolbar-square${layoutOpen ? " is-active" : ""}`} disabled={previewMode} onClick={() => { setLayoutOpen((value) => !value); setIndicatorOpen(false); setAlertOpen(false); setShowAlerts(false); }} title="Chart layout" aria-label="Chart layout" aria-expanded={layoutOpen}><TerminalIcon name="layout" size={18}/></button>
         {layoutOpen ? <div className="reference-popover reference-layout-popover">
           <div className="reference-popover-title"><strong>Chart layout</strong><span>Workspace</span></div>
           <button type="button" className="reference-layout-option is-selected" onClick={() => { setLayoutOpen(false); onNotice("Single chart layout selected."); }}><span>▣</span><strong>Single chart</strong><i>فعال</i></button>

@@ -1,0 +1,1372 @@
+/* ==========================================================================
+   QuantumTrade Dashboard precision pass v11
+   Height-normalized geometry and typography.
+   The 16:9 canvas keeps its proportions even when browser zoom changes the
+   CSS viewport dimensions. 1cqh = 1% of the dashboard canvas height.
+   ========================================================================== */
+@media (min-width: 1441px) {
+  .reference-terminal[data-active-page="dashboard"] {
+    container-type: size;
+    container-name: qt-dashboard-canvas;
+  }
+
+  /* Canvas insets: all distances are proportional to the 941px reference. */
+  .reference-terminal[data-active-page="dashboard"] .main-area {
+    padding: 1.91cqh 24.44cqh 2.55cqh 1.59cqh !important;
+  }
+
+  .reference-terminal[data-active-page="dashboard"] .terminal-market-header {
+    height: 5.31cqh !important;
+    min-height: 5.31cqh !important;
+    max-height: 5.31cqh !important;
+    gap: .85cqh !important;
+  }
+
+  .reference-terminal[data-active-page="dashboard"] .terminal-instrument-block {
+    flex-basis: 19.13cqh !important;
+    width: 19.13cqh !important;
+    min-width: 19.13cqh !important;
+    max-width: 19.13cqh !important;
+    height: 5.31cqh !important;
+    min-height: 5.31cqh !important;
+    padding-inline: .85cqh !important;
+    gap: .74cqh !important;
+    border-radius: 1.06cqh !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .terminal-instrument-block .reference-gold-bars {
+    flex-basis: 3.3cqh !important;
+    width: 3.3cqh !important;
+    height: 3.08cqh !important;
+  }
+
+  .reference-terminal[data-active-page="dashboard"] .terminal-price-block {
+    flex-basis: 23.38cqh !important;
+    width: 23.38cqh !important;
+    min-width: 23.38cqh !important;
+    max-width: 23.38cqh !important;
+    height: 5.31cqh !important;
+    min-height: 5.31cqh !important;
+    padding-inline: .96cqh !important;
+    gap: .74cqh !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .terminal-live-price {
+    font-size: 2.55cqh !important;
+    letter-spacing: -.075cqh !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .terminal-price-change {
+    padding: .53cqh .74cqh !important;
+    border-radius: .64cqh !important;
+    font-size: .96cqh !important;
+  }
+
+  .reference-terminal[data-active-page="dashboard"] .terminal-regime-block {
+    flex-basis: 15.41cqh !important;
+    width: 15.41cqh !important;
+    min-width: 15.41cqh !important;
+    max-width: 15.41cqh !important;
+    height: 5.21cqh !important;
+    min-height: 5.21cqh !important;
+    padding-inline: .96cqh !important;
+    border-radius: 1.06cqh !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .terminal-regime-block .terminal-regime-copy > span {
+    font-size: .90cqh !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .terminal-regime-block .terminal-regime-copy > strong {
+    font-size: 1.22cqh !important;
+  }
+
+  .reference-terminal[data-active-page="dashboard"] .terminal-session-block {
+    flex-basis: 21.89cqh !important;
+    width: 21.89cqh !important;
+    min-width: 21.89cqh !important;
+    max-width: 21.89cqh !important;
+    height: 5.21cqh !important;
+    min-height: 5.21cqh !important;
+    padding-inline: 1.06cqh !important;
+    gap: .85cqh !important;
+    border-radius: 1.06cqh !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .terminal-session-block strong {
+    font-size: 1.17cqh !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .terminal-session-block div span {
+    font-size: .85cqh !important;
+  }
+
+  .reference-terminal[data-active-page="dashboard"] .terminal-quote-group {
+    flex-basis: 30.61cqh !important;
+    width: 30.61cqh !important;
+    min-width: 30.61cqh !important;
+    max-width: 30.61cqh !important;
+    height: 5.21cqh !important;
+    min-height: 5.21cqh !important;
+    gap: .64cqh !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .terminal-quote-group .terminal-quote-pill {
+    height: 5.21cqh !important;
+    min-height: 5.21cqh !important;
+    padding-inline: .96cqh !important;
+    gap: .43cqh !important;
+    border-radius: .96cqh !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .terminal-quote-pill > span {
+    font-size: 1.06cqh !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .terminal-quote-pill > strong {
+    font-size: 1.28cqh !important;
+  }
+
+  .reference-terminal[data-active-page="dashboard"] .terminal-header-spacer {
+    min-width: 1.06cqh !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .terminal-header-actions {
+    flex-basis: 31.03cqh !important;
+    width: 31.03cqh !important;
+    min-width: 31.03cqh !important;
+    max-width: 31.03cqh !important;
+    height: 5.31cqh !important;
+    min-height: 5.31cqh !important;
+    gap: .96cqh !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .terminal-header-actions > .reference-header-popover-wrap:first-child {
+    flex-basis: 5.10cqh !important;
+    width: 5.10cqh !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .terminal-header-actions .reference-bell-button {
+    width: 5.10cqh !important;
+    height: 5.10cqh !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .terminal-header-actions .reference-user-button {
+    width: 25.0cqh !important;
+    height: 5.21cqh !important;
+    padding: .43cqh .96cqh !important;
+    gap: .85cqh !important;
+    border-radius: 1.06cqh !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .terminal-header-actions .reference-user-button .reference-user-avatar {
+    width: 3.62cqh !important;
+    height: 3.62cqh !important;
+    flex-basis: 3.62cqh !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .terminal-header-actions .reference-user-button .reference-user-meta strong {
+    font-size: 1.28cqh !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .terminal-header-actions .reference-user-button .reference-user-meta small {
+    font-size: 1.01cqh !important;
+  }
+
+  /* Toolbar and dashboard origin follow the exact 16:9 vertical rhythm. */
+  .reference-terminal[data-active-page="dashboard"] .reference-chart-toolbar {
+    height: 4.57cqh !important;
+    min-height: 4.57cqh !important;
+    margin-top: 1.49cqh !important;
+    padding-inline: .96cqh !important;
+    border-radius: 1.17cqh !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .reference-symbol-search {
+    flex-basis: 24.0cqh !important;
+    min-width: 24.0cqh !important;
+    height: 3.08cqh !important;
+    border-radius: .85cqh !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .reference-symbol-search input {
+    font-size: 1.06cqh !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .reference-timeframes {
+    gap: .32cqh !important;
+    padding-inline: .74cqh !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .reference-timeframes button {
+    min-width: 2.44cqh !important;
+    height: 3.08cqh !important;
+    padding-inline: .64cqh !important;
+    font-size: 1.17cqh !important;
+    border-radius: .64cqh !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .reference-toolbar-action {
+    min-height: 3.08cqh !important;
+    padding-inline: .64cqh !important;
+    font-size: 1.12cqh !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .reference-toolbar-action svg,
+  .reference-terminal[data-active-page="dashboard"] .reference-toolbar-draw-group button svg,
+  .reference-terminal[data-active-page="dashboard"] .reference-toolbar-square svg {
+    width: 1.7cqh !important;
+    height: 1.7cqh !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .reference-publish-button {
+    min-width: 9.5cqh !important;
+    height: 3.3cqh !important;
+    padding-inline: 1.38cqh !important;
+    font-size: 1.22cqh !important;
+    border-radius: .85cqh !important;
+  }
+
+  .reference-terminal[data-active-page="dashboard"] .reference-page-content {
+    height: calc(100dvh - 16.58cqh) !important;
+    min-height: 0 !important;
+    margin-top: .74cqh !important;
+  }
+
+  /* Exact dashboard grid: the left rail, chart and lower rows stay proportional. */
+  .reference-terminal[data-active-page="dashboard"] .qt-executive-dashboard {
+    grid-template-columns: 32.09cqh minmax(0,1fr) !important;
+    grid-template-rows: minmax(0,1fr) 4.46cqh !important;
+    gap: 1.49cqh 1.28cqh !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-left-rail {
+    grid-template-rows: 25.19cqh 22.00cqh 16.79cqh !important;
+    gap: 1.06cqh !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-center {
+    grid-template-rows: 2.55cqh 7.23cqh minmax(0,282fr) minmax(0,180fr) minmax(0,137fr) !important;
+    gap: .85cqh !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-analysis-row,
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-bottom-row {
+    gap: 1.06cqh !important;
+  }
+
+  /* Right brand and RTL navigation: no narrow or compressed menu at 90% zoom. */
+  .reference-terminal[data-active-page="dashboard"] .reference-top-brand {
+    top: 1.91cqh !important;
+    right: 4.04cqh !important;
+    width: 19.0cqh !important;
+    height: 5.31cqh !important;
+    min-height: 5.31cqh !important;
+    padding-inline: .85cqh !important;
+    gap: .74cqh !important;
+    border-radius: 1.17cqh !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .reference-brand-image {
+    width: 4.25cqh !important;
+    height: 4.25cqh !important;
+    flex-basis: 4.25cqh !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .reference-top-brand strong {
+    font-size: 1.45cqh !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .reference-top-brand small {
+    font-size: .85cqh !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .terminal-sidebar {
+    top: 9.67cqh !important;
+    right: 4.04cqh !important;
+    bottom: 8.39cqh !important;
+    width: 19.13cqh !important;
+    padding: .53cqh .64cqh .74cqh !important;
+    border-radius: 1.28cqh !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .terminal-navigation {
+    gap: .12cqh !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .terminal-nav-item {
+    flex: 0 0 3.08cqh !important;
+    min-height: 3.08cqh !important;
+    height: 3.08cqh !important;
+    padding-inline: .64cqh !important;
+    gap: .64cqh !important;
+    border-radius: .64cqh !important;
+    font-size: 1.17cqh !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .terminal-nav-item svg {
+    width: 1.59cqh !important;
+    height: 1.59cqh !important;
+    flex-basis: 1.59cqh !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .terminal-nav-divider {
+    margin: .53cqh .32cqh .43cqh !important;
+  }
+
+  /* Panel material: stronger layered glass, visible specular edge and depth. */
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-panel,
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-kpi-card,
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-chart-panel {
+    border: 1px solid rgba(177,211,219,.38) !important;
+    border-radius: 1.28cqh !important;
+    background:
+      linear-gradient(180deg,rgba(255,255,255,.145) 0%,rgba(255,255,255,.045) 17%,rgba(255,255,255,.008) 45%,transparent 68%),
+      radial-gradient(ellipse 76% 55% at 0% 0%,rgba(108,190,198,.075),transparent 78%),
+      var(--qt-exec-glass) !important;
+    box-shadow:
+      inset 0 1px 0 rgba(255,255,255,.27),
+      inset 0 -1px 0 rgba(255,255,255,.055),
+      inset 1px 0 0 rgba(255,255,255,.035),
+      0 1.7cqh 3.4cqh rgba(0,0,0,.39),
+      0 .32cqh 1.0cqh rgba(0,0,0,.22),
+      0 0 1.8cqh rgba(39,195,179,.065) !important;
+    -webkit-backdrop-filter: blur(2.34cqh) saturate(164%) !important;
+    backdrop-filter: blur(2.34cqh) saturate(164%) !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-panel::after,
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-kpi-card::after,
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-chart-panel::after {
+    background: linear-gradient(116deg,rgba(255,255,255,.13),rgba(255,255,255,.025) 18%,transparent 36%,transparent 72%,rgba(255,255,255,.045)) !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-regime-panel {
+    border-color: rgba(77,206,190,.55) !important;
+    background:
+      radial-gradient(ellipse 108% 95% at 0% 100%,rgba(20,207,181,.25),transparent 73%),
+      linear-gradient(180deg,rgba(255,255,255,.15),transparent 38%),
+      linear-gradient(145deg,rgba(17,67,68,.94),rgba(6,24,31,.93)) !important;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.25),0 1.7cqh 3.4cqh rgba(0,0,0,.40),0 0 2.5cqh rgba(28,192,172,.13) !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-connections-panel,
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-ai-brief-panel {
+    border-color: rgba(95,185,184,.48) !important;
+    background:
+      radial-gradient(ellipse 100% 85% at 0% 100%,rgba(28,190,179,.20),transparent 74%),
+      linear-gradient(180deg,rgba(255,255,255,.135),transparent 38%),
+      linear-gradient(145deg,rgba(16,51,59,.92),rgba(6,19,27,.94)) !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-kpi-card.is-emerald {
+    background: radial-gradient(ellipse 85% 95% at 98% 100%,rgba(35,214,162,.19),transparent 72%),linear-gradient(180deg,rgba(255,255,255,.15),transparent 42%),var(--qt-exec-glass) !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-kpi-card.is-cyan {
+    background: radial-gradient(ellipse 85% 95% at 98% 100%,rgba(49,198,223,.20),transparent 72%),linear-gradient(180deg,rgba(255,255,255,.15),transparent 42%),var(--qt-exec-glass) !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-kpi-card.is-gold {
+    background: radial-gradient(ellipse 85% 95% at 98% 100%,rgba(233,200,121,.18),transparent 72%),linear-gradient(180deg,rgba(255,255,255,.15),transparent 42%),var(--qt-exec-glass) !important;
+  }
+
+  /* More legible hierarchy and better inner spacing throughout the dashboard. */
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-panel,
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-kpi-card {
+    padding: 1.28cqh 1.38cqh !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-panel-heading {
+    min-height: 2.76cqh !important;
+    gap: .85cqh !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-panel-heading h2 {
+    font-size: 1.59cqh !important;
+    line-height: 1.25 !important;
+    letter-spacing: -.015cqh !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-panel-heading small,
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-panel-heading p {
+    font-size: .96cqh !important;
+    line-height: 1.25 !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-dashboard-title h1 {
+    font-size: 1.91cqh !important;
+    line-height: 1.15 !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-dashboard-title p {
+    font-size: .96cqh !important;
+    line-height: 1.2 !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-title-mark {
+    width: 2.76cqh !important;
+    height: 2.76cqh !important;
+    border-radius: .74cqh !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-snapshot-badge {
+    padding: .43cqh .85cqh !important;
+    font-size: .90cqh !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-range-switch {
+    gap: .43cqh !important;
+    padding: .21cqh !important;
+    border-radius: .85cqh !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-range-switch button {
+    min-width: 3.4cqh !important;
+    padding: .53cqh .74cqh !important;
+    font-size: 1.01cqh !important;
+    border-radius: .64cqh !important;
+  }
+
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-kpi-card {
+    gap: .85cqh !important;
+    padding: 1.06cqh 1.38cqh !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-kpi-copy > span {
+    font-size: 1.17cqh !important;
+    line-height: 1.2 !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-kpi-copy > strong {
+    margin-top: .43cqh !important;
+    font-size: 2.44cqh !important;
+    line-height: 1 !important;
+    letter-spacing: -.06cqh !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-kpi-copy > small {
+    margin-top: .43cqh !important;
+    font-size: .90cqh !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-sparkline {
+    height: 3.93cqh !important;
+    max-width: 12.54cqh !important;
+  }
+
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-chart-panel {
+    grid-template-rows: 3.72cqh 3.08cqh minmax(0,1fr) 2.34cqh !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-chart-head {
+    padding-inline: 1.38cqh !important;
+    gap: 1.28cqh !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-chart-instrument {
+    gap: 1.06cqh !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-chart-instrument > strong {
+    font-size: 1.28cqh !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-chart-instrument > span {
+    font-size: 1.01cqh !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-source-chip {
+    padding: .43cqh .74cqh !important;
+    font-size: .90cqh !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-chart-meta button {
+    width: 2.66cqh !important;
+    height: 2.55cqh !important;
+    border-radius: .64cqh !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-chart-layerbar {
+    gap: .53cqh !important;
+    padding-inline: 1.17cqh !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-chart-layerbar > span {
+    padding: .43cqh .85cqh !important;
+    font-size: .96cqh !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-chart-layerbar > small {
+    font-size: .85cqh !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-chart-footer {
+    padding-inline: 1.06cqh !important;
+    font-size: .85cqh !important;
+  }
+
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-analysis-row .qt-exec-panel {
+    padding: 1.28cqh 1.38cqh 1.06cqh !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-mtf-table,
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-level-table,
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-signal-list {
+    margin-top: .85cqh !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-mtf-table {
+    gap: .43cqh !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-mtf-header,
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-mtf-row {
+    gap: .43cqh !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-mtf-header {
+    padding: .43cqh .53cqh .64cqh !important;
+    font-size: 1.01cqh !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-mtf-header button {
+    padding: .43cqh .32cqh !important;
+    font-size: 1.01cqh !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-mtf-row > * {
+    padding: .64cqh .53cqh !important;
+    font-size: 1.01cqh !important;
+    line-height: 1.16 !important;
+    border-radius: .53cqh !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-panel-foot {
+    margin-top: .74cqh !important;
+    padding: .64cqh .85cqh !important;
+    font-size: .96cqh !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-panel-foot b {
+    font-size: .96cqh !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-table-head {
+    padding: .53cqh .53cqh .64cqh !important;
+    font-size: .96cqh !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-level-row {
+    padding: .64cqh .53cqh !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-level-row b {
+    font-size: 1.01cqh !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-level-row strong {
+    font-size: 1.12cqh !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-level-row span {
+    font-size: .96cqh !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-signal-list {
+    gap: .74cqh !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-signal-card {
+    grid-template-columns: 3.19cqh minmax(0,1fr) !important;
+    gap: .85cqh !important;
+    padding: .85cqh 1.06cqh !important;
+    border-radius: .96cqh !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-signal-symbol {
+    width: 2.87cqh !important;
+    height: 2.87cqh !important;
+    border-radius: .85cqh !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-signal-title strong {
+    font-size: 1.12cqh !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-signal-title b {
+    font-size: 1.01cqh !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-signal-main p {
+    margin: .43cqh 0 .32cqh !important;
+    font-size: .96cqh !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-signal-main small {
+    font-size: .90cqh !important;
+  }
+
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-bottom-row .qt-exec-panel {
+    padding: 1.17cqh 1.38cqh !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-news-content {
+    grid-template-columns: minmax(0,1.55fr) 9.56cqh 11.16cqh !important;
+    gap: 1.06cqh !important;
+    margin-top: .85cqh !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-news-head,
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-news-table > div {
+    grid-template-columns: 5.10cqh minmax(0,1fr) 9.35cqh 4.68cqh !important;
+    gap: .64cqh !important;
+    min-height: 2.34cqh !important;
+    padding: .53cqh .32cqh !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-news-head {
+    font-size: .96cqh !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-news-table > div b,
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-news-table > div span,
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-news-table > div em,
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-news-table > div small {
+    font-size: .96cqh !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-sentiment-block,
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-reaction-block {
+    gap: .53cqh !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-sentiment-block > strong,
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-reaction-block > strong {
+    font-size: 1.01cqh !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-sentiment-gauge {
+    width: 7.23cqh !important;
+    height: 7.23cqh !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-sentiment-gauge > div {
+    width: 5.74cqh !important;
+    height: 5.74cqh !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-sentiment-gauge b {
+    font-size: 1.49cqh !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-sentiment-block > span {
+    font-size: .96cqh !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-reaction-block .qt-exec-sparkline {
+    width: 9.56cqh !important;
+    height: 5.10cqh !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-reaction-block small {
+    font-size: .85cqh !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-strategy-table {
+    margin-top: .85cqh !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-strategy-head,
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-strategy-table > div:not(.qt-exec-strategy-empty) {
+    min-height: 2.34cqh !important;
+    padding: .53cqh .32cqh !important;
+    gap: .53cqh !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-strategy-head {
+    font-size: .96cqh !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-strategy-table > div > b,
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-strategy-table > div > span,
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-strategy-table > div > em,
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-strategy-table > div > strong {
+    font-size: .96cqh !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-system-footer {
+    left: 1.59cqh !important;
+    right: 4.04cqh !important;
+    bottom: 2.55cqh !important;
+    height: 4.46cqh !important;
+    min-height: 4.46cqh !important;
+    padding-inline: 1.17cqh !important;
+    gap: .96cqh !important;
+    border-radius: .96cqh !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-system-footer > div {
+    gap: .64cqh !important;
+    font-size: .96cqh !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-footer-separator {
+    height: 1.59cqh !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-refresh {
+    width: 2.55cqh !important;
+    height: 2.55cqh !important;
+    border-radius: .64cqh !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-live-badge {
+    padding: .64cqh .96cqh !important;
+    font-size: .90cqh !important;
+  }
+}
+
+/* The height-normalized rules above apply only to the desktop command-center canvas.
+   The compact 1081–1440 and stacked tablet/mobile layouts remain unchanged. */
+
+/* ========================================================================== */
+/* QuantumTrade Dashboard visual refinement v12                               */
+/* Tuned from the user's 1919×934 browser capture against 1672×941 reference.  */
+/* Preserve the measured macro-grid; improve type scale, interior rhythm,      */
+/* glass material depth, and fit every row without clipping.                   */
+/* ========================================================================== */
+@media (min-width: 1441px) {
+  .reference-terminal[data-active-page="dashboard"] .qt-executive-dashboard {
+    --qt-exec-glass: linear-gradient(145deg,
+      rgba(34, 60, 73, .68) 0%,
+      rgba(13, 34, 46, .62) 48%,
+      rgba(5, 16, 25, .76) 100%);
+    --qt-exec-glass-raised: linear-gradient(145deg,
+      rgba(48, 77, 87, .72) 0%,
+      rgba(17, 41, 53, .68) 54%,
+      rgba(6, 19, 29, .80) 100%);
+    --qt-exec-blur: blur(2.65cqh) saturate(176%);
+    --qt-exec-shadow:
+      inset 0 1px 0 rgba(255,255,255,.24),
+      inset 0 -1px 0 rgba(255,255,255,.055),
+      inset 1px 0 0 rgba(255,255,255,.045),
+      0 1.7cqh 3.5cqh rgba(0,0,0,.40),
+      0 .32cqh 1.05cqh rgba(0,0,0,.24),
+      0 0 2.1cqh rgba(35,196,181,.075);
+  }
+
+  /* Keep the command-center vertical rhythm aligned to the reference. */
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-center {
+    grid-template-rows: 2.55cqh 7.23cqh minmax(0,282fr) minmax(0,180fr) minmax(0,137fr) !important;
+    gap: 1cqh !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-left-rail {
+    gap: 1.17cqh !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-kpi-grid {
+    gap: 1.17cqh !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-analysis-row,
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-bottom-row {
+    gap: 1.17cqh !important;
+  }
+
+  /* Real glass material: lower opacity, richer backdrop saturation and a
+     stronger edge reflection rather than a flat opaque blue-gray fill. */
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-panel,
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-kpi-card,
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-chart-panel {
+    border: 1px solid rgba(181, 217, 225, .43) !important;
+    border-radius: 1.28cqh !important;
+    background:
+      linear-gradient(180deg,
+        rgba(255,255,255,.19) 0%,
+        rgba(255,255,255,.075) 12%,
+        rgba(255,255,255,.018) 36%,
+        transparent 68%),
+      radial-gradient(ellipse 88% 72% at 4% 0%,rgba(104,194,204,.095),transparent 76%),
+      var(--qt-exec-glass) !important;
+    box-shadow:
+      inset 0 1px 0 rgba(255,255,255,.30),
+      inset 0 -1px 0 rgba(255,255,255,.065),
+      inset 1px 0 0 rgba(255,255,255,.055),
+      0 1.8cqh 3.6cqh rgba(0,0,0,.42),
+      0 .35cqh 1.15cqh rgba(0,0,0,.25),
+      0 0 2.2cqh rgba(37,194,182,.08) !important;
+    -webkit-backdrop-filter: blur(2.65cqh) saturate(176%) !important;
+    backdrop-filter: blur(2.65cqh) saturate(176%) !important;
+    background-clip: padding-box !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-panel::after,
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-kpi-card::after,
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-chart-panel::after {
+    opacity: 1 !important;
+    background:
+      linear-gradient(116deg,
+        rgba(255,255,255,.17) 0%,
+        rgba(255,255,255,.045) 19%,
+        transparent 39%,
+        transparent 70%,
+        rgba(255,255,255,.055) 100%) !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-panel::before,
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-kpi-card::before {
+    background:
+      radial-gradient(ellipse 78% 70% at 0% 0%,rgba(125,213,220,.105),transparent 75%),
+      linear-gradient(135deg,rgba(255,255,255,.045),transparent 34%) !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-regime-panel {
+    border-color: rgba(80,218,194,.58) !important;
+    background:
+      radial-gradient(ellipse 105% 100% at 0% 100%,rgba(21,208,181,.27),transparent 73%),
+      linear-gradient(180deg,rgba(255,255,255,.19),rgba(255,255,255,.035) 31%,transparent 56%),
+      linear-gradient(145deg,rgba(16,70,70,.82),rgba(5,22,30,.84)) !important;
+    box-shadow:
+      inset 0 1px 0 rgba(255,255,255,.31),
+      inset 0 -1px 0 rgba(255,255,255,.06),
+      0 1.8cqh 3.6cqh rgba(0,0,0,.40),
+      0 0 2.8cqh rgba(22,197,175,.15) !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-connections-panel,
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-ai-brief-panel {
+    border-color: rgba(98,190,190,.49) !important;
+    background:
+      radial-gradient(ellipse 100% 88% at 0% 100%,rgba(32,191,179,.22),transparent 74%),
+      linear-gradient(180deg,rgba(255,255,255,.17),rgba(255,255,255,.025) 36%,transparent 65%),
+      linear-gradient(145deg,rgba(17,57,64,.80),rgba(5,19,28,.86)) !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-chart-panel {
+    border-color: rgba(111,183,195,.48) !important;
+    background:
+      linear-gradient(180deg,rgba(255,255,255,.11),transparent 23%),
+      linear-gradient(145deg,rgba(10,28,39,.92),rgba(4,12,20,.96)) !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-kpi-card.is-emerald {
+    background:
+      radial-gradient(ellipse 90% 100% at 100% 100%,rgba(35,214,162,.23),transparent 71%),
+      linear-gradient(180deg,rgba(255,255,255,.18),transparent 45%),var(--qt-exec-glass) !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-kpi-card.is-cyan {
+    background:
+      radial-gradient(ellipse 90% 100% at 100% 100%,rgba(49,198,223,.24),transparent 71%),
+      linear-gradient(180deg,rgba(255,255,255,.18),transparent 45%),var(--qt-exec-glass) !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-kpi-card.is-gold {
+    background:
+      radial-gradient(ellipse 90% 100% at 100% 100%,rgba(233,200,121,.21),transparent 71%),
+      linear-gradient(180deg,rgba(255,255,255,.18),transparent 45%),var(--qt-exec-glass) !important;
+  }
+
+  /* Consistent, more generous panel padding without reducing chart real estate. */
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-panel {
+    padding: 1.42cqh 1.55cqh !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-panel-heading {
+    min-height: 2.92cqh !important;
+    gap: .95cqh !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-panel-icon {
+    width: 2.98cqh !important;
+    height: 2.98cqh !important;
+    flex-basis: 2.98cqh !important;
+    border-radius: .85cqh !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-panel-heading h2 {
+    font-size: 1.73cqh !important;
+    line-height: 1.2 !important;
+    letter-spacing: -.02cqh !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-panel-heading small,
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-panel-heading p {
+    font-size: 1.08cqh !important;
+    line-height: 1.22 !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-panel-topline > button {
+    font-size: 1.08cqh !important;
+    gap: .42cqh !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-dashboard-title h1 {
+    font-size: 2.08cqh !important;
+    line-height: 1.15 !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-dashboard-title p {
+    font-size: 1.06cqh !important;
+    line-height: 1.2 !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-title-mark {
+    width: 2.95cqh !important;
+    height: 2.95cqh !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-snapshot-badge {
+    padding: .48cqh .94cqh !important;
+    font-size: 1.02cqh !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-range-switch {
+    gap: .48cqh !important;
+    padding: .24cqh !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-range-switch button {
+    min-width: 3.6cqh !important;
+    padding: .58cqh .82cqh !important;
+    font-size: 1.12cqh !important;
+  }
+
+  /* KPI cards: larger labels and values, more breathing room. */
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-kpi-card {
+    padding: 1.20cqh 1.55cqh !important;
+    gap: .95cqh !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-kpi-copy > span {
+    font-size: 1.28cqh !important;
+    line-height: 1.2 !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-kpi-copy > strong {
+    margin-top: .48cqh !important;
+    font-size: 2.62cqh !important;
+    line-height: 1 !important;
+    letter-spacing: -.065cqh !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-kpi-copy > small {
+    margin-top: .46cqh !important;
+    font-size: 1.02cqh !important;
+    line-height: 1.15 !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-sparkline {
+    height: 4.05cqh !important;
+    max-width: 12.8cqh !important;
+  }
+
+  /* Chart chrome: larger instrument/meta labels and analytical chips. */
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-chart-panel {
+    grid-template-rows: 3.72cqh 3.08cqh minmax(0,1fr) 2.34cqh !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-chart-head {
+    padding-inline: 1.55cqh !important;
+    gap: 1.35cqh !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-chart-instrument > strong {
+    font-size: 1.42cqh !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-chart-instrument > span {
+    font-size: 1.13cqh !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-source-chip {
+    padding: .48cqh .85cqh !important;
+    font-size: 1.02cqh !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-chart-layerbar {
+    gap: .62cqh !important;
+    padding-inline: 1.27cqh !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-chart-layerbar > span {
+    padding: .48cqh .95cqh !important;
+    font-size: 1.10cqh !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-chart-layerbar > small {
+    font-size: .98cqh !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-chart-footer {
+    padding-inline: 1.2cqh !important;
+    font-size: .98cqh !important;
+  }
+
+  /* Multi-timeframe and levels: legible rows with controlled row height. */
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-analysis-row .qt-exec-panel {
+    padding: 1.42cqh 1.42cqh 1.15cqh !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-mtf-table,
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-level-table,
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-signal-list {
+    margin-top: 1.02cqh !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-mtf-table { gap: .48cqh !important; }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-mtf-header,
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-mtf-row { gap: .48cqh !important; }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-mtf-header {
+    padding: .47cqh .58cqh .68cqh !important;
+    font-size: 1.15cqh !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-mtf-header button {
+    padding: .48cqh .38cqh !important;
+    font-size: 1.15cqh !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-mtf-row > * {
+    padding: .66cqh .58cqh !important;
+    font-size: 1.15cqh !important;
+    line-height: 1.13 !important;
+    border-radius: .58cqh !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-panel-foot {
+    margin-top: .78cqh !important;
+    padding: .68cqh .92cqh !important;
+    font-size: 1.04cqh !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-panel-foot b { font-size: 1.04cqh !important; }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-table-head {
+    padding: .58cqh .58cqh .68cqh !important;
+    font-size: 1.08cqh !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-level-row { padding: .68cqh .58cqh !important; }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-level-row b { font-size: 1.15cqh !important; }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-level-row strong { font-size: 1.25cqh !important; }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-level-row span { font-size: 1.08cqh !important; }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-inline-note { font-size: .98cqh !important; }
+
+  /* Signal cards: stronger hierarchy; both full cards remain visible. */
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-signal-list {
+    gap: .88cqh !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-signal-card {
+    grid-template-columns: 3.35cqh minmax(0,1fr) !important;
+    gap: .80cqh !important;
+    padding: .40cqh 1.10cqh !important;
+    border-radius: 1.02cqh !important;
+    background:
+      linear-gradient(115deg,rgba(37,214,162,.16),rgba(20,43,50,.44) 52%,rgba(5,15,23,.46)) !important;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.13),0 .7cqh 1.4cqh rgba(0,0,0,.18) !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-signal-card.is-developing {
+    background:
+      linear-gradient(115deg,rgba(233,200,121,.16),rgba(46,39,25,.38) 52%,rgba(5,15,23,.46)) !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-signal-symbol {
+    width: 3.0cqh !important;
+    height: 3.0cqh !important;
+    border-radius: .90cqh !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-signal-title,
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-signal-title strong,
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-signal-title b {
+    font-size: 1.20cqh !important;
+    line-height: 1.12 !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-signal-title b { font-size: 1.08cqh !important; }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-signal-main p {
+    margin: .34cqh 0 .24cqh !important;
+    font-size: 1.04cqh !important;
+    line-height: 1.12 !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-signal-main small {
+    font-size: .98cqh !important;
+    line-height: 1.10 !important;
+  }
+
+  /* Bottom row: readable tables, with four strategy rows fitting in 137px. */
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-bottom-row .qt-exec-panel {
+    padding: 1.23cqh 1.48cqh 1.0cqh !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-bottom-row .qt-exec-panel-heading {
+    min-height: 2.65cqh !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-news-panel .qt-exec-panel-heading small,
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-strategy-panel .qt-exec-panel-heading small {
+    display: none !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-bottom-row .qt-exec-panel-icon {
+    width: 2.55cqh !important;
+    height: 2.55cqh !important;
+    flex-basis: 2.55cqh !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-news-content {
+    grid-template-columns: minmax(0,1.55fr) 9.56cqh 11.16cqh !important;
+    gap: 1.12cqh !important;
+    margin-top: .92cqh !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-news-head,
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-news-table > div {
+    grid-template-columns: 5.10cqh minmax(0,1fr) 9.35cqh 4.68cqh !important;
+    gap: .58cqh !important;
+    min-height: 1.85cqh !important;
+    padding: .22cqh .32cqh !important;
+    line-height: 1.15 !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-news-head {
+    font-size: 1.02cqh !important;
+    line-height: 1.15 !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-news-table > div b,
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-news-table > div span,
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-news-table > div em,
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-news-table > div small {
+    font-size: 1.04cqh !important;
+    line-height: 1.15 !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-sentiment-block,
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-reaction-block { gap: .58cqh !important; }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-sentiment-block > strong,
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-reaction-block > strong {
+    font-size: 1.08cqh !important;
+    line-height: 1.08 !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-sentiment-gauge {
+    width: 5.20cqh !important;
+    height: 5.20cqh !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-sentiment-gauge > div {
+    width: 4.12cqh !important;
+    height: 4.12cqh !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-sentiment-gauge b { font-size: 1.38cqh !important; }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-sentiment-block > span {
+    font-size: 1.02cqh !important;
+    line-height: 1.08 !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-reaction-block .qt-exec-sparkline {
+    width: 9.65cqh !important;
+    height: 4.00cqh !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-reaction-block small {
+    font-size: .90cqh !important;
+    line-height: 1.05 !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-strategy-table { margin-top: .45cqh !important; }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-strategy-head,
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-strategy-table > div:not(.qt-exec-strategy-empty) {
+    min-height: 1.82cqh !important;
+    padding: .20cqh .32cqh !important;
+    gap: .45cqh !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-strategy-head { font-size: 1.00cqh !important; }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-strategy-table > div > b,
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-strategy-table > div > span,
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-strategy-table > div > em,
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-strategy-table > div > strong {
+    font-size: 1.03cqh !important;
+    line-height: 1.04 !important;
+  }
+
+  /* The five data-source rows fit in the connections panel. Sample helper text
+     is represented by the Sample/provenance footer, not duplicated per row. */
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-connection-list {
+    margin-top: .78cqh !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-connection-row {
+    padding: .42cqh .12cqh !important;
+    gap: .30cqh .72cqh !important;
+    line-height: 1.12 !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-connections-panel .qt-exec-connection-row small {
+    display: none !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-connection-name { font-size: 1.20cqh !important; }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-connection-row b { font-size: 1.10cqh !important; }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-connection-row small { font-size: .94cqh !important; }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-provenance-legend {
+    gap: .55cqh .90cqh !important;
+    margin-top: .78cqh !important;
+    font-size: .96cqh !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-provenance-legend i {
+    width: .62cqh !important;
+    height: .62cqh !important;
+  }
+
+  /* Regime and AI brief readability. */
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-regime-state { gap: 1.0cqh !important; margin-top: 1.05cqh !important; }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-regime-state strong { font-size: 1.66cqh !important; }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-regime-state small { font-size: 1.02cqh !important; }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-regime-body { gap: 1.16cqh !important; margin-top: 1.08cqh !important; }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-regime-dial-inner strong { font-size: 2.28cqh !important; }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-regime-dial-inner span { font-size: .96cqh !important; }
+  .reference-terminal[data-active-page="dashboard"] .qt-regime-row { font-size: 1.12cqh !important; padding: .60cqh .78cqh !important; }
+  .reference-terminal[data-active-page="dashboard"] .qt-regime-row b { font-size: 1.12cqh !important; }
+  .reference-terminal[data-active-page="dashboard"] .qt-regime-fact { font-size: 1.03cqh !important; padding: .70cqh .64cqh !important; }
+  .reference-terminal[data-active-page="dashboard"] .qt-regime-fact b { font-size: 1.08cqh !important; }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-session-line { margin-top: .96cqh !important; font-size: 1.06cqh !important; }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-brief-list { gap: .92cqh !important; margin: 1.02cqh 0 .78cqh !important; }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-brief-list li {
+    grid-template-columns: 2.35cqh minmax(0,1fr) !important;
+    gap: .65cqh !important;
+    font-size: 1.20cqh !important;
+    line-height: 1.24 !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-brief-list li b {
+    width: 2.18cqh !important;
+    height: 1.95cqh !important;
+    font-size: .98cqh !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-brief-foot {
+    gap: .64cqh !important;
+    margin-top: .78cqh !important;
+    padding-top: .68cqh !important;
+    font-size: .98cqh !important;
+  }
+
+  /* Toolbar and top market metrics should visually balance the larger body. */
+  .reference-terminal[data-active-page="dashboard"] .reference-timeframes button { font-size: 1.25cqh !important; }
+  .reference-terminal[data-active-page="dashboard"] .reference-toolbar-action { font-size: 1.18cqh !important; }
+  .reference-terminal[data-active-page="dashboard"] .reference-publish-button { font-size: 1.28cqh !important; }
+  .reference-terminal[data-active-page="dashboard"] .terminal-quote-pill > span { font-size: 1.16cqh !important; }
+  .reference-terminal[data-active-page="dashboard"] .terminal-quote-pill > strong { font-size: 1.36cqh !important; }
+  .reference-terminal[data-active-page="dashboard"] .terminal-session-block strong { font-size: 1.25cqh !important; }
+  .reference-terminal[data-active-page="dashboard"] .terminal-session-block div span { font-size: .98cqh !important; }
+  .reference-terminal[data-active-page="dashboard"] .terminal-live-price { font-size: 2.72cqh !important; }
+  .reference-terminal[data-active-page="dashboard"] .terminal-price-change { font-size: 1.05cqh !important; }
+  .reference-terminal[data-active-page="dashboard"] .reference-top-brand strong { font-size: 1.58cqh !important; }
+  .reference-terminal[data-active-page="dashboard"] .reference-top-brand small { font-size: .98cqh !important; }
+
+  /* Navigation stays compact, but Persian labels are no longer microtext. */
+  .reference-terminal[data-active-page="dashboard"] .terminal-nav-item {
+    font-size: 1.30cqh !important;
+    letter-spacing: 0 !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .terminal-nav-item svg {
+    width: 1.68cqh !important;
+    height: 1.68cqh !important;
+  }
+
+  /* Footer metadata: improve contrast/legibility without increasing footer height. */
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-system-footer {
+    border-color: rgba(174,207,218,.31) !important;
+    background:
+      linear-gradient(180deg,rgba(255,255,255,.115),rgba(255,255,255,.018) 45%,transparent 80%),
+      linear-gradient(145deg,rgba(14,37,49,.88),rgba(4,13,21,.92)) !important;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.20),0 1.0cqh 2.3cqh rgba(0,0,0,.32) !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-system-footer > div { font-size: 1.04cqh !important; }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-live-badge { font-size: .98cqh !important; }
+}
+
+/* ========================================================================== */
+/* QuantumTrade Dashboard geometry lock v14 — 1648 x 928 contract             */
+/* Absolute pixel insets. This block is the last one loaded, so it wins the   */
+/* cascade over the proportional cqh rules above at desktop widths.           */
+/* ========================================================================== */
+@media (min-width: 1441px) {
+  /* Canvas: 15px left, 206px right (180 rail + 2 x 13), 16px top, 12px bottom. */
+  .reference-terminal[data-active-page="dashboard"] .main-area {
+    height: 100dvh !important;
+    min-height: 100dvh !important;
+    padding: 16px 206px 12px 15px !important;
+    overflow: hidden !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .terminal-market-header {
+    height: 53px !important;
+    min-height: 53px !important;
+    max-height: 53px !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .reference-chart-toolbar {
+    height: 42px !important;
+    min-height: 42px !important;
+    max-height: 42px !important;
+    margin-top: 12px !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .reference-page-content {
+    height: calc(100dvh - 144px) !important;
+    min-height: 0 !important;
+    margin-top: 9px !important;
+    padding: 0 !important;
+    overflow: hidden !important;
+  }
+
+  /* 302 + 12 + 1113 = 1427; 734 + 8 + 42 = 784. */
+  .reference-terminal[data-active-page="dashboard"] .qt-executive-dashboard {
+    width: 100% !important;
+    height: 100% !important;
+    grid-template-columns: 302px minmax(0, 1fr) !important;
+    grid-template-rows: minmax(0, 1fr) 42px !important;
+    gap: 8px 12px !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-left-rail {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    grid-template-rows: 237px 207px 158px !important;
+    align-content: start !important;
+    gap: 6px !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-center {
+    grid-template-rows: 24px 68px minmax(0, 282fr) minmax(0, 180fr) minmax(0, 137fr) !important;
+    gap: 8px !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-analysis-row {
+    grid-template-columns: 352px 318px minmax(0, 1fr) !important;
+    gap: 12px !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-bottom-row {
+    grid-template-columns: 682px minmax(0, 1fr) !important;
+    gap: 12px !important;
+  }
+
+  /* Right rail: brand 16..69, menu 90..862, both 180px wide. */
+  .reference-terminal[data-active-page="dashboard"] .reference-top-brand {
+    top: 16px !important;
+    right: 15px !important;
+    width: 180px !important;
+    height: 53px !important;
+    min-height: 53px !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .terminal-sidebar {
+    top: 90px !important;
+    right: 15px !important;
+    bottom: auto !important;
+    width: 180px !important;
+    height: 772px !important;
+    padding: 6px 7px 8px !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .terminal-nav-item {
+    height: 30px !important;
+    min-height: 30px !important;
+    flex: 0 0 30px !important;
+    font-size: 11.5px !important;
+    padding-inline: 7px !important;
+    gap: 7px !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .terminal-nav-item svg {
+    width: 15px !important;
+    height: 15px !important;
+    flex-basis: 15px !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .terminal-nav-divider {
+    margin: 5px 4px 4px !important;
+  }
+
+  /* Quote pills read Bid -> Ask -> Spread left-to-right on the LTR canvas. */
+  .reference-terminal[data-active-page="dashboard"] .terminal-quote-group {
+    direction: ltr !important;
+  }
+
+  /* Toolbar shortcuts read left-to-right with Publish pinned to the right. */
+  .reference-terminal[data-active-page="dashboard"] .reference-chart-toolbar,
+  .reference-terminal[data-active-page="dashboard"] .reference-symbol-search,
+  .reference-terminal[data-active-page="dashboard"] .reference-symbol-search input {
+    direction: ltr !important;
+    text-align: left !important;
+  }
+
+  /* Footer spans the full 15..1633 canvas at the 12px bottom inset. It sits
+     outside the 206px right padding, so it must leave the grid flow. */
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-system-footer {
+    position: fixed !important;
+    left: 15px !important;
+    right: 15px !important;
+    bottom: 12px !important;
+    width: auto !important;
+    height: 42px !important;
+    min-height: 42px !important;
+    z-index: 30 !important;
+  }
+
+  /* Heading row: 19px title and date share one 24px baseline, no clipping. */
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-dashboard-title {
+    height: 24px !important;
+    align-items: center !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-dashboard-title > div {
+    display: flex !important;
+    align-items: baseline !important;
+    gap: 8px !important;
+    min-width: 0 !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-dashboard-title h1 {
+    font-size: 19px !important;
+    line-height: 22px !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-dashboard-title p {
+    margin: 0 !important;
+    font-size: 8.5px !important;
+    line-height: 1.1 !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-title-mark {
+    width: 24px !important;
+    height: 24px !important;
+  }
+
+  /* Row density: keep every table inside its 178px panel. */
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-table-head {
+    min-height: 14px !important;
+    padding: 1px 4px !important;
+    font-size: 9px !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-level-table {
+    margin-top: 4px !important;
+    gap: 0 !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-level-row {
+    min-height: 17px !important;
+    padding: 1px 4px !important;
+    line-height: 1.35 !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-level-row > * {
+    line-height: 1.35 !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-level-row b {
+    font-size: 9.6px !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-level-row strong {
+    font-size: 10.5px !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-level-row span {
+    font-size: 9px !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-mtf-table {
+    margin-top: 4px !important;
+    gap: 2px !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-mtf-header {
+    padding: 2px 4px !important;
+    font-size: 9px !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-mtf-header button {
+    padding: 1px 3px !important;
+    font-size: 9px !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-mtf-row {
+    min-height: 21px !important;
+    gap: 2px !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-mtf-row > * {
+    padding: 1px 4px !important;
+    font-size: 10px !important;
+    line-height: 1.15 !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-panel-foot {
+    margin-top: 4px !important;
+    padding: 3px 6px !important;
+    font-size: 8.5px !important;
+    min-height: 0 !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-panel-foot b {
+    font-size: 8.5px !important;
+  }
+
+  /* Regime: modern 237px panel, breakdown rows fill it without clipping. */  .reference-terminal[data-active-page="dashboard"] .qt-exec-regime-state {
+    margin-top: 8px !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-regime-body {
+    margin-top: 8px !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-regime-breakdown {
+    gap: 6px !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .qt-regime-row {
+    padding: 4px 6px !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-session-line {
+    margin-top: 8px !important;
+  }
+
+  /* The shell inherits RTL text alignment; the dashboard is an LTR canvas, so
+     list copy must start at the left edge instead of hugging the right. */
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-connection-row,
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-connection-name,
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-connection-row small,
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-brief-list li span,
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-brief-foot {
+    text-align: left !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-connection-name { font-size: 10.5px !important; }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-connection-row b { font-size: 9.5px !important; }
+
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-brief-list li {
+    grid-template-columns: 22px minmax(0, 1fr) !important;
+    gap: 7px !important;
+    font-size: 10.5px !important;
+    line-height: 1.3 !important;
+    align-items: center !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-brief-list li b {
+    width: 22px !important;
+    height: 18px !important;
+    font-size: 9px !important;
+  }
+  .reference-terminal[data-active-page="dashboard"] .qt-exec-brief-list li strong {
+    color: #F2F6F8 !important;
+    font-weight: 650 !important;
+  }
+}

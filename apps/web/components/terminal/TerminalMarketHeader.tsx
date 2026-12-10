@@ -5,13 +5,13 @@ import type { Dataset, LiveQuote, MarketBar, Mt5SnapshotStatus, SystemStatus } f
 import { useAuthLogout, type AuthUser } from "@/components/AppAuthGate";
 import { useThemePreference } from "@/components/ThemeProvider";
 import { TerminalIcon } from "./TerminalIcon";
-import { faLabel } from "@/lib/i18n-fa";
 import { computeMarketRegime } from "@/lib/terminal-analytics";
 
 type FeedState = "DISCONNECTED" | "CONNECTING" | "CONNECTED" | "ERROR";
 
 type Props = {
   selectedDataset: Dataset | null;
+  previewMode?: boolean;
   bars: MarketBar[];
   liveQuote: LiveQuote | null;
   feedState: FeedState;
@@ -23,7 +23,7 @@ type Props = {
 };
 
 const priceFormatter = new Intl.NumberFormat("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 5 });
-const timeFormatter = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" });
+const timeFormatter = new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
 
 function numeric(value: string | number | null | undefined): number | null {
   if (value === null || value === undefined || value === "") return null;
@@ -31,16 +31,34 @@ function numeric(value: string | number | null | undefined): number | null {
   return Number.isFinite(result) ? result : null;
 }
 
-function getLondonSession(): { time: string; timezone: string; session: string; active: boolean } {
+function getLocalMinutes(timeZone: string, now: Date): number {
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone,
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).formatToParts(now);
+  const hour = Number(parts.find((part) => part.type === "hour")?.value ?? 0);
+  const minute = Number(parts.find((part) => part.type === "minute")?.value ?? 0);
+  return hour * 60 + minute;
+}
+
+function getLondonSession(): { time: string; session: string; active: boolean } {
   const now = new Date();
-  const london = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(now);
-  const hour = Number(london.find((part) => part.type === "hour")?.value ?? 0);
-  const session = hour >= 13 && hour < 17 ? "London / NY overlap" : hour >= 8 && hour < 13 ? "London" : hour >= 17 && hour < 22 ? "New York" : hour >= 0 && hour < 8 ? "Asia" : "Off-session";
-  const offset = -now.getTimezoneOffset();
-  const sign = offset >= 0 ? "+" : "−";
-  const absoluteOffset = Math.abs(offset);
-  const timezone = `UTC${sign}${Math.floor(absoluteOffset / 60)}${absoluteOffset % 60 ? `:${String(absoluteOffset % 60).padStart(2, "0")}` : ""}`;
-  return { time: timeFormatter.format(now), timezone, session, active: session !== "Off-session" };
+  const londonMinutes = getLocalMinutes("Europe/London", now);
+  const newYorkMinutes = getLocalMinutes("America/New_York", now);
+  const londonActive = londonMinutes >= 8 * 60 && londonMinutes < 17 * 60;
+  const newYorkActive = newYorkMinutes >= 8 * 60 && newYorkMinutes < 17 * 60;
+  const session = londonActive && newYorkActive
+    ? "London / NY"
+    : londonActive
+      ? "London"
+      : newYorkActive
+        ? "New York"
+        : now.getUTCHours() < 8
+          ? "Asia"
+          : "Off-session";
+  return { time: timeFormatter.format(now), session, active: londonActive || newYorkActive };
 }
 
 function GoldBarsMark() {
@@ -87,7 +105,7 @@ function RegimeSignalBars({ tone }: { tone: "bullish" | "bearish" | "neutral" | 
   );
 }
 
-export function TerminalMarketHeader({ selectedDataset, bars, liveQuote, feedState, mt5Status, systemStatus, user, isRefreshing, onRefresh }: Props) {
+export function TerminalMarketHeader({ selectedDataset, bars, liveQuote, feedState, mt5Status, systemStatus, user, isRefreshing, onRefresh, previewMode = false }: Props) {
   const { theme, toggleTheme } = useThemePreference();
   const logout = useAuthLogout();
   const [isLoggingOut, setIsLoggingOut] = useState(false);
@@ -109,16 +127,18 @@ export function TerminalMarketHeader({ selectedDataset, bars, liveQuote, feedSta
     quoteAge !== null && quoteAge >= 0 && quoteAge <= 5,
   );
   const latestBar = [...bars].reverse().find((bar) => bar.is_closed === true) ?? bars[bars.length - 1] ?? null;
-  const price = isLive ? numeric(liveQuote?.last) ?? quoteBid : numeric(latestBar?.close);
-  const bid = isLive ? quoteBid : null;
-  const ask = isLive ? quoteAsk : null;
-  const spread = isLive ? numeric(liveQuote?.spread_price) : numeric(latestBar?.spread);
+  const useIllustrativeValues = previewMode;
+  const price = useIllustrativeValues ? 2710.8051 : isLive ? numeric(liveQuote?.last) ?? quoteBid : numeric(latestBar?.close);
+  const bid = useIllustrativeValues ? 2710.52 : isLive ? quoteBid : null;
+  const ask = useIllustrativeValues ? 2710.87 : isLive ? quoteAsk : null;
+  const spread = useIllustrativeValues ? 0.35 : isLive ? numeric(liveQuote?.spread_price) : numeric(latestBar?.spread);
   const previousClose = numeric(bars.length > 1 ? bars[bars.length - 2]?.close : null);
-  const change = price !== null && previousClose !== null ? price - previousClose : null;
-  const changePct = change !== null && previousClose ? (change / previousClose) * 100 : null;
-  const session = getLondonSession();
+  const change = useIllustrativeValues ? 11.39 : price !== null && previousClose !== null ? price - previousClose : null;
+  const changePct = useIllustrativeValues ? 0.42 : change !== null && previousClose ? (change / previousClose) * 100 : null;
+  const session = useIllustrativeValues ? { time: "14:32", session: "London / NY", active: true } : getLondonSession();
   const mt5Available = mt5Status?.snapshot_state === "SNAPSHOT_AVAILABLE";
-  const regime = useMemo(() => computeMarketRegime(bars), [bars]);
+  const baseRegime = useMemo(() => computeMarketRegime(bars), [bars]);
+  const regime = useIllustrativeValues ? { ...baseRegime, tone: "bullish" as const, label: "صعودی", detail: "Illustrative reference preview; not a live market regime." } : baseRegime;
   const alertCount = (systemStatus?.database !== "CONNECTED" ? 1 : 0) + (!mt5Available ? 1 : 0);
 
   return (
@@ -126,15 +146,15 @@ export function TerminalMarketHeader({ selectedDataset, bars, liveQuote, feedSta
       <div className="terminal-instrument-block">
         <GoldBarsMark />
         <div>
-          <strong>{selectedDataset?.symbol ?? "XAUUSD"}</strong>
-          <span>{!selectedDataset || selectedDataset.symbol === "XAUUSD" ? "طلای نقدی · XAU/USD" : "ابزار بازار"}</span>
+          <strong>{useIllustrativeValues ? "XAUUSD" : selectedDataset?.symbol ?? "XAUUSD"}</strong>
+          <span>{useIllustrativeValues || !selectedDataset || selectedDataset.symbol === "XAUUSD" ? "طلای نقدی · XAU/USD" : "ابزار بازار"}</span>
         </div>
         <span className="terminal-symbol-chevron" aria-hidden="true">⌄</span>
       </div>
 
       <div
         className="terminal-price-block"
-        title={isLive ? "قیمت لحظه‌ای متصل" : selectedDataset ? "قیمت پایانی آخرین کندل مجموعه‌داده (غیرزنده)" : "داده‌ای انتخاب نشده است"}
+        title={useIllustrativeValues ? "Illustrative reference value; not a live quote" : isLive ? "قیمت لحظه‌ای متصل" : selectedDataset ? "قیمت پایانی آخرین کندل مجموعه‌داده (غیرزنده)" : "داده‌ای انتخاب نشده است"}
       >
         <strong className="terminal-live-price">{price === null ? "—" : priceFormatter.format(price)}</strong>
         <span className={`terminal-price-change${change === null ? " is-muted" : change >= 0 ? " is-positive" : " is-negative"}`}>
@@ -151,29 +171,6 @@ export function TerminalMarketHeader({ selectedDataset, bars, liveQuote, feedSta
         </span>
       </div>
 
-      <div className="terminal-quote-group" aria-label="Bid ask spread">
-        <div className={`terminal-quote-pill is-bid${bid !== null ? " is-live" : ""}`}>
-          <span>خرید (Bid)</span>
-          <strong>{bid === null ? "—" : priceFormatter.format(bid)}</strong>
-        </div>
-        <div className={`terminal-quote-pill is-ask${ask !== null ? " is-live" : ""}`}>
-          <span>فروش (Ask)</span>
-          <strong>{ask === null ? "—" : priceFormatter.format(ask)}</strong>
-        </div>
-        <div className={`terminal-quote-pill is-spread${spread !== null ? " is-live" : ""}`}>
-          <span>اسپرد</span>
-          <strong>{spread === null ? "—" : priceFormatter.format(spread)}</strong>
-        </div>
-      </div>
-
-      <div className="terminal-session-block">
-        <span className={`terminal-session-dot${session.active ? "" : " is-muted"}`} />
-        <div>
-          <strong>{faLabel(session.session)} · سشن</strong>
-          <span>{session.time} ({session.timezone})</span>
-        </div>
-      </div>
-
       <div className="terminal-regime-block" title={regime.detail}>
         <div className="terminal-regime-copy">
           <span>رژیم بازار:</span>
@@ -181,6 +178,31 @@ export function TerminalMarketHeader({ selectedDataset, bars, liveQuote, feedSta
         </div>
         <RegimeSignalBars tone={regime.tone} />
       </div>
+
+      <div className="terminal-session-block">
+        <span className={`terminal-session-dot${session.active ? "" : " is-muted"}`} />
+        <div>
+          <strong>{session.session}</strong>
+          <span>{session.time} UTC</span>
+        </div>
+      </div>
+
+      <div className="terminal-quote-group" aria-label="Bid ask spread">
+        <div className={`terminal-quote-pill is-bid${bid !== null ? " is-live" : ""}`}>
+          <span>Bid</span>
+          <strong>{bid === null ? "—" : priceFormatter.format(bid)}</strong>
+        </div>
+        <div className={`terminal-quote-pill is-ask${ask !== null ? " is-live" : ""}`}>
+          <span>Ask</span>
+          <strong>{ask === null ? "—" : priceFormatter.format(ask)}</strong>
+        </div>
+        <div className={`terminal-quote-pill is-spread${spread !== null ? " is-live" : ""}`}>
+          <span>Spread</span>
+          <strong>{spread === null ? "—" : priceFormatter.format(spread)}</strong>
+        </div>
+      </div>
+
+      <div className="terminal-header-spacer" aria-hidden="true" />
 
       <div className="terminal-header-actions">
         <div className="reference-header-popover-wrap">
@@ -210,9 +232,10 @@ export function TerminalMarketHeader({ selectedDataset, bars, liveQuote, feedSta
             aria-expanded={profileOpen}
           >
             <span className="reference-user-avatar" aria-hidden="true" />
-            <div>
+            <div className="reference-user-meta">
               <strong>{user?.username ?? "Trader"}</strong>
-              <small>{user?.role ?? (mt5Available ? "Snapshot available" : "Workspace")}</small>
+              <i aria-hidden="true">·</i>
+              <small>{user?.role ?? "workspace"}</small>
             </div>
             <b>⌄</b>
           </button>

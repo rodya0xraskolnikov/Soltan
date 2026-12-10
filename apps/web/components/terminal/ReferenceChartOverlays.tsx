@@ -23,12 +23,12 @@ function finite(value: string | number | null | undefined): number | null {
   return Number.isFinite(result) ? result : null;
 }
 
-function detectZones(bars: MarketBar[]): { fvg: Zone | null; orderBlock: Zone | null; structure: StructureBreak | null; liquidity: LiquidityLevel[] } {
+function detectZones(bars: MarketBar[]): { fvg: Zone | null; orderBlocks: Zone[]; structures: StructureBreak[]; liquidity: LiquidityLevel[] } {
   const start = Math.max(0, bars.length - 240);
   let fvg: Zone | null = null;
   const bullishBlocks: Zone[] = [];
   const bearishBlocks: Zone[] = [];
-  let structure: StructureBreak | null = null;
+  const structures: StructureBreak[] = [];
   const lookback = 20;
 
   // These visual overlays follow the corresponding deterministic OHLC rules in
@@ -62,7 +62,7 @@ function detectZones(bars: MarketBar[]): { fvg: Zone | null; orderBlock: Zone | 
         const origin = prior[originIndex];
         bullishBlocks.push({ kind: "order-block", direction: "bullish", lower: Number(origin.low), upper: Number(origin.open), index: index - lookback + originIndex });
       }
-      structure = { direction: "bullish", price: priorHigh, index };
+      structures.push({ direction: "bullish", price: priorHigh, index });
     } else if (currentClose! < priorLow && currentClose! < currentOpen!) {
       let originIndex = -1;
       for (let candidate = prior.length - 1; candidate >= 0; candidate -= 1) {
@@ -72,13 +72,15 @@ function detectZones(bars: MarketBar[]): { fvg: Zone | null; orderBlock: Zone | 
         const origin = prior[originIndex];
         bearishBlocks.push({ kind: "order-block", direction: "bearish", lower: Number(origin.open), upper: Number(origin.high), index: index - lookback + originIndex });
       }
-      structure = { direction: "bearish", price: priorLow, index };
+      structures.push({ direction: "bearish", price: priorLow, index });
     }
   }
 
   const lastClose = finite(bars[bars.length - 1]?.close);
-  const orderBlocks = [...bullishBlocks, ...bearishBlocks].sort((left, right) => left.index - right.index);
-  const orderBlock = orderBlocks.reverse().find((zone) => lastClose === null || (zone.direction === "bullish" ? lastClose >= zone.lower : lastClose <= zone.upper)) ?? null;
+  const orderBlocks = [...bullishBlocks, ...bearishBlocks]
+    .sort((left, right) => left.index - right.index)
+    .filter((zone) => lastClose === null || (zone.direction === "bullish" ? lastClose >= zone.lower : lastClose <= zone.upper))
+    .slice(-5);
 
   const prior = bars.slice(-21, -1);
   const atrWindow = bars.slice(-14).map((bar, index, window) => {
@@ -100,7 +102,7 @@ function detectZones(bars: MarketBar[]): { fvg: Zone | null; orderBlock: Zone | 
     return { kind, price: (pair[0].value + pair[1].value) / 2, index: Math.max(pair[0].index, pair[1].index) };
   };
   const liquidity = [findEqualLevel(highs, "highs"), findEqualLevel(lows, "lows")].filter((item): item is LiquidityLevel => item !== null);
-  return { fvg, orderBlock, structure, liquidity };
+  return { fvg, orderBlocks, structures: structures.slice(-3), liquidity };
 }
 
 const format = (value: string | number | null | undefined) => {
@@ -146,11 +148,11 @@ export function ReferenceChartOverlays({ bars, volumeSource, symbol, timeframe, 
   const maxPrice = displayRange.length ? Math.max(...displayRange.map((bar) => Number(bar.high))) : 0;
   const validRange = Number.isFinite(minPrice) && Number.isFinite(maxPrice) && maxPrice > minPrice;
   const fvg = detections.fvg;
-  const orderBlock = detections.orderBlock;
-  const structure = detections.structure;
+  const orderBlocks = detections.orderBlocks;
+  const structures = detections.structures.filter((item) => item.index >= visibleStart);
   const layers = [
-    { label: "Market Structure", color: "#10B981", active: Boolean(structure) },
-    { label: "Order Blocks", color: "#F43F5E", active: Boolean(orderBlock) },
+    { label: "Market Structure", color: "#10B981", active: structures.length > 0 },
+    { label: "Order Blocks", color: "#F43F5E", active: orderBlocks.some((zone) => zone.index >= visibleStart) },
     { label: "Fair Value Gap", color: "#818CF8", active: Boolean(fvg) },
     { label: "Liquidity Zones", color: "#F5C451", active: detections.liquidity.length > 0 },
     { label: "Volume Profile", color: "#22D3EE", active: Boolean(profileBins.length) },
@@ -173,18 +175,19 @@ export function ReferenceChartOverlays({ bars, volumeSource, symbol, timeframe, 
       </div>
       {validRange ? <div className="reference-chart-analysis-overlay" aria-label="OHLC-derived analysis annotations">
         {fvg && fvg.index >= visibleStart ? <div className={`reference-analysis-zone is-fvg is-${fvg.direction}`} style={zoneStyle(fvg, displayRange, visibleStart, minPrice, maxPrice)} title={`FVG · ${fvg.direction} · OHLC three-candle gap: ${format(fvg.lower)}–${format(fvg.upper)}`}><b>FVG</b></div> : null}
-        {orderBlock && orderBlock.index >= visibleStart ? <div className={`reference-analysis-zone is-order-block is-${orderBlock.direction}`} style={zoneStyle(orderBlock, displayRange, visibleStart, minPrice, maxPrice)} title={`Order Block · ${orderBlock.direction} · last opposite candle before a 20-bar close breakout: ${format(orderBlock.lower)}–${format(orderBlock.upper)}`}><b>OB</b></div> : null}
-        {structure && structure.index >= visibleStart ? <div className={`reference-analysis-structure is-${structure.direction}`} style={{ top: `${clampedPct(structure.price)}%`, left: `${clampPercent(((structure.index - visibleStart) / Math.max(1, displayRange.length - 1)) * 90)}%` }} title={`20-bar close breakout level: ${format(structure.price)}`}><span>BOS</span></div> : null}
+        {orderBlocks.filter((zone) => zone.index >= visibleStart).map((zone, index) => <div key={`${zone.direction}-${zone.index}`} className={`reference-analysis-zone is-order-block is-${zone.direction}`} style={zoneStyle(zone, displayRange, visibleStart, minPrice, maxPrice)} title={`Order Block · ${zone.direction} · last opposite candle before a 20-bar close breakout: ${format(zone.lower)}–${format(zone.upper)}`}><b>OB</b></div>)}
+        {structures.map((structure, index) => <div key={`${structure.direction}-${structure.index}`} className={`reference-analysis-structure is-${structure.direction}`} style={{ top: `${clampedPct(structure.price)}%`, left: `${clampPercent(((structure.index - visibleStart) / Math.max(1, displayRange.length - 1)) * 90)}%` }} title={`20-bar close breakout level: ${format(structure.price)}`}><span>BOS</span></div>)}
         {detections.liquidity.map((level) => <div key={level.kind} className={`reference-analysis-liquidity is-${level.kind}`} style={{ top: `${clampedPct(level.price)}%` }} title={`Equal ${level.kind === "highs" ? "highs" : "lows"} candidate · ATR × 0.25 tolerance · ${format(level.price)}`}><span>{level.kind === "highs" ? "BSL" : "SSL"}</span></div>)}
       </div> : null}
       {profile && profileBins.length ? <div className="reference-chart-profile-overlay" aria-label={`Estimated volume profile derived from ${volumeSource}`}>
         <span className="reference-chart-profile-label">VP · EST</span>
         {profileBins.map((bin, index) => <i key={index} className={bin.isPoc ? "is-poc" : ""} style={{ width: `${bin.widthPercent}%` }} title={`${format(bin.midpoint)} · ${Math.round(bin.volume).toLocaleString("en-US")}`}/>) }
-        <span className="reference-chart-profile-level is-vah" style={{ top: `${clampedPct(profile.vah)}%` }}>VAH {format(profile.vah)}</span>
-        <span className="reference-chart-profile-level is-poc" style={{ top: `${clampedPct(profile.poc)}%` }}>POC {format(profile.poc)}</span>
-        <span className="reference-chart-profile-level is-val" style={{ top: `${clampedPct(profile.val)}%` }}>VAL {format(profile.val)}</span>
+        <span className="reference-chart-profile-level is-vah" style={{ top: `${clampedPct(profile.vah)}%` }} title={`Value Area High ${format(profile.vah)}`}>VAH</span>
+        <span className="reference-chart-profile-level is-poc" style={{ top: `${clampedPct(profile.poc)}%` }} title={`Point of Control ${format(profile.poc)}`}>POC</span>
+        <span className="reference-chart-profile-level is-val" style={{ top: `${clampedPct(profile.val)}%` }} title={`Value Area Low ${format(profile.val)}`}>VAL</span>
       </div> : null}
       {profile && profileBins.length ? <div className="reference-chart-volume-note">{volumeSource === "real_volume" ? "Broker volume · estimated price allocation" : "Tick volume · estimated price allocation"}</div> : null}
+      <div className="reference-chart-tv-mark" aria-hidden="true">TV</div>
     </>
   );
 }

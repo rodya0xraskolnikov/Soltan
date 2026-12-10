@@ -26,7 +26,7 @@ def main() -> int:
         "Market Analysis is a dedicated page component": "export function MarketAnalysisPage" in page,
         "Workbench imports and renders the new page": 'import { MarketAnalysisPage } from "@/components/terminal/MarketAnalysisPage"' in workbench and "<MarketAnalysisPage" in workbench,
         "Sidebar navigation activates Market Analysis": 'id: "market-analysis"' in sidebar and 'id === "market-analysis"' in workbench and 'activeItem === item.id' in sidebar,
-        "The global chart toolbar is hidden on dedicated analytics workspaces": '{activePage !== "market-analysis" && activePage !== "ict-analysis" && activePage !== "price-action" ? (' in workbench,
+        "The global chart toolbar is hidden on dedicated analytics workspaces": all(f'activePage !== "{page}"' in workbench for page in ("market-analysis", "ict-analysis", "price-action", "volume-profile", "footprint", "liquidity-heatmap", "news-intelligence")),
         "All required analytics panels are present": all(section in page for section in required_sections),
         "All eight reference analysis tabs are present": all(tab in page for tab in required_tabs),
         "Dataset timeframes are presented in trading-terminal notation": "function displayTimeframe" in page and 'ATR ({displayTimeframe(dataset?.timeframe)})' in page,

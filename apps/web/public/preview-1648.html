@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>QuantumTrade 1648×928 preview</title>
+<style>
+  html, body { margin: 0; padding: 0; background: #05080d; overflow: hidden; }
+  #stage { width: 1648px; height: 928px; transform-origin: top left; overflow: hidden; }
+  iframe { width: 1648px; height: 928px; border: 0; display: block; }
+  body.fit #stage { transform: scale(var(--fit-scale, 0.6)); }
+  body.fit { width: calc(1648px * var(--fit-scale, 0.6)); height: calc(928px * var(--fit-scale, 0.6)); }
+</style>
+</head>
+<body>
+  <div id="stage"><iframe id="app" src="/?uiPreview=reference" title="QuantumTrade dashboard"></iframe></div>
+  <script>
+    if (new URLSearchParams(location.search).has("fit")) {
+      const scale = Math.min(window.innerWidth / 1648, window.innerHeight / 928);
+      document.body.style.setProperty("--fit-scale", String(scale));
+      document.body.classList.add("fit");
+    }
+  </script>
+</body>
+</html>

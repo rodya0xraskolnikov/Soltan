@@ -36,12 +36,14 @@ import { ForexFactoryCalendar } from "@/components/ForexFactoryCalendar";
 import { TradingViewAdvancedChart } from "@/components/TradingViewAdvancedChart";
 import { useAuthUser } from "@/components/AppAuthGate";
 import { toLiveMarketBar } from "@/lib/market-data";
+import { ExecutiveDashboard } from "@/components/terminal/ExecutiveDashboard";
 import { TerminalSidebar } from "@/components/terminal/TerminalSidebar";
 import { TerminalMarketHeader } from "@/components/terminal/TerminalMarketHeader";
 import { TerminalIntelligenceRail } from "@/components/terminal/TerminalIntelligenceRail";
 import { TerminalDataPanels } from "@/components/terminal/TerminalDataPanels";
 import { ReferenceChartToolbar } from "@/components/terminal/ReferenceChartToolbar";
 import { ReferenceChartOverlays } from "@/components/terminal/ReferenceChartOverlays";
+import { ReferenceChartPreview } from "@/components/terminal/ReferenceChartPreview";
 import { TerminalPositionsPanel } from "@/components/terminal/TerminalPositionsPanel";
 import { LiveTradingWorkspace } from "@/components/terminal/LiveTradingWorkspace";
 import { MarketAnalysisPage } from "@/components/terminal/MarketAnalysisPage";
@@ -195,7 +197,16 @@ export default function QuantWorkbench() {
   const authenticatedUser = useAuthUser();
   const isReadOnly = authenticatedUser?.role === "viewer";
   const [activePage, setActivePage] = useState<"dashboard" | "live-trading" | "market-analysis" | "ict-analysis" | "price-action" | "volume-profile" | "footprint" | "liquidity-heatmap" | "news-intelligence">("dashboard");
+  // Synthetic QA datasets open in the clearly labeled reference snapshot by default.
+  // Real user-supplied datasets stay in source-backed operational mode. The URL can
+  // explicitly override either behavior with uiPreview=reference|operational.
+  const [referencePreviewOverride, setReferencePreviewOverride] = useState<boolean | null>(null);
   const showLegacyResearchWorkspace = process.env.NEXT_PUBLIC_ENABLE_RESEARCH_WORKSPACE === "true";
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const requestedMode = params.get("uiPreview");
+    setReferencePreviewOverride(requestedMode === "reference" ? true : requestedMode === "operational" ? false : null);
+  }, []);
   const [systemStatus, setSystemStatus] = useState<SystemStatus | null>(null);
   const [mt5SnapshotStatus, setMt5SnapshotStatus] = useState<Mt5SnapshotStatus | null>(null);
   const [instrumentStatus, setInstrumentStatus] = useState<InstrumentStatus | null>(null);
@@ -260,7 +271,7 @@ export default function QuantWorkbench() {
   const [signalMarkers, setSignalMarkers] = useState<StrategySignalMarker[]>([]);
   const [signalMarkersStrategySignature, setSignalMarkersStrategySignature] = useState("");
   const [signalMarkersDatasetId, setSignalMarkersDatasetId] = useState("");
-  const [chartHeight, setChartHeight] = useState(356);
+  const [chartHeight, setChartHeight] = useState(302);
   const [liveChartHeight, setLiveChartHeight] = useState(520);
   const [chartEngine, setChartEngine] = useState<"LIGHTWEIGHT" | "TRADINGVIEW_ADVANCED">("LIGHTWEIGHT");
   const [chartWidthPercent, setChartWidthPercent] = useState(100);
@@ -316,6 +327,15 @@ export default function QuantWorkbench() {
   const isReplay = replayIndex !== null;
   const latestClosedBar = [...bars].reverse().find((bar) => bar.is_closed === true) ?? null;
   const chartBars = isReplay ? bars.slice(0, Math.max(1, replayIndex + 1)) : bars;
+  const showReferencePreview = activePage === "dashboard" && (referencePreviewOverride ?? selectedDataset?.classification === "SYNTHETIC");
+  const toggleReferencePreview = () => {
+    const next = !showReferencePreview;
+    setReferencePreviewOverride(next);
+    const params = new URLSearchParams(window.location.search);
+    params.set("uiPreview", next ? "reference" : "operational");
+    const query = params.toString();
+    window.history.replaceState(window.history.state, "", `${window.location.pathname}${query ? `?${query}` : ""}${window.location.hash}`);
+  };
 
   useEffect(() => {
     if (!isReplayPlaying || replayIndex === null || bars.length === 0) return;
@@ -388,7 +408,8 @@ export default function QuantWorkbench() {
   }
 
   function toggleChartFullscreen() {
-    const target = document.getElementById(activePage === "live-trading" ? "live-trading-chart" : activePage === "ict-analysis" ? "ict-main-chart" : "reference-main-chart");
+    const targetId = activePage === "dashboard" ? "qt-exec-market-chart" : activePage === "live-trading" ? "live-trading-chart" : activePage === "ict-analysis" ? "ict-main-chart" : "reference-main-chart";
+    const target = document.getElementById(targetId);
     if (!target) return;
     if (document.fullscreenElement) void document.exitFullscreen();
     else if (target.requestFullscreen) void target.requestFullscreen();
@@ -1122,7 +1143,7 @@ export default function QuantWorkbench() {
   }
 
   return (
-    <div className="app-frame reference-terminal" dir="rtl">
+    <div className="app-frame reference-terminal" dir="rtl" data-active-page={activePage}>
       <a className="skip-link" href="#main-content">پرش به محتوای اصلی</a>
       <TerminalSidebar
         apiReady={Boolean(systemStatus)}
@@ -1197,6 +1218,7 @@ export default function QuantWorkbench() {
         <TerminalMarketHeader
           selectedDataset={selectedDataset}
           bars={bars}
+          previewMode={showReferencePreview}
           liveQuote={activeLiveQuote}
           feedState={liveFeedConnection}
           mt5Status={mt5SnapshotStatus}
@@ -1207,8 +1229,9 @@ export default function QuantWorkbench() {
         />
         {activePage !== "market-analysis" && activePage !== "ict-analysis" && activePage !== "price-action" && activePage !== "volume-profile" && activePage !== "footprint" && activePage !== "liquidity-heatmap" && activePage !== "news-intelligence" ? (
           <ReferenceChartToolbar
-            datasets={datasets}
-            selectedDataset={selectedDataset}
+            datasets={showReferencePreview ? [] : datasets}
+            selectedDataset={showReferencePreview ? null : selectedDataset}
+            previewMode={showReferencePreview}
             currentPrice={liveFeedConnection === "CONNECTED" && activeLiveQuote?.state === "QUOTE_AVAILABLE" ? (Number(activeLiveQuote.last ?? activeLiveQuote.bid) || null) : null}
             selectedIndicators={selectedIndicators}
             onToggleIndicator={toggleChartIndicator}
@@ -1293,84 +1316,32 @@ export default function QuantWorkbench() {
             />
           ) : activePage === "dashboard" ? (
             <>
-          <div className="reference-dashboard-grid" dir="ltr">
-            <TerminalIntelligenceRail
-              dataset={selectedDataset}
-              signals={!isReplay && selectedDataset && signalMarkersDatasetId === selectedDataset.id && signalMarkersStrategySignature === JSON.stringify(buildStrategy()) ? signalMarkers : []}
-              strategyName={strategyName}
-              systemStatus={systemStatus}
-              apiReady={Boolean(systemStatus)}
-              databaseReady={systemStatus?.database === "CONNECTED"}
-              mt5Ready={mt5SnapshotStatus?.snapshot_state === "SNAPSHOT_AVAILABLE"}
-              marketFeedState={liveFeedConnection}
-              isCalculating={isCalculatingSignals}
-              canCalculate={Boolean(selectedDataset && bars.length > 0 && !isReadOnly)}
-              onCalculate={() => void handleCalculateSignals()}
-              onNotice={(message) => setNotice({ kind: "info", text: message })}
-            />
-
-            <div className="reference-left-workspace">
-              <section className="reference-chart-panel" id="reference-main-chart" aria-label="نمودار قیمت XAUUSD">
-                <div className="chart-shell reference-chart-shell" style={{ height: `${chartHeight}px`, width: `${chartWidthPercent}%`, minWidth: 320, maxWidth: "100%", marginInline: "auto" }}>
-                  {isLoadingBars ? <div className="chart-overlay-state"><span className="loading-ring"/><p>Loading market data…</p></div> : null}
-                  {chartBars.length && chartEngine === "LIGHTWEIGHT" ? (
-                    <>
-                      <div className="reference-chart-tool-title">DRAW</div>
-                      <MarketChart
-                        bars={chartBars}
-                        volumeSource={datasetVolumeSource}
-                        liveBar={!isReplay && activeLiveQuote !== null && activeLiveQuote.state === "QUOTE_AVAILABLE" && liveFeedConnection === "CONNECTED" && activeLiveQuote.current_bar ? toLiveMarketBar(activeLiveQuote.current_bar) : null}
-                        ariaLabel="XAUUSD historical and live candlestick chart"
-                        hasMoreHistory={hasMoreBars && replayIndex === null}
-                        isLoadingOlderHistory={isLoadingOlderBars}
-                        onLoadOlderHistory={() => { if (selectedDataset && replayIndex === null) void loadOlderBars(selectedDataset.id); }}
-                        indicators={isReplay ? [] : (indicatorData?.dataset_id === selectedDatasetId ? indicatorData.series : [])}
-                        signalMarkers={!isReplay && signalMarkersDatasetId === selectedDatasetId && signalMarkersStrategySignature === JSON.stringify(buildStrategy()) ? signalMarkers : []}
-                        trades={!isReplay && latestRun && latestRun.dataset_id === selectedDatasetId && latestRunStrategySignature === JSON.stringify(buildStrategy()) ? trades : (!isReplay && selectedLiveSession?.latest_dataset_id === selectedDatasetId ? liveChartTrades : [])}
-                        height={chartHeight}
-                        widthPercent={chartWidthPercent}
-                        onHeightChange={setChartHeight}
-                        onWidthChange={setChartWidthPercent}
-                        drawingCommand={drawingCommand}
-                      />
-                      <ReferenceChartOverlays bars={chartBars} volumeSource={datasetVolumeSource} symbol={selectedDataset?.symbol ?? "XAUUSD"} timeframe={selectedDataset?.timeframe ?? "—"} indicators={selectedIndicators}/>
-                    </>
-                  ) : null}
-                  {chartBars.length && chartEngine === "TRADINGVIEW_ADVANCED" && selectedDataset ? (
-                    <TradingViewAdvancedChart
-                      datasetId={selectedDataset.id}
-                      symbol={selectedDataset.symbol}
-                      timeframe={selectedDataset.timeframe}
-                      datasetName={selectedDataset.name}
-                      isLive={activeLiveQuote?.state === "QUOTE_AVAILABLE" && liveFeedConnection === "CONNECTED"}
-                      height={chartHeight}
-                      widthPercent={chartWidthPercent}
-                      priceDigits={chartPriceDigits}
-                      signalMarkers={signalMarkersDatasetId === selectedDataset.id ? signalMarkers : []}
-                      trades={latestRun?.dataset_id === selectedDataset.id ? trades : []}
-                      onHeightChange={setChartHeight}
-                      onWidthChange={setChartWidthPercent}
-                    />
-                  ) : null}
-                  {!isLoadingBars && !chartBars.length ? (
-                    <div className="reference-chart-empty"><span className="reference-chart-empty-mark"><TerminalIconFallback/></span><strong>داده بازار بارگذاری نشده است</strong><p>Select a Dataset from Search or load the explicitly synthetic QA fixture.</p><button type="button" onClick={() => void handleDemoFixture()} disabled={isReadOnly || isLoadingDemo || systemStatus?.synthetic_demo_fixture === "DISABLED"}>{isLoadingDemo ? "Loading…" : "Load demo fixture"}</button></div>
-                  ) : null}
-                </div>
-              </section>
-
-              <TerminalDataPanels dataset={selectedDataset} bars={chartBars} systemStatus={systemStatus} volumeSource={datasetVolumeSource}/>
-
-              <TerminalPositionsPanel
-                accountConnected={false}
-                onOpenTradingStatus={() => setNotice({ kind: "info", text: "The current MT5 agent is read-only for market quotes and historical snapshots. Live account equity and positions are not exposed." })}
-                footer={
-                  <footer className="reference-account-footer" aria-label="پاورقی موجودی حساب">
-                    <div><span>موجودی</span><strong>—</strong></div><div><span>ارزش خالص حساب</span><strong>—</strong></div><div><span>Margin</span><strong>—</strong></div><div><span>مارجین آزاد</span><strong>—</strong></div><b className="reference-footer-pnl">—</b>
-                  </footer>
-                }
-              />
-            </div>
-          </div>
+          <ExecutiveDashboard
+            dataset={selectedDataset}
+            datasets={datasets}
+            bars={chartBars}
+            volumeSource={datasetVolumeSource}
+            systemStatus={systemStatus}
+            mt5Status={mt5SnapshotStatus}
+            liveQuote={activeLiveQuote}
+            liveBar={activeLiveQuote?.state === "QUOTE_AVAILABLE" && liveFeedConnection === "CONNECTED" && activeLiveQuote.current_bar ? toLiveMarketBar(activeLiveQuote.current_bar) : null}
+            feedState={liveFeedConnection}
+            previewMode={showReferencePreview}
+            isLoadingBars={isLoadingBars}
+            hasMoreBars={hasMoreBars && replayIndex === null}
+            isLoadingOlderBars={isLoadingOlderBars}
+            indicators={indicatorData?.dataset_id === selectedDatasetId ? indicatorData.series : []}
+            selectedIndicators={selectedIndicators}
+            signals={!showReferencePreview && !isReplay && selectedDataset && signalMarkersDatasetId === selectedDataset.id && signalMarkersStrategySignature === JSON.stringify(buildStrategy()) ? signalMarkers : []}
+            backtests={backtests}
+            drawingCommand={drawingCommand}
+            onSelectTimeframe={selectChartTimeframe}
+            onLoadOlderHistory={() => { if (selectedDataset && replayIndex === null) void loadOlderBars(selectedDataset.id); }}
+            onChartFullscreen={toggleChartFullscreen}
+            onRefresh={() => void handleRefresh()}
+            onTogglePreview={toggleReferencePreview}
+            onNotice={(message) => setNotice({ kind: "info", text: message })}
+          />
 
           {showLegacyResearchWorkspace ? (
             <div className="reference-deferred-workspace">
@@ -1489,7 +1460,7 @@ export default function QuantWorkbench() {
               </div>
             ) : null}
             <div className="chart-shell" style={{ height: `min(${chartHeight}px, 78vh)`, width: `${chartWidthPercent}%`, minWidth: 320, maxWidth: "100%", marginInline: "auto" }}>
-              {isLoadingBars ? <div className="chart-overlay-state"><span className="loading-ring" /><p>در حال بارگذاری کندل‌ها…</p></div> : null}
+              {!showReferencePreview && isLoadingBars ? <div className="chart-overlay-state"><span className="loading-ring" /><p>در حال بارگذاری کندل‌ها…</p></div> : null}
               {!isLoadingBars && bars.length && chartEngine === "TRADINGVIEW_ADVANCED" && selectedDataset ? (
                 <TradingViewAdvancedChart
                   datasetId={selectedDataset.id}

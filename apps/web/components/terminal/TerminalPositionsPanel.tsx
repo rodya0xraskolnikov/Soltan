@@ -3,11 +3,20 @@
 import { useState, type ReactNode } from "react";
 import { TerminalIcon } from "./TerminalIcon";
 
-type Props = { accountConnected: boolean; onOpenTradingStatus: () => void; footer?: ReactNode };
+type Props = { accountConnected: boolean; onOpenTradingStatus: () => void; footer?: ReactNode; equityHistory?: number[]; previewMode?: boolean };
 type PositionTab = "Positions" | "Orders" | "Trade History" | "Journal";
 
-export function TerminalPositionsPanel({ accountConnected, onOpenTradingStatus, footer }: Props) {
+export function TerminalPositionsPanel({ accountConnected, onOpenTradingStatus, footer, equityHistory = [], previewMode = false }: Props) {
   const [activeTab, setActiveTab] = useState<PositionTab>("Positions");
+  const validEquityHistory = equityHistory.filter((value) => Number.isFinite(value));
+  const equityPath = validEquityHistory.length > 1 ? (() => {
+    const min = Math.min(...validEquityHistory);
+    const max = Math.max(...validEquityHistory);
+    const span = max - min || 1;
+    return validEquityHistory.map((value, index) => `${(index / (validEquityHistory.length - 1)) * 216 + 2},${38 - ((value - min) / span) * 30}`).join(" ");
+  })() : "";
+  const useIllustrativeValues = previewMode && !accountConnected && validEquityHistory.length < 2;
+  const displayEquityPath = equityPath || (useIllustrativeValues ? "2,38 18,37 34,36 50,34 66,30 82,31 98,24 114,26 130,16 146,18 162,15 178,21 194,17 210,8 218,3" : "");
   const tabs: PositionTab[] = ["Positions", "Orders", "Trade History", "Journal"];
 
   return (
@@ -23,8 +32,8 @@ export function TerminalPositionsPanel({ accountConnected, onOpenTradingStatus, 
         <div className="reference-position-table-wrap">
           {activeTab === "Positions" || activeTab === "Orders" ? (
             <table className="reference-position-table">
-              <thead><tr><th>نماد</th><th>نوع</th><th>حجم</th><th>قیمت ورود</th><th>قیمت فعلی</th><th>SL</th><th>TP</th><th>P/L</th><th>وضعیت</th></tr></thead>
-              <tbody><tr><td colSpan={9}><div className="reference-position-empty"><span className="reference-position-status-dot"/><span>{accountConnected ? `No synchronized ${activeTab.toLowerCase()} are available from the connected account.` : "MT5 account not connected · live positions unavailable"}</span></div></td></tr></tbody>
+              <thead><tr><th>نماد</th><th>نوع</th><th>حجم</th><th>ورود</th><th>فعلی</th><th>SL</th><th>TP</th><th>P/L</th><th>وضعیت</th></tr></thead>
+              <tbody><tr className="reference-position-empty-row"><td colSpan={9}><span className="sr-only">{accountConnected ? `No synchronized ${activeTab.toLowerCase()} are available from the connected account.` : "MT5 account not connected · live positions unavailable"}</span></td></tr></tbody>
             </table>
           ) : (
             <div className="reference-position-empty reference-tab-empty"><TerminalIcon name={activeTab === "Trade History" ? "clock" : "journal"} size={16}/><span>{activeTab === "Trade History" ? "No broker trade history synchronized." : "Trade journal is staged for a later phase."}</span></div>
@@ -34,21 +43,25 @@ export function TerminalPositionsPanel({ accountConnected, onOpenTradingStatus, 
       </div>
 
       <div className="reference-account-panel" dir="rtl" aria-label="خلاصه حساب">
-        <div className="reference-account-topline"><strong>Account Summary</strong><button type="button" onClick={onOpenTradingStatus} title="Account connection status" aria-label="Account connection status"><TerminalIcon name="maximize" size={13}/></button></div>
+        <div className="reference-account-topline"><strong>Account Summary</strong><span className={accountConnected ? "is-connected" : "is-disconnected"}>{accountConnected ? "Connected" : "Not connected"}</span></div>
         <div className="reference-account-metrics">
-          <div className="reference-account-metric-grid" dir="ltr">
-            {(["Equity", "Balance", "Margin", "Free Margin"] as const).map((label) => <div key={label}><span>{label}</span><strong>—</strong></div>)}
+          <div className="reference-account-metric-grid" dir="ltr" aria-label="Broker account metrics">
+            {(["Equity", "Balance", "Margin", "Free Margin"] as const).map((label, index) => <div key={label}><span>{label}</span><strong>{useIllustrativeValues && index === 0 ? "4,012.29" : "—"}</strong></div>)}
           </div>
-          <svg className="reference-account-sparkline" viewBox="0 0 220 44" preserveAspectRatio="none" role="img" aria-label={accountConnected ? "Account equity trend unavailable" : "Account equity trend unavailable because MT5 is not connected"}>
-            <defs>
-              <linearGradient id="qt-account-spark-grad" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0" stopColor="#36D49B" stopOpacity="0.34" />
-                <stop offset="1" stopColor="#36D49B" stopOpacity="0.01" />
-              </linearGradient>
-            </defs>
-            <polygon points="2,43 2,36 22,31 44,34 68,25 90,28 114,17 136,22 158,13 180,16 202,7 218,10 218,43" fill="url(#qt-account-spark-grad)" opacity=".65" />
-            <path d="M2 36 22 31 44 34 68 25 90 28 114 17 136 22 158 13 180 16 202 7 218 10" fill="none" stroke="#36D49B" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" opacity=".68" />
-          </svg>
+          {displayEquityPath ? (
+            <svg className="reference-account-sparkline" viewBox="0 0 220 44" preserveAspectRatio="none" role="img" aria-label={useIllustrativeValues ? "Illustrative account curve; not real account performance" : "Account equity history from synchronized account data"}>
+              <defs>
+                <linearGradient id="qt-account-spark-grad" x1="0" x2="0" y1="0" y2="1">
+                  <stop offset="0" stopColor="#36D49B" stopOpacity=".30" />
+                  <stop offset="1" stopColor="#36D49B" stopOpacity=".01" />
+                </linearGradient>
+              </defs>
+              <polygon points={`2,43 ${displayEquityPath} 218,43`} fill="url(#qt-account-spark-grad)" />
+              <polyline points={displayEquityPath} fill="none" stroke="#36D49B" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          ) : (
+            <div className="reference-account-sparkline-empty" role="note">{accountConnected ? "Equity history unavailable" : "Account equity history unavailable"}</div>
+          )}
         </div>
       </div>
     </section>

@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>QuantumTrade 1648 measure harness</title>
+<style>
+  html, body { margin: 0; padding: 0; background: #05080d; }
+  #stage { width: 1648px; height: 928px; overflow: hidden; }
+  iframe { width: 1648px; height: 928px; border: 0; display: block; }
+  #out { width: 1648px; margin: 0; padding: 12px; color: #9fe; background: #000; font: 11px/1.5 monospace; white-space: pre-wrap; }
+</style>
+</head>
+<body>
+  <div id="stage"><iframe id="app" src="/?uiPreview=reference" title="QuantumTrade dashboard"></iframe></div>
+  <pre id="out">pending</pre>
+  <script>
+    const selectors = [
+      ".terminal-market-header", ".reference-chart-toolbar", ".reference-page-content",
+      ".qt-executive-dashboard", ".qt-exec-left-rail", ".qt-exec-center", ".terminal-sidebar",
+      ".reference-top-brand", ".qt-exec-dashboard-heading", ".qt-exec-kpi-grid",
+      ".qt-exec-chart-panel", ".qt-exec-analysis-row", ".qt-exec-bottom-row",
+      ".qt-exec-system-footer", ".qt-exec-news-panel", ".qt-exec-strategy-panel",
+      ".qt-exec-regime-panel", ".qt-exec-connections-panel", ".qt-exec-ai-brief-panel",
+      ".qt-exec-mtf-panel", ".qt-exec-levels-panel", ".qt-exec-signals-panel"
+    ];
+    const detailGroups = {
+      ".qt-exec-connections-panel": [".qt-exec-panel-heading", ".qt-exec-connection-list", ".qt-exec-connection-row", ".qt-exec-provenance-legend"],
+      ".qt-exec-strategy-panel": [".qt-exec-panel-heading", ".qt-exec-strategy-table", ".qt-exec-strategy-head", ".qt-exec-strategy-table > div"],
+      ".qt-exec-news-panel": [".qt-exec-panel-heading", ".qt-exec-news-content", ".qt-exec-news-table", ".qt-exec-news-table > div"],
+      ".qt-exec-signals-panel": [".qt-exec-panel-heading", ".qt-exec-signal-list", ".qt-exec-signal-card"],
+      ".qt-exec-regime-panel": [".qt-exec-panel-heading", ".qt-exec-regime-state", ".qt-exec-regime-body", ".qt-exec-session-line"],
+      ".qt-exec-ai-brief-panel": [".qt-exec-panel-heading", ".qt-exec-brief-list", ".qt-exec-brief-list li", ".qt-exec-brief-foot"]
+    };
+    const frame = document.getElementById("app");
+    function rect(el) { const r = el.getBoundingClientRect(); return [Math.round(r.x), Math.round(r.y), Math.round(r.width), Math.round(r.height)]; }
+    function measure() {
+      try {
+        const d = frame.contentDocument;
+        if (!d || !d.querySelector(".qt-executive-dashboard")) return false;
+        const out = { viewport: [frame.contentWindow.innerWidth, frame.contentWindow.innerHeight], rects: {}, details: {} };
+        for (const sel of selectors) {
+          const el = d.querySelector(sel);
+          out.rects[sel] = el ? rect(el) : null;
+        }
+        for (const [panel, children] of Object.entries(detailGroups)) {
+          const root = d.querySelector(panel);
+          if (!root) { out.details[panel] = null; continue; }
+          const panelRect = root.getBoundingClientRect();
+          out.details[panel] = {
+            bottom: Math.round(panelRect.bottom),
+            children: children.map((sel) => {
+              const el = root.querySelector(sel);
+              if (!el) return [sel, null];
+              const r = el.getBoundingClientRect();
+              return [sel, [Math.round(r.y), Math.round(r.height), Math.round(r.bottom - panelRect.bottom)]];
+            })
+          };
+        }
+        out.doc = { scrollHeight: d.documentElement.scrollHeight };
+        document.getElementById("out").textContent = JSON.stringify(out, null, 1);
+        return true;
+      } catch (error) {
+        document.getElementById("out").textContent = "ERR " + error;
+        return false;
+      }
+    }
+    let tries = 0;
+    frame.addEventListener("load", () => {
+      const timer = setInterval(() => {
+        tries += 1;
+        if (measure() || tries > 40) clearInterval(timer);
+      }, 500);
+    });
+  </script>
+</body>
+</html>

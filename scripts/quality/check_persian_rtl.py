@@ -28,6 +28,7 @@ def main() -> None:
     require('<html lang="fa" dir="rtl">' in layout, "document language/direction must be Persian RTL")
     require("PersianLocalizationBridge" in layout, "global Persian localization bridge must wrap the application")
     require('className="app-frame reference-terminal" dir="rtl"' in workbench, "workbench shell must declare RTL")
+    require('data-active-page={activePage}' in workbench and '.reference-terminal[data-active-page="dashboard"]' in styles, "compact dashboard styling must be route-scoped")
     require('id="main-content" dir="rtl"' in workbench, "main application content must declare RTL")
     require('className="terminal-market-header" dir="rtl"' in header, "global market header must declare RTL")
     require("MutationObserver" in localizer and "faLabel" in localizer, "dynamic and initial UI copy must be localized")
