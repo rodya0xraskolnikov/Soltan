@@ -6,6 +6,7 @@ import "../components/terminal/FootprintPage.css";
 import "../components/terminal/LiquidityHeatmapPage.css";
 import "../components/terminal/NewsIntelligencePage.css";
 import "../components/terminal/TerminalGlassTheme.css";
+import "../components/terminal/DashboardReferenceTheme.css";
 import { ThemeProvider } from "@/components/ThemeProvider";
 import { PersianLocalizationBridge } from "@/components/PersianLocalizationBridge";
 

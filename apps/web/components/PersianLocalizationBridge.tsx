@@ -14,6 +14,7 @@ const EXCLUDED_SELECTOR = [
   ".qt-executive-dashboard",
   ".qt-exec-system-footer",
   ".reference-chart-toolbar",
+  ".terminal-market-header",
   ".terminal-instrument-block",
   ".terminal-price-block",
   ".terminal-session-block",

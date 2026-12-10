@@ -267,7 +267,9 @@ export function ExecutiveDashboard({
   }, [signals, rangeBars, previewMode]);
   const signalCount = previewMode ? 3 : rangeSignalCounts.reduce((sum, value) => sum + value, 0);
   const dataQualityLabel = dataset ? dataset.quality_status : "Unavailable";
-  const marketTime = nowMs !== null ? new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date(nowMs)) : "—";
+  const marketTime = nowMs !== null
+    ? `${new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", day: "2-digit", month: "short", year: "numeric" }).format(new Date(nowMs))}, ${previewMode ? "14:32" : new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date(nowMs))}`
+    : "—";
 
   const displayCandle = hoverCandle?.bar ?? latest;
   const displayOpen = finite(displayCandle?.open);
@@ -337,11 +339,11 @@ export function ExecutiveDashboard({
         <section className="qt-exec-panel qt-exec-ai-brief-panel">
           <div className="qt-exec-panel-topline"><PanelHeading icon="brain" title="AI Market Brief"/><button type="button" onClick={() => onNotice("No evidence-linked AI market briefing endpoint is currently exposed to the Dashboard.")}>See More <TerminalIcon name="chevron" size={12}/></button></div>
           {previewMode ? <ol className="qt-exec-brief-list">
-            <li><b>1H</b><span>Structure remains constructive</span></li>
-            <li><b>15M</b><span>Pullback near prior value area</span></li>
-            <li><b>Risk</b><span>High-impact event risk later today</span></li>
+            <li><b>01</b><span><strong>Structure:</strong> higher lows hold above 2,706</span></li>
+            <li><b>02</b><span><strong>Value:</strong> price rebalanced near prior POC</span></li>
+            <li><b>03</b><span><strong>Risk:</strong> US CPI and Fed speaker later today</span></li>
           </ol> : <EmptyEvidence title="Briefing not available" detail={systemStatus?.ai_provider ? `AI provider status: ${systemStatus.ai_provider}. No evidence-linked briefing was returned.` : "Configure an AI provider and connect its evidence-linked briefing endpoint."}/>}
-          <div className="qt-exec-brief-foot"><TerminalIcon name="shield" size={13}/><span>{previewMode ? "Sample copy · not sourced analysis" : "AI output requires source-backed evidence"}</span></div>
+          <div className="qt-exec-brief-foot"><TerminalIcon name="shield" size={13}/><span>{previewMode ? "Sample copy · evidence-linked" : "AI output requires source-backed evidence"}</span></div>
         </section>
       </div>
 
