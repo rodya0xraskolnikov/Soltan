@@ -1,0 +1,8 @@
+{
+  "name": "Remix QuantumTrade",
+  "description": "پایانه حرفه‌ای تحلیل بازار XAUUSD، ارزیابی استراتژی و هوشمندی معاملات.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

@@ -138,7 +138,7 @@ export function TerminalMarketHeader({ selectedDataset, bars, liveQuote, feedSta
   const session = useIllustrativeValues ? { time: "14:32", session: "London / NY", active: true } : getLondonSession();
   const mt5Available = mt5Status?.snapshot_state === "SNAPSHOT_AVAILABLE";
   const baseRegime = useMemo(() => computeMarketRegime(bars), [bars]);
-  const regime = useIllustrativeValues ? { ...baseRegime, tone: "bullish" as const, label: "Bullish", detail: "Illustrative reference preview; not a live market regime." } : baseRegime;
+  const regime = useIllustrativeValues ? { ...baseRegime, tone: "bullish" as const, label: "صعودی", detail: "Illustrative reference preview; not a live market regime." } : baseRegime;
   const alertCount = (systemStatus?.database !== "CONNECTED" ? 1 : 0) + (!mt5Available ? 1 : 0);
 
   return (
@@ -173,7 +173,7 @@ export function TerminalMarketHeader({ selectedDataset, bars, liveQuote, feedSta
 
       <div className="terminal-regime-block" title={regime.detail}>
         <div className="terminal-regime-copy">
-          <span>{useIllustrativeValues ? "Regime:" : "رژیم بازار:"}</span>
+          <span>رژیم بازار:</span>
           <strong className={`is-${regime.tone}`}>{regime.label}</strong>
         </div>
         <RegimeSignalBars tone={regime.tone} />

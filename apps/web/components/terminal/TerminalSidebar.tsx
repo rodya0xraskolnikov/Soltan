@@ -20,13 +20,13 @@ const navigation: Array<{ id: string; label: string; icon: TerminalIconName; dis
   { id: "economic-calendar", label: "Economic Calendar", icon: "calendar" },
   { id: "market-sentiment", label: "Market Sentiment", icon: "sentiment" },
   { id: "strategy-center", label: "Strategy Center", icon: "strategy" },
+  { id: "strategy-tools", label: "Strategy Center", icon: "target" },
   { id: "signal-center", label: "Signal Center", icon: "signals" },
   { id: "backtesting", label: "Backtesting", icon: "backtest" },
   { id: "optimization", label: "Optimization", icon: "optimize" },
-  { id: "strategy-tools", label: "Optimization Lab", icon: "target" },
-  { id: "paper-trading", label: "Paper Trading", icon: "terminal" },
+  { id: "assets", label: "Assets", icon: "profile", disabled: true },
+  { id: "metatrader", label: "MetaTrader 5", icon: "terminal" },
   { id: "risk-management", label: "Risk Management", icon: "risk" },
-  { id: "metatrader", label: "Performance Analysis", icon: "analytics" },
   { id: "ai-analyst", label: "AI Analyst", icon: "brain" },
   { id: "settings", label: "Settings", icon: "settings" },
 ];
@@ -106,8 +106,8 @@ export function TerminalSidebar({ onNavigation, activeItem: controlledActiveItem
     if (controlledActiveItem === undefined) setInternalActiveItem(id);
     onNavigation?.(id);
   };
-  const primaryNav = navigation.slice(0, 18);
-  const secondaryNav = navigation.slice(18);
+  const primaryNav = navigation.slice(0, 19);
+  const secondaryNav = navigation.slice(19);
 
   return (
     <>

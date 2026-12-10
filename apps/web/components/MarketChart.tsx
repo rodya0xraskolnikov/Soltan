@@ -21,7 +21,13 @@ import {
 import type { BacktestTrade, EquityPoint, IndicatorSeries, MarketBar, StrategySignalMarker } from "@/lib/types";
 import { TerminalIcon } from "@/components/terminal/TerminalIcon";
 import { computeInitialVisibleRange, computeVolumeProfile, type VolumeSourceKind } from "@/lib/terminal-analytics";
-import { detectChartStructures, transformToHeikinAshi } from "@/lib/chart-tv-helpers";
+import {
+  computeSessionWindows,
+  detectChartStructures,
+  transformToHeikinAshi,
+  type ComparisonOverlaySeries,
+  type IndicatorConfig,
+} from "@/lib/chart-tv-helpers";
 
 export type ChartDrawingAction =
   | "select"
@@ -36,6 +42,9 @@ export type ChartDrawingAction =
   | "fibonacci"
   | "annotation"
   | "channel"
+  | "long-position"
+  | "short-position"
+  | "screenshot"
   | "zoom-in"
   | "zoom-out";
 
@@ -56,7 +65,18 @@ export type ChartPriceAlert = {
   active: boolean;
 };
 
-type DrawingTool = "none" | "horizontal" | "trendline" | "measure" | "range" | "fibonacci" | "annotation" | "channel";
+type DrawingTool =
+  | "none"
+  | "horizontal"
+  | "trendline"
+  | "measure"
+  | "range"
+  | "fibonacci"
+  | "annotation"
+  | "channel"
+  | "long-position"
+  | "short-position";
+
 type DrawingPoint = { time: UTCTimestamp; price: number };
 
 type DrawingShape =
@@ -65,7 +85,16 @@ type DrawingShape =
   | { id: string; kind: "channel"; p1: DrawingPoint; p2: DrawingPoint; offset: number; color: string }
   | { id: string; kind: "range"; p1: DrawingPoint; p2: DrawingPoint; color: string }
   | { id: string; kind: "fibonacci"; p1: DrawingPoint; p2: DrawingPoint; color: string }
-  | { id: string; kind: "annotation"; point: DrawingPoint; text: string; color: string };
+  | { id: string; kind: "annotation"; point: DrawingPoint; text: string; color: string }
+  | {
+      id: string;
+      kind: "position_rr";
+      side: "long" | "short";
+      entry: DrawingPoint;
+      endTime: UTCTimestamp;
+      stopPrice: number;
+      targetPrice: number;
+    };
 
 export type ChartEventMarker = {
   time_utc: string;
@@ -84,6 +113,7 @@ type ChartProps = {
   isLoadingOlderHistory: boolean;
   onLoadOlderHistory: () => void;
   indicators: IndicatorSeries[];
+  indicatorConfigs?: Record<string, Partial<IndicatorConfig>>;
   signalMarkers: StrategySignalMarker[];
   trades: BacktestTrade[];
   eventMarkers?: ChartEventMarker[];
@@ -95,6 +125,11 @@ type ChartProps = {
   chartStyle?: ChartStyleKind;
   activeLayerFlags?: ChartLayerFlags | null;
   priceAlerts?: ChartPriceAlert[];
+  showSessions?: boolean;
+  comparisonOverlay?: ComparisonOverlaySeries | null;
+  screenshotTrigger?: number;
+  screenshotLabel?: string;
+  onScreenshotCaptured?: (ok: boolean) => void;
   onCrosshairBar?: (payload: { bar: MarketBar; previousClose: number | null } | null) => void;
 };
 
@@ -219,6 +254,41 @@ function formatDurationSeconds(seconds: number): string {
   return `${Math.floor(abs / 86400)}d ${Math.floor((abs % 86400) / 3600)}h`;
 }
 
+function buildPositionShape(
+  id: string,
+  side: "long" | "short",
+  entry: DrawingPoint,
+  second: DrawingPoint,
+): Extract<DrawingShape, { kind: "position_rr" }> {
+  const rawDelta = second.price - entry.price;
+  const fallbackSpan = Math.max(0.8, entry.price * 0.0012);
+  let targetPrice: number;
+  let stopPrice: number;
+
+  if (side === "long") {
+    if (rawDelta >= 0) {
+      const reward = Math.max(fallbackSpan, rawDelta);
+      targetPrice = entry.price + reward;
+      stopPrice = entry.price - reward * 0.5;
+    } else {
+      const risk = Math.max(fallbackSpan * 0.5, Math.abs(rawDelta));
+      stopPrice = entry.price - risk;
+      targetPrice = entry.price + risk * 2;
+    }
+  } else if (rawDelta <= 0) {
+    const reward = Math.max(fallbackSpan, Math.abs(rawDelta));
+    targetPrice = entry.price - reward;
+    stopPrice = entry.price + reward * 0.5;
+  } else {
+    const risk = Math.max(fallbackSpan * 0.5, rawDelta);
+    stopPrice = entry.price + risk;
+    targetPrice = entry.price - risk * 2;
+  }
+
+  const endTime = Math.max(Number(entry.time) + 3600, Number(second.time)) as UTCTimestamp;
+  return { id, kind: "position_rr", side, entry, endTime, stopPrice, targetPrice };
+}
+
 export function MarketChart({
   bars,
   volumeSource,
@@ -228,6 +298,7 @@ export function MarketChart({
   isLoadingOlderHistory,
   onLoadOlderHistory,
   indicators,
+  indicatorConfigs,
   signalMarkers,
   trades,
   eventMarkers = [],
@@ -239,14 +310,21 @@ export function MarketChart({
   chartStyle = "candles",
   activeLayerFlags = null,
   priceAlerts = [],
+  showSessions = false,
+  comparisonOverlay = null,
+  screenshotTrigger = 0,
+  screenshotLabel = "XAUUSD",
+  onScreenshotCaptured,
   onCrosshairBar,
 }: ChartProps) {
   const surfaceRef = useRef<HTMLDivElement>(null);
   const canvasMountRef = useRef<HTMLDivElement>(null);
+  const svgOverlayRef = useRef<SVGSVGElement>(null);
   const chartRef = useRef<IChartApi | null>(null);
   const seriesRef = useRef<ISeriesApi<"Candlestick"> | null>(null);
   const lineSeriesRef = useRef<ISeriesApi<"Area"> | null>(null);
   const volumeSeriesRef = useRef<ISeriesApi<"Histogram"> | null>(null);
+  const comparisonSeriesRef = useRef<ISeriesApi<"Line"> | null>(null);
   const volumeSourceRef = useRef<VolumeSourceKind>(null);
   const previousBarsRef = useRef<MarketBar[]>([]);
   const userInteractedRef = useRef(false);
@@ -303,6 +381,11 @@ export function MarketChart({
     [bars, volumeSource, activeLayerFlags?.volumeProfile],
   );
 
+  const sessionBands = useMemo(
+    () => (showSessions ? computeSessionWindows(displayBars) : []),
+    [showSessions, displayBars],
+  );
+
   useEffect(() => { onCrosshairBarRef.current = onCrosshairBar; }, [onCrosshairBar]);
   useEffect(() => { historyStateRef.current = { hasMoreHistory, isLoadingOlderHistory, onLoadOlderHistory }; }, [hasMoreHistory, isLoadingOlderHistory, onLoadOlderHistory]);
   useEffect(() => { drawingsLockedRef.current = drawingsLocked; }, [drawingsLocked]);
@@ -327,6 +410,68 @@ export function MarketChart({
       rev: prev.rev + 1,
     }));
   }, []);
+
+  const captureScreenshot = useCallback(async () => {
+    const chart = chartRef.current;
+    if (!chart) {
+      onScreenshotCaptured?.(false);
+      return;
+    }
+    try {
+      const baseCanvas = chart.takeScreenshot(true, false);
+      const composite = document.createElement("canvas");
+      composite.width = baseCanvas.width;
+      composite.height = baseCanvas.height;
+      const ctx = composite.getContext("2d");
+      if (!ctx) throw new Error("Canvas context unavailable");
+      ctx.drawImage(baseCanvas, 0, 0);
+
+      const svgEl = svgOverlayRef.current;
+      if (svgEl) {
+        try {
+          const serializer = new XMLSerializer();
+          const svgMarkup = serializer.serializeToString(svgEl);
+          const blob = new Blob([svgMarkup], { type: "image/svg+xml;charset=utf-8" });
+          const url = URL.createObjectURL(blob);
+          await new Promise<void>((resolve) => {
+            const img = new Image();
+            img.onload = () => {
+              ctx.drawImage(img, 0, 0, composite.width, composite.height);
+              URL.revokeObjectURL(url);
+              resolve();
+            };
+            img.onerror = () => {
+              URL.revokeObjectURL(url);
+              resolve();
+            };
+            img.src = url;
+          });
+        } catch {
+          // Proceed with base candlestick + indicators canvas if SVG serialization fails.
+        }
+      }
+
+      const dataUrl = composite.toDataURL("image/png");
+      const link = document.createElement("a");
+      const safeLabel = screenshotLabel.replace(/[^a-zA-Z0-9_-]+/g, "-");
+      link.download = `QuantumTrade-${safeLabel}-${new Date().toISOString().slice(0, 16).replace(/[:T]/g, "-")}.png`;
+      link.href = dataUrl;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      onScreenshotCaptured?.(true);
+    } catch {
+      onScreenshotCaptured?.(false);
+    }
+  }, [screenshotLabel, onScreenshotCaptured]);
+
+  const lastScreenshotSeqRef = useRef(0);
+  useEffect(() => {
+    if (screenshotTrigger > 0 && screenshotTrigger !== lastScreenshotSeqRef.current) {
+      lastScreenshotSeqRef.current = screenshotTrigger;
+      void captureScreenshot();
+    }
+  }, [screenshotTrigger, captureScreenshot]);
 
   const handleUndo = useCallback(() => {
     setDrawings((curr) => {
@@ -359,7 +504,8 @@ export function MarketChart({
     if (!drawingCommand) return;
     const { action } = drawingCommand;
     if (action === "select") { queueMicrotask(() => setDrawingTool("none")); return; }
-    if (["horizontal", "trendline", "measure", "range", "fibonacci", "annotation", "channel"].includes(action)) {
+    if (action === "screenshot") { void captureScreenshot(); return; }
+    if (["horizontal", "trendline", "measure", "range", "fibonacci", "annotation", "channel", "long-position", "short-position"].includes(action)) {
       queueMicrotask(() => setDrawingTool(action as DrawingTool));
       return;
     }
@@ -378,7 +524,7 @@ export function MarketChart({
     if (action === "clear") { queueMicrotask(handleClearDrawings); return; }
     if (action === "undo") { queueMicrotask(handleUndo); return; }
     if (action === "redo") { queueMicrotask(handleRedo); }
-  }, [drawingCommand, handleClearDrawings, handleUndo, handleRedo]);
+  }, [drawingCommand, handleClearDrawings, handleUndo, handleRedo, captureScreenshot]);
 
   useEffect(() => {
     const surface = surfaceRef.current;
@@ -550,6 +696,15 @@ export function MarketChart({
         setDrawings((curr) => [...curr, { id: `d-${Date.now()}-${Math.random()}`, kind: "fibonacci", p1: first, p2: point, color: "#E9C879" }]);
         redoStackRef.current = [];
         setMeasureLabel("Fibonacci retracement added.");
+      } else if (tool === "long-position" || tool === "short-position") {
+        const side = tool === "long-position" ? "long" : "short";
+        const shape = buildPositionShape(`d-${Date.now()}-${Math.random()}`, side, first, point);
+        setDrawings((curr) => [...curr, shape]);
+        redoStackRef.current = [];
+        const risk = Math.abs(shape.entry.price - shape.stopPrice);
+        const reward = Math.abs(shape.targetPrice - shape.entry.price);
+        const rr = risk > 0 ? reward / risk : 0;
+        setMeasureLabel(`${side === "long" ? "Long" : "Short"} R:R 1:${rr.toFixed(2)} · Entry ${shape.entry.price.toFixed(2)}`);
       } else if (tool === "measure") {
         setMeasureBox({ p1: first, p2: point });
         const dp = point.price - first.price;
@@ -605,6 +760,8 @@ export function MarketChart({
       chart.unsubscribeClick(handleChartClick);
       for (const line of indicatorSeries.values()) chart.removeSeries(line);
       indicatorSeries.clear();
+      if (comparisonSeriesRef.current) chart.removeSeries(comparisonSeriesRef.current);
+      comparisonSeriesRef.current = null;
       if (volumeSeriesRef.current) chart.removeSeries(volumeSeriesRef.current);
       volumeSeriesRef.current = null;
       volumeSourceRef.current = null;
@@ -781,9 +938,11 @@ export function MarketChart({
         : indicator.name.startsWith("MACD") ? "macd"
           : indicator.name.startsWith("ATR_") ? "atr" : null;
       const paneIndex = group ? paneIndexes.get(group) ?? 1 : 0;
+      const configKey = indicator.name.startsWith("BB_") ? "BBANDS_20_2" : indicator.name;
+      const customCfg = indicatorConfigs?.[configKey] ?? indicatorConfigs?.[indicator.name];
       const line = chart.addSeries(LineSeries, {
-        color: INDICATOR_COLORS[indicator.name] ?? "#a5b9ca",
-        lineWidth: indicator.name === "VWAP" ? 2 : 1,
+        color: customCfg?.color ?? INDICATOR_COLORS[indicator.name] ?? "#a5b9ca",
+        lineWidth: ((customCfg?.lineWidth ?? (indicator.name === "VWAP" ? 2 : 1)) as 1 | 2 | 3 | 4),
         lineStyle: indicator.name.startsWith("BB_UPPER") || indicator.name.startsWith("BB_LOWER") ? 2 : 0,
         priceLineVisible: false,
         lastValueVisible: false,
@@ -799,7 +958,45 @@ export function MarketChart({
       const paneIndex = paneIndexes.get(group);
       if (paneIndex !== undefined) chart.panes()[paneIndex]?.setHeight(group === "macd" ? 96 : 84);
     }
-  }, [indicators]);
+  }, [indicators, indicatorConfigs]);
+
+  // Secondary Multi-Timeframe / Symbol Comparison LineSeries on left price scale
+  useEffect(() => {
+    const chart = chartRef.current;
+    if (!chart) return;
+    if (comparisonSeriesRef.current) {
+      chart.removeSeries(comparisonSeriesRef.current);
+      comparisonSeriesRef.current = null;
+    }
+    if (!comparisonOverlay || comparisonOverlay.values.length === 0) {
+      chart.applyOptions({ leftPriceScale: { visible: false } });
+      return;
+    }
+    chart.applyOptions({
+      leftPriceScale: {
+        visible: true,
+        borderColor: "rgba(167, 139, 250, 0.28)",
+        scaleMargins: { top: 0.16, bottom: 0.20 },
+      },
+    });
+    const compSeries = chart.addSeries(LineSeries, {
+      priceScaleId: "left",
+      color: comparisonOverlay.color || "#A78BFA",
+      lineWidth: 2,
+      lineStyle: 0,
+      priceLineVisible: false,
+      lastValueVisible: true,
+      crosshairMarkerVisible: true,
+    }, 0);
+    compSeries.setData(
+      comparisonOverlay.values.map((pt) => ({
+        time: toUtcTimestamp(pt.timestamp_utc),
+        value: pt.value,
+      })),
+    );
+    comparisonSeriesRef.current = compSeries;
+    bumpOverlayRender();
+  }, [comparisonOverlay, bumpOverlayRender]);
 
   // Render price alerts directly on chart price axis
   useEffect(() => {
@@ -896,8 +1093,9 @@ export function MarketChart({
 
   const onResizePointerDown = useCallback((event: PointerEvent<HTMLDivElement>, mode: DragStart["mode"]) => {
     if (event.button !== 0) return;
+    const execCenter = event.currentTarget.closest(".qt-exec-center");
     const shell = event.currentTarget.closest(".chart-shell");
-    const availableWidth = shell?.parentElement?.clientWidth ?? surfaceRef.current?.clientWidth ?? 0;
+    const availableWidth = execCenter?.clientWidth ?? shell?.parentElement?.clientWidth ?? surfaceRef.current?.clientWidth ?? 0;
     dragStartRef.current = {
       pointerId: event.pointerId,
       mode,
@@ -1075,6 +1273,44 @@ export function MarketChart({
         </g>
       );
     }
+
+    if (shape.kind === "position_rr") {
+      const x1 = projectX(shape.entry.time);
+      const x2Raw = projectX(shape.endTime);
+      const yEntry = projectY(shape.entry.price);
+      const yStop = projectY(shape.stopPrice);
+      const yTarget = projectY(shape.targetPrice);
+      if (x1 === null || yEntry === null || yStop === null || yTarget === null) return null;
+      const x2 = Math.max(x1 + 92, x2Raw ?? x1 + 128);
+      const boxW = x2 - x1;
+      const tpTop = Math.min(yEntry, yTarget);
+      const tpH = Math.max(4, Math.abs(yTarget - yEntry));
+      const slTop = Math.min(yEntry, yStop);
+      const slH = Math.max(4, Math.abs(yStop - yEntry));
+      const risk = Math.abs(shape.entry.price - shape.stopPrice);
+      const reward = Math.abs(shape.targetPrice - shape.entry.price);
+      const rr = risk > 0 ? reward / risk : 0;
+      const tpPct = shape.entry.price !== 0 ? (reward / shape.entry.price) * 100 : 0;
+      const slPct = shape.entry.price !== 0 ? (risk / shape.entry.price) * 100 : 0;
+
+      return (
+        <g key={shape.id} opacity={isPreview ? 0.78 : 0.96}>
+          <rect x={x1} y={tpTop} width={boxW} height={tpH} fill="rgba(35, 214, 162, 0.20)" stroke="#2BD9A2" strokeWidth={1} strokeDasharray={isPreview ? "3 3" : undefined} />
+          <rect x={x1} y={slTop} width={boxW} height={slH} fill="rgba(231, 101, 118, 0.21)" stroke="#E76576" strokeWidth={1} strokeDasharray={isPreview ? "3 3" : undefined} />
+          <line x1={x1} x2={x2} y1={yEntry} y2={yEntry} stroke="#E9C879" strokeWidth={1.4} />
+          <rect x={x1 + 6} y={yEntry - 10} width={Math.min(boxW - 12, 134)} height={19} rx={5} fill="rgba(7, 20, 30, 0.92)" stroke="#E9C879" strokeWidth={0.85} />
+          <text x={x1 + 13} y={yEntry + 3} fill="#F7E2A4" fontSize="9.5" fontWeight="700">
+            {shape.side === "long" ? "LONG" : "SHORT"} · R:R 1:{rr.toFixed(2)}
+          </text>
+          <text x={x1 + 6} y={shape.side === "long" ? tpTop + 12 : tpTop + tpH - 5} fill="#6DF0C2" fontSize="8.8" fontWeight="600">
+            TP {shape.targetPrice.toFixed(2)} (+{tpPct.toFixed(2)}%)
+          </text>
+          <text x={x1 + 6} y={shape.side === "long" ? slTop + slH - 5 : slTop + 12} fill="#FCA5A5" fontSize="8.8" fontWeight="600">
+            SL {shape.stopPrice.toFixed(2)} (-{slPct.toFixed(2)}%)
+          </text>
+        </g>
+      );
+    }
     return null;
   };
 
@@ -1086,7 +1322,9 @@ export function MarketChart({
         <button type="button" title="Horizontal price line" aria-label="Horizontal line" className={drawingTool === "horizontal" ? "is-active" : ""} onClick={() => setDrawingTool((c) => (c === "horizontal" ? "none" : "horizontal"))}><TerminalIcon name="hline" size={17} /></button>
         <button type="button" title="Parallel channel (3 points)" aria-label="Parallel channel" className={drawingTool === "channel" ? "is-active" : ""} onClick={() => setDrawingTool((c) => (c === "channel" ? "none" : "channel"))}><TerminalIcon name="channels" size={17} /></button>
         <button type="button" title="Price range / rectangle" aria-label="Price range" className={drawingTool === "range" ? "is-active" : ""} onClick={() => setDrawingTool((c) => (c === "range" ? "none" : "range"))}><TerminalIcon name="rectangle" size={17} /></button>
-        <button type="button" title="Fibonacci retracement" aria-label="Fibonacci retracement" className={drawingTool === "fibonacci" ? "is-active" : ""} onClick={() => setDrawingTool((c) => (c === "fibonacci" ? "none" : "fibonacci"))}><TerminalIcon name="measure" size={17} /></button>
+        <button type="button" title="Fibonacci retracement (2 points)" aria-label="Fibonacci retracement" className={drawingTool === "fibonacci" ? "is-active" : ""} onClick={() => setDrawingTool((c) => (c === "fibonacci" ? "none" : "fibonacci"))}><TerminalIcon name="fib" size={17} /></button>
+        <button type="button" title="Long Position Risk:Reward tool" aria-label="Long Position Risk Reward" className={drawingTool === "long-position" ? "is-active" : ""} onClick={() => setDrawingTool((c) => (c === "long-position" ? "none" : "long-position"))}><TerminalIcon name="long-pos" size={17} /></button>
+        <button type="button" title="Short Position Risk:Reward tool" aria-label="Short Position Risk Reward" className={drawingTool === "short-position" ? "is-active" : ""} onClick={() => setDrawingTool((c) => (c === "short-position" ? "none" : "short-position"))}><TerminalIcon name="short-pos" size={17} /></button>
         <button type="button" title="Text callout note" aria-label="Text annotation" className={drawingTool === "annotation" ? "is-active" : ""} onClick={() => setDrawingTool((c) => (c === "annotation" ? "none" : "annotation"))}><TerminalIcon name="text" size={16} /></button>
         <button type="button" title="Measure price & bars" aria-label="Measure" className={drawingTool === "measure" ? "is-active" : ""} onClick={() => setDrawingTool((c) => (c === "measure" ? "none" : "measure"))}><TerminalIcon name="ruler" size={17} /></button>
         <span className="chart-drawing-separator" aria-hidden="true" />
@@ -1128,6 +1366,7 @@ export function MarketChart({
         <button type="button" title="Magnet OHLC snap" aria-label="Magnet snap" aria-pressed={magnetEnabled} className={magnetEnabled ? "is-active" : ""} onClick={() => setMagnetEnabled((v) => !v)}><TerminalIcon name="magnet" size={16} /></button>
         <button type="button" title={drawingsLocked ? "Unlock drawings" : "Lock drawings"} aria-label="Lock drawings" aria-pressed={drawingsLocked} className={drawingsLocked ? "is-active" : ""} onClick={() => setDrawingsLocked((v) => !v)}><TerminalIcon name="lock" size={15} /></button>
         <button type="button" title={drawingsHidden ? "Show drawings" : "Hide drawings"} aria-label="Hide drawings" aria-pressed={drawingsHidden} className={drawingsHidden ? "is-active" : ""} onClick={() => setDrawingsHidden((v) => !v)}><TerminalIcon name="eye" size={15} /></button>
+        <button type="button" title="Export PNG snapshot" aria-label="Save chart image" onClick={() => void captureScreenshot()}><TerminalIcon name="camera" size={15} /></button>
         <button type="button" title="Clear all drawings" aria-label="Clear drawings" onClick={handleClearDrawings}><TerminalIcon name="trash" size={15} /></button>
         <span className="chart-volume-source">{volumeSource === "real_volume" ? "Real Volume" : volumeSource === "tick_volume" ? "Tick Volume" : "Volume unavailable"}</span>
       </div>
@@ -1142,16 +1381,47 @@ export function MarketChart({
       >
         <div ref={canvasMountRef} className="tv-canvas-mount" />
 
+        {comparisonOverlay ? (
+          <div className="tv-comparison-pill" aria-label="Comparison overlay active">
+            <span style={{ background: comparisonOverlay.color || "#A78BFA" }} />
+            <strong>Compare: {comparisonOverlay.label}</strong>
+          </div>
+        ) : null}
+
         {plotMetrics.width > 0 && plotMetrics.height > 0 ? (
-          <svg className="tv-interactive-overlay" viewBox={`0 0 ${plotMetrics.width} ${plotMetrics.height}`} aria-hidden="true">
+          <svg ref={svgOverlayRef} className="tv-interactive-overlay" viewBox={`0 0 ${plotMetrics.width} ${plotMetrics.height}`} aria-hidden="true">
             <defs>
               <clipPath id="tv-plot-clip">
                 <rect x={0} y={0} width={Math.max(1, plotW)} height={Math.max(1, plotH)} />
               </clipPath>
             </defs>
 
-            {/* Live Coordinate-Synced SMC & Volume Profile Layers */}
+            {/* Live Coordinate-Synced Sessions, SMC, Volume Profile & Drawing Layers */}
             <g clipPath="url(#tv-plot-clip)">
+              {showSessions && sessionBands.map((band) => {
+                const x1 = projectX(toUtcTimestamp(band.startTimeUtc));
+                const x2 = projectX(toUtcTimestamp(band.endTimeUtc));
+                if (x1 === null || x2 === null) return null;
+                const left = Math.min(x1, x2);
+                const width = Math.max(8, Math.abs(x2 - x1));
+                const palette =
+                  band.session === "Asia" ? { fill: "rgba(56, 189, 248, 0.055)", text: "#7DD3FC" } :
+                  band.session === "London" ? { fill: "rgba(35, 214, 162, 0.065)", text: "#5EEAD4" } :
+                  band.session === "Overlap" ? { fill: "rgba(233, 200, 121, 0.09)", text: "#F6DC97" } :
+                  { fill: "rgba(167, 139, 250, 0.06)", text: "#C4B5FD" };
+                return (
+                  <g key={band.id}>
+                    <rect x={left} y={0} width={width} height={plotH} fill={palette.fill} />
+                    <line x1={left} x2={left} y1={0} y2={plotH} stroke={palette.text} strokeOpacity={0.18} strokeDasharray="3 3" />
+                    {width >= 26 ? (
+                      <text x={left + 5} y={13} fill={palette.text} fillOpacity={0.78} fontSize="8.5" fontWeight="600">
+                        {band.session}
+                      </text>
+                    ) : null}
+                  </g>
+                );
+              })}
+
               {activeLayerFlags?.ictZones && structureSnapshot?.zones.map((zone, idx) => {
                 const x1 = projectX(toUtcTimestamp(zone.startTimeUtc));
                 const x2 = projectX(toUtcTimestamp(zone.endTimeUtc));
@@ -1257,6 +1527,8 @@ export function MarketChart({
                 if (drawingTool === "range") return renderShape({ id: "prev", kind: "range", p1: first, p2: hoverPoint, color: "#22D3EE" }, true);
                 if (drawingTool === "fibonacci") return renderShape({ id: "prev", kind: "fibonacci", p1: first, p2: hoverPoint, color: "#E9C879" }, true);
                 if (drawingTool === "channel") return renderShape({ id: "prev", kind: "trendline", p1: first, p2: hoverPoint, color: "#38BDF8" }, true);
+                if (drawingTool === "long-position") return renderShape(buildPositionShape("prev-long", "long", first, hoverPoint), true);
+                if (drawingTool === "short-position") return renderShape(buildPositionShape("prev-short", "short", first, hoverPoint), true);
                 return null;
               })() : null}
 

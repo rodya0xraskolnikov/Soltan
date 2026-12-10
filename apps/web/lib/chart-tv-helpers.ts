@@ -240,11 +240,40 @@ function atrValues(bars: MarketBar[], period = 14): Array<number | null> {
   return out;
 }
 
+export type IndicatorConfig = {
+  period: number;
+  stdDev?: number;
+  color: string;
+  lineWidth?: number;
+};
+
+export const DEFAULT_INDICATOR_CONFIGS: Record<string, IndicatorConfig> = {
+  EMA_9: { period: 9, color: "#F5C451", lineWidth: 1 },
+  EMA_21: { period: 21, color: "#38BDF8", lineWidth: 1 },
+  EMA_50: { period: 50, color: "#F472B6", lineWidth: 1 },
+  SMA_20: { period: 20, color: "#C084FC", lineWidth: 1 },
+  SMA_50: { period: 50, color: "#818CF8", lineWidth: 1 },
+  VWAP: { period: 14, color: "#22D3EE", lineWidth: 2 },
+  RSI_14: { period: 14, color: "#A78BFA", lineWidth: 1 },
+  MACD: { period: 12, color: "#38BDF8", lineWidth: 1 },
+  ATR_14: { period: 14, color: "#22D3EE", lineWidth: 1 },
+  BBANDS_20_2: { period: 20, stdDev: 2, color: "#64748B", lineWidth: 1 },
+};
+
+function clampPeriod(value: number | undefined, fallback: number): number {
+  if (typeof value !== "number" || !Number.isFinite(value)) return fallback;
+  return Math.max(2, Math.min(500, Math.round(value)));
+}
+
 /**
  * Computes client-side TradingView indicators cleanly when viewing illustrative/preview series
- * or when client-derived fallback overlays are active.
+ * or when custom indicator parameters are active.
  */
-export function computeLocalIndicators(bars: MarketBar[], selectedIndicators: string[]): IndicatorSeries[] {
+export function computeLocalIndicators(
+  bars: MarketBar[],
+  selectedIndicators: string[],
+  indicatorConfigs?: Record<string, Partial<IndicatorConfig>>,
+): IndicatorSeries[] {
   if (!bars.length || !selectedIndicators.length) return [];
   const closes = bars.map((bar) => Number(bar.close));
   const toSeries = (name: string, label: string, kind: "overlay" | "oscillator", values: Array<number | null>): IndicatorSeries => ({
@@ -259,41 +288,176 @@ export function computeLocalIndicators(bars: MarketBar[], selectedIndicators: st
 
   const series: IndicatorSeries[] = [];
   for (const key of selectedIndicators) {
-    if (key === "EMA_9") series.push(toSeries("EMA_9", "EMA 9", "overlay", emaValues(closes, 9)));
-    else if (key === "EMA_21") series.push(toSeries("EMA_21", "EMA 21", "overlay", emaValues(closes, 21)));
-    else if (key === "EMA_50") series.push(toSeries("EMA_50", "EMA 50", "overlay", emaValues(closes, 50)));
-    else if (key === "SMA_20") series.push(toSeries("SMA_20", "SMA 20", "overlay", smaValues(closes, 20)));
-    else if (key === "SMA_50") series.push(toSeries("SMA_50", "SMA 50", "overlay", smaValues(closes, 50)));
-    else if (key === "VWAP") series.push(toSeries("VWAP", "VWAP", "overlay", vwapValues(bars)));
-    else if (key === "RSI_14") series.push(toSeries("RSI_14", "RSI 14", "oscillator", rsiValues(closes, 14)));
-    else if (key === "ATR_14") series.push(toSeries("ATR_14", "ATR 14", "oscillator", atrValues(bars, 14)));
-    else if (key === "MACD") {
-      const fast = emaValues(closes, 12);
-      const slow = emaValues(closes, 26);
+    const cfg = indicatorConfigs?.[key];
+    if (key === "EMA_9") {
+      const p = clampPeriod(cfg?.period, 9);
+      series.push(toSeries("EMA_9", `EMA ${p}`, "overlay", emaValues(closes, p)));
+    } else if (key === "EMA_21") {
+      const p = clampPeriod(cfg?.period, 21);
+      series.push(toSeries("EMA_21", `EMA ${p}`, "overlay", emaValues(closes, p)));
+    } else if (key === "EMA_50") {
+      const p = clampPeriod(cfg?.period, 50);
+      series.push(toSeries("EMA_50", `EMA ${p}`, "overlay", emaValues(closes, p)));
+    } else if (key === "SMA_20") {
+      const p = clampPeriod(cfg?.period, 20);
+      series.push(toSeries("SMA_20", `SMA ${p}`, "overlay", smaValues(closes, p)));
+    } else if (key === "SMA_50") {
+      const p = clampPeriod(cfg?.period, 50);
+      series.push(toSeries("SMA_50", `SMA ${p}`, "overlay", smaValues(closes, p)));
+    } else if (key === "VWAP") {
+      series.push(toSeries("VWAP", "VWAP", "overlay", vwapValues(bars)));
+    } else if (key === "RSI_14") {
+      const p = clampPeriod(cfg?.period, 14);
+      series.push(toSeries("RSI_14", `RSI ${p}`, "oscillator", rsiValues(closes, p)));
+    } else if (key === "ATR_14") {
+      const p = clampPeriod(cfg?.period, 14);
+      series.push(toSeries("ATR_14", `ATR ${p}`, "oscillator", atrValues(bars, p)));
+    } else if (key === "MACD") {
+      const fastPeriod = clampPeriod(cfg?.period, 12);
+      const slowPeriod = Math.max(fastPeriod + 4, Math.round(fastPeriod * 2.16));
+      const fast = emaValues(closes, fastPeriod);
+      const slow = emaValues(closes, slowPeriod);
       const macdLine = closes.map((_, i) => (fast[i] !== null && slow[i] !== null ? fast[i]! - slow[i]! : null));
       const nonNullIndices = macdLine.map((v, i) => (v !== null ? i : -1)).filter((i) => i >= 0);
       const sigRaw = emaValues(nonNullIndices.map((i) => macdLine[i]!), 9);
       const signalLine: Array<number | null> = Array.from({ length: closes.length }, () => null);
       nonNullIndices.forEach((origIdx, k) => { signalLine[origIdx] = sigRaw[k]; });
-      series.push(toSeries("MACD", "MACD", "oscillator", macdLine));
+      series.push(toSeries("MACD", `MACD (${fastPeriod},${slowPeriod},9)`, "oscillator", macdLine));
       series.push(toSeries("MACD_SIGNAL", "MACD Signal", "oscillator", signalLine));
     } else if (key === "BBANDS_20_2") {
-      const mid = smaValues(closes, 20);
+      const period = clampPeriod(cfg?.period, 20);
+      const mult = typeof cfg?.stdDev === "number" && Number.isFinite(cfg.stdDev) ? Math.max(0.5, Math.min(5, cfg.stdDev)) : 2;
+      const mid = smaValues(closes, period);
       const upper: Array<number | null> = Array.from({ length: closes.length }, () => null);
       const lower: Array<number | null> = Array.from({ length: closes.length }, () => null);
-      for (let i = 19; i < closes.length; i += 1) {
-        const windowSlice = closes.slice(i - 19, i + 1);
+      for (let i = period - 1; i < closes.length; i += 1) {
+        const windowSlice = closes.slice(i - (period - 1), i + 1);
         const mean = mid[i]!;
-        const std = Math.sqrt(windowSlice.reduce((s, v) => s + (v - mean) ** 2, 0) / 20);
-        upper[i] = mean + 2 * std;
-        lower[i] = mean - 2 * std;
+        const std = Math.sqrt(windowSlice.reduce((s, v) => s + (v - mean) ** 2, 0) / period);
+        upper[i] = mean + mult * std;
+        lower[i] = mean - mult * std;
       }
-      series.push(toSeries("BB_UPPER_20_2", "BB Upper (20, 2)", "overlay", upper));
-      series.push(toSeries("BB_MIDDLE_20_2", "BB Basis (20)", "overlay", mid));
-      series.push(toSeries("BB_LOWER_20_2", "BB Lower (20, 2)", "overlay", lower));
+      series.push(toSeries("BB_UPPER_20_2", `BB Upper (${period}, ${mult})`, "overlay", upper));
+      series.push(toSeries("BB_MIDDLE_20_2", `BB Basis (${period})`, "overlay", mid));
+      series.push(toSeries("BB_LOWER_20_2", `BB Lower (${period}, ${mult})`, "overlay", lower));
     }
   }
   return series;
+}
+
+export type TradingSessionBand = {
+  id: string;
+  session: "Asia" | "London" | "Overlap" | "New York";
+  startTimeUtc: string;
+  endTimeUtc: string;
+};
+
+function classifyUtcSession(hourUtc: number): TradingSessionBand["session"] | null {
+  if (hourUtc >= 0 && hourUtc < 7) return "Asia";
+  if (hourUtc >= 7 && hourUtc < 12) return "London";
+  if (hourUtc >= 12 && hourUtc < 16) return "Overlap";
+  if (hourUtc >= 16 && hourUtc < 21) return "New York";
+  return null;
+}
+
+export function computeSessionWindows(bars: MarketBar[]): TradingSessionBand[] {
+  if (bars.length < 2) return [];
+  const slice = bars.slice(-220);
+  const bands: TradingSessionBand[] = [];
+  let activeSession: TradingSessionBand["session"] | null = null;
+  let startTimeUtc = "";
+  let endTimeUtc = "";
+
+  for (const bar of slice) {
+    const dt = new Date(bar.timestamp_utc);
+    if (Number.isNaN(dt.getTime())) continue;
+    const session = classifyUtcSession(dt.getUTCHours());
+    if (session === activeSession) {
+      if (activeSession !== null) endTimeUtc = bar.timestamp_utc;
+      continue;
+    }
+    if (activeSession !== null && startTimeUtc && endTimeUtc) {
+      bands.push({
+        id: `${activeSession}-${startTimeUtc}`,
+        session: activeSession,
+        startTimeUtc,
+        endTimeUtc,
+      });
+    }
+    activeSession = session;
+    startTimeUtc = bar.timestamp_utc;
+    endTimeUtc = bar.timestamp_utc;
+  }
+
+  if (activeSession !== null && startTimeUtc && endTimeUtc) {
+    bands.push({
+      id: `${activeSession}-${startTimeUtc}`,
+      session: activeSession,
+      startTimeUtc,
+      endTimeUtc,
+    });
+  }
+  return bands;
+}
+
+export type ComparisonOverlaySeries = {
+  label: string;
+  color: string;
+  values: Array<{ timestamp_utc: string; value: number }>;
+};
+
+/**
+ * Builds a timestamp-aligned comparison series either from another loaded MarketBar[] dataset
+ * or as a higher-timeframe smoothed anchor derived cleanly from baseBars.
+ */
+export function buildComparisonSeries(
+  baseBars: MarketBar[],
+  targetLabel: string,
+  targetBars?: MarketBar[] | null,
+  color = "#A78BFA",
+): ComparisonOverlaySeries | null {
+  if (baseBars.length < 4) return null;
+  if (targetBars && targetBars.length > 0) {
+    const sorted = [...targetBars].sort((a, b) => Date.parse(a.timestamp_utc) - Date.parse(b.timestamp_utc));
+    let ptr = 0;
+    const values: Array<{ timestamp_utc: string; value: number }> = [];
+    for (const bar of baseBars) {
+      const ts = Date.parse(bar.timestamp_utc);
+      while (ptr + 1 < sorted.length && Date.parse(sorted[ptr + 1].timestamp_utc) <= ts) {
+        ptr += 1;
+      }
+      const val = Number(sorted[ptr]?.close);
+      if (Number.isFinite(val)) values.push({ timestamp_utc: bar.timestamp_utc, value: val });
+    }
+    return values.length ? { label: targetLabel, color, values } : null;
+  }
+
+  // Higher-timeframe step-anchor resampling from baseBars
+  const tfUpper = targetLabel.toUpperCase();
+  const bucketMs =
+    tfUpper.includes("D1") || tfUpper === "D" ? 24 * 60 * 60 * 1000 :
+    tfUpper.includes("H4") || tfUpper === "4H" ? 4 * 60 * 60 * 1000 :
+    tfUpper.includes("H1") || tfUpper === "1H" ? 60 * 60 * 1000 :
+    4 * 60 * 60 * 1000;
+
+  const bucketClose = new Map<number, number>();
+  for (const bar of baseBars) {
+    const ms = Date.parse(bar.timestamp_utc);
+    if (!Number.isFinite(ms)) continue;
+    const bucket = Math.floor(ms / bucketMs) * bucketMs;
+    const closeVal = Number(bar.close);
+    if (Number.isFinite(closeVal)) bucketClose.set(bucket, closeVal);
+  }
+
+  const values: Array<{ timestamp_utc: string; value: number }> = [];
+  for (const bar of baseBars) {
+    const ms = Date.parse(bar.timestamp_utc);
+    if (!Number.isFinite(ms)) continue;
+    const bucket = Math.floor(ms / bucketMs) * bucketMs;
+    const v = bucketClose.get(bucket);
+    if (v !== undefined) values.push({ timestamp_utc: bar.timestamp_utc, value: v });
+  }
+  return values.length ? { label: targetLabel, color, values } : null;
 }
 
 export interface DetectedZoneBox {

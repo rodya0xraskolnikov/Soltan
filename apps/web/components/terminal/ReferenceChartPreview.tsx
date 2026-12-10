@@ -3,7 +3,12 @@
 import { useEffect, useMemo, useState } from "react";
 import { MarketChart, type ChartDrawingAction, type ChartLayerFlags, type ChartPriceAlert, type ChartStyleKind } from "@/components/MarketChart";
 import type { MarketBar } from "@/lib/types";
-import { buildPreviewBars, computeLocalIndicators } from "@/lib/chart-tv-helpers";
+import {
+  buildPreviewBars,
+  computeLocalIndicators,
+  type ComparisonOverlaySeries,
+  type IndicatorConfig,
+} from "@/lib/chart-tv-helpers";
 import { TerminalIcon, type TerminalIconName } from "./TerminalIcon";
 
 const ANCHORS = [
@@ -24,24 +29,42 @@ function interpolate(values: number[], t: number): number {
 type Props = {
   previewTimeframe?: string;
   selectedIndicators?: string[];
+  indicatorConfigs?: Record<string, Partial<IndicatorConfig>>;
   chartStyle?: ChartStyleKind;
   drawingCommand?: { action: ChartDrawingAction; sequence: number } | null;
   activeLayerFlags?: ChartLayerFlags;
   priceAlerts?: ChartPriceAlert[];
   isReplay?: boolean;
   replayPosition?: number;
+  height?: number;
+  widthPercent?: number;
+  onHeightChange?: (height: number) => void;
+  onWidthChange?: (widthPercent: number) => void;
+  showSessions?: boolean;
+  comparisonOverlay?: ComparisonOverlaySeries | null;
+  screenshotTrigger?: number;
+  onScreenshotCaptured?: (ok: boolean) => void;
   onCrosshairBar?: (payload: { bar: MarketBar; previousClose: number | null } | null) => void;
 };
 
 export function ReferenceChartPreview({
   previewTimeframe = "H1",
   selectedIndicators = ["EMA_9", "EMA_21", "VWAP"],
+  indicatorConfigs,
   chartStyle = "candles",
   drawingCommand = null,
   activeLayerFlags = { marketStructure: true, ictZones: true, volumeProfile: true, vwap: true },
   priceAlerts = [],
   isReplay = false,
   replayPosition,
+  height = 380,
+  widthPercent = 100,
+  onHeightChange,
+  onWidthChange,
+  showSessions = false,
+  comparisonOverlay = null,
+  screenshotTrigger = 0,
+  onScreenshotCaptured,
   onCrosshairBar,
 }: Props) {
   const [mounted, setMounted] = useState(false);
@@ -65,8 +88,8 @@ export function ReferenceChartPreview({
   }, [selectedIndicators, activeLayerFlags.vwap]);
 
   const computedIndicators = useMemo(
-    () => computeLocalIndicators(activeBars, effectiveIndicators),
-    [activeBars, effectiveIndicators],
+    () => computeLocalIndicators(activeBars, effectiveIndicators, indicatorConfigs),
+    [activeBars, effectiveIndicators, indicatorConfigs],
   );
 
   // SSR / pre-hydration illustrative snapshot fallback (maintains exact visual & price contract)
@@ -100,16 +123,22 @@ export function ReferenceChartPreview({
           isLoadingOlderHistory={false}
           onLoadOlderHistory={() => {}}
           indicators={computedIndicators}
+          indicatorConfigs={indicatorConfigs}
           signalMarkers={[]}
           trades={[]}
-          height={320}
-          widthPercent={100}
-          onHeightChange={() => undefined}
-          onWidthChange={() => undefined}
+          height={height}
+          widthPercent={widthPercent}
+          onHeightChange={onHeightChange ?? (() => undefined)}
+          onWidthChange={onWidthChange ?? (() => undefined)}
           drawingCommand={drawingCommand}
           chartStyle={chartStyle}
           activeLayerFlags={activeLayerFlags}
           priceAlerts={priceAlerts}
+          showSessions={showSessions}
+          comparisonOverlay={comparisonOverlay}
+          screenshotTrigger={screenshotTrigger}
+          screenshotLabel={`XAUUSD-${previewTimeframe}`}
+          onScreenshotCaptured={onScreenshotCaptured}
           onCrosshairBar={onCrosshairBar}
         />
         <span className="reference-preview-watermark" title="Estimated visual profile; sample chart data only">VP · EST</span>

@@ -1183,20 +1183,6 @@
     gap: 12px !important;
   }
 
-  /* Chart panel: 31px OHLC header, flexible canvas, 21px provenance footer.
-     The overlay layer bar floats above the canvas (TerminalGlassTheme). */
-  .reference-terminal[data-active-page="dashboard"] .qt-exec-chart-panel {
-    grid-template-rows: 31px minmax(0, 1fr) 21px !important;
-  }
-  .reference-terminal[data-active-page="dashboard"] .qt-exec-chart-panel > .qt-exec-chart-canvas {
-    grid-row: 2 !important;
-    height: 100% !important;
-    min-height: 0 !important;
-  }
-  .reference-terminal[data-active-page="dashboard"] .qt-exec-chart-panel > .qt-exec-chart-footer {
-    grid-row: 3 !important;
-  }
-
   /* Right rail: brand 16..69, menu 90..862, both 180px wide. */
   .reference-terminal[data-active-page="dashboard"] .reference-top-brand {
     top: 16px !important;

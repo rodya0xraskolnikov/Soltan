@@ -6,14 +6,18 @@ import "../components/terminal/FootprintPage.css";
 import "../components/terminal/LiquidityHeatmapPage.css";
 import "../components/terminal/NewsIntelligencePage.css";
 import "../components/terminal/TerminalGlassTheme.css";
-import "../components/terminal/DashboardReferenceTheme.css";
 import { ThemeProvider } from "@/components/ThemeProvider";
 import { PersianLocalizationBridge } from "@/components/PersianLocalizationBridge";
 
 export const metadata: Metadata = {
-  title: "کوانتوم‌ترید — پایانه هوشمند تحلیل XAUUSD",
+  title: "QuantumTrade — پایانه هوشمند تحلیل XAUUSD",
   description: "پایانه حرفه‌ای تحلیل بازار XAUUSD، ارزیابی استراتژی و هوشمندی معاملات.",
   applicationName: "QuantumTrade",
+  openGraph: {
+    title: "QuantumTrade — پایانه هوشمند تحلیل XAUUSD",
+    description: "پایانه حرفه‌ای تحلیل بازار XAUUSD، ارزیابی استراتژی و هوشمندی معاملات.",
+    type: "website",
+  },
 };
 
 export const viewport: Viewport = {

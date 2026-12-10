@@ -637,8 +637,6 @@ const extraLabels: Record<string, string> = {
   "Strategy Center": "مرکز استراتژی",
   "AI Analyst": "تحلیلگر هوشمند",
   "MetaTrader 5": "متاتریدر ۵",
-  "Optimization Lab": "آزمایشگاه بهینه‌سازی",
-  "Performance Analysis": "تحلیل عملکرد",
   "Market Profile": "پروفایل بازار",
   "Order Flow": "جریان سفارش",
   "Liquidity Heatmap": "نقشه حرارتی نقدینگی",

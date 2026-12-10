@@ -42,6 +42,14 @@ import { TerminalMarketHeader } from "@/components/terminal/TerminalMarketHeader
 import { TerminalIntelligenceRail } from "@/components/terminal/TerminalIntelligenceRail";
 import { TerminalDataPanels } from "@/components/terminal/TerminalDataPanels";
 import { ReferenceChartToolbar } from "@/components/terminal/ReferenceChartToolbar";
+import {
+  buildComparisonSeries,
+  buildPreviewBars,
+  computeLocalIndicators,
+  DEFAULT_INDICATOR_CONFIGS,
+  type ComparisonOverlaySeries,
+  type IndicatorConfig,
+} from "@/lib/chart-tv-helpers";
 import { LiveTradingWorkspace } from "@/components/terminal/LiveTradingWorkspace";
 import { MarketAnalysisPage } from "@/components/terminal/MarketAnalysisPage";
 import { ICTAnalysisPage } from "@/components/terminal/ICTAnalysisPage";
@@ -276,6 +284,11 @@ export default function QuantWorkbench() {
   const [chartStyle, setChartStyle] = useState<ChartStyleKind>("candles");
   const [chartAlerts, setChartAlerts] = useState<ChartPriceAlert[]>([]);
   const [drawingCommand, setDrawingCommand] = useState<{ action: ChartDrawingAction; sequence: number } | null>(null);
+  const [indicatorConfigs, setIndicatorConfigs] = useState<Record<string, Partial<IndicatorConfig>>>(() => ({ ...DEFAULT_INDICATOR_CONFIGS }));
+  const [showSessions, setShowSessions] = useState(false);
+  const [comparisonTarget, setComparisonTarget] = useState("");
+  const [comparisonDatasetBars, setComparisonDatasetBars] = useState<MarketBar[]>([]);
+  const [screenshotTrigger, setScreenshotTrigger] = useState(0);
   const [showIntelligenceRail, setShowIntelligenceRail] = useState(true);
   const [showMicrostructure, setShowMicrostructure] = useState(true);
   const [latestRunStrategySignature, setLatestRunStrategySignature] = useState("");
@@ -421,6 +434,58 @@ export default function QuantWorkbench() {
     if (document.fullscreenElement) void document.exitFullscreen();
     else if (target.requestFullscreen) void target.requestFullscreen();
   }
+
+  useEffect(() => {
+    if (!comparisonTarget.startsWith("DS:")) {
+      let active = true;
+      queueMicrotask(() => { if (active) setComparisonDatasetBars([]); });
+      return () => { active = false; };
+    }
+    const datasetId = comparisonTarget.slice(3);
+    if (!datasetId) return;
+    let active = true;
+    void apiFetch<MarketBarsResponse>(`/api/v1/market/bars?${new URLSearchParams({ dataset_id: datasetId, limit: "500" }).toString()}`)
+      .then((res) => { if (active) setComparisonDatasetBars(res.bars); })
+      .catch(() => { if (active) setComparisonDatasetBars([]); });
+    return () => { active = false; };
+  }, [comparisonTarget]);
+
+  const dashboardComparisonOverlay: ComparisonOverlaySeries | null = useMemo(() => {
+    if (!comparisonTarget) return null;
+    const baseBars = showReferencePreview ? buildPreviewBars(previewTimeframe) : chartBars;
+    if (baseBars.length < 4) return null;
+    if (comparisonTarget.startsWith("DS:")) {
+      const targetId = comparisonTarget.slice(3);
+      const targetDs = datasets.find((item) => item.id === targetId);
+      if (!comparisonDatasetBars.length) return null;
+      return buildComparisonSeries(
+        baseBars,
+        targetDs ? `${targetDs.symbol} · ${targetDs.timeframe}` : "Overlay",
+        comparisonDatasetBars,
+        "#A78BFA",
+      );
+    }
+    const tf = comparisonTarget.replace("MTF:", "");
+    return buildComparisonSeries(baseBars, `MTF · ${tf}`, null, "#A78BFA");
+  }, [comparisonTarget, comparisonDatasetBars, datasets, showReferencePreview, previewTimeframe, chartBars]);
+
+  const effectiveDashboardIndicators = useMemo(() => {
+    const backendSeries = indicatorData?.dataset_id === selectedDatasetId ? indicatorData.series : [];
+    if (showReferencePreview || chartBars.length === 0) return backendSeries;
+    const customKeys = selectedIndicators.filter((key) => {
+      const def = DEFAULT_INDICATOR_CONFIGS[key];
+      const cfg = indicatorConfigs[key];
+      if (!cfg) return false;
+      const periodChanged = def && cfg.period !== undefined && cfg.period !== def.period;
+      const stdDevChanged = def?.stdDev !== undefined && cfg.stdDev !== undefined && cfg.stdDev !== def.stdDev;
+      return Boolean(periodChanged || stdDevChanged);
+    });
+    if (customKeys.length === 0) return backendSeries;
+    const customComputed = computeLocalIndicators(chartBars, customKeys, indicatorConfigs);
+    const customNames = new Set(customComputed.map((s) => s.name));
+    return [...backendSeries.filter((s) => !customNames.has(s.name)), ...customComputed];
+  }, [indicatorData, selectedDatasetId, showReferencePreview, chartBars, selectedIndicators, indicatorConfigs]);
+
   const activeLiveQuote = liveQuoteDatasetId === selectedDataset?.id ? liveQuote : null;
   const dataIsSynthetic = selectedDataset?.classification === "SYNTHETIC";
   const dataIsMt5Snapshot = selectedDataset?.source_label.startsWith("MetaTrader 5 read-only agent;") ?? false;
@@ -1234,7 +1299,7 @@ export default function QuantWorkbench() {
           isRefreshing={isRefreshing}
           onRefresh={() => void handleRefresh()}
         />
-        {activePage !== "market-analysis" && activePage !== "ict-analysis" && activePage !== "price-action" && activePage !== "volume-profile" && activePage !== "footprint" && activePage !== "liquidity-heatmap" && activePage !== "news-intelligence" ? (
+        {activePage === "live-trading" ? (
           <ReferenceChartToolbar
             datasets={datasets}
             selectedDataset={showReferencePreview ? null : selectedDataset}
@@ -1246,6 +1311,14 @@ export default function QuantWorkbench() {
             currentPrice={showReferencePreview ? 2710.81 : liveFeedConnection === "CONNECTED" && activeLiveQuote?.state === "QUOTE_AVAILABLE" ? (Number(activeLiveQuote.last ?? activeLiveQuote.bid) || null) : bars.length ? Number(bars[bars.length - 1].close) : null}
             selectedIndicators={selectedIndicators}
             onToggleIndicator={toggleChartIndicator}
+            indicatorConfigs={indicatorConfigs}
+            onUpdateIndicatorConfig={(key, patch) => setIndicatorConfigs((curr) => ({ ...curr, [key]: { ...(DEFAULT_INDICATOR_CONFIGS[key] ?? { period: 14, color: "#38BDF8" }), ...(curr[key] ?? {}), ...patch } }))}
+            onResetIndicatorConfigs={() => { setIndicatorConfigs({ ...DEFAULT_INDICATOR_CONFIGS }); setNotice({ kind: "info", text: "Indicator parameters reset to defaults." }); }}
+            showSessions={showSessions}
+            onToggleSessions={() => setShowSessions((v) => !v)}
+            comparisonTarget={comparisonTarget}
+            onComparisonChange={setComparisonTarget}
+            onCaptureScreenshot={() => setScreenshotTrigger((n) => n + 1)}
             onSelectDataset={(id) => { clearCurrentResult(); setReplayIndex(null); setIsReplayPlaying(false); setSelectedDatasetId(id); }}
             onTimeframeChange={selectChartTimeframe}
             isReplay={isReplay}
@@ -1261,7 +1334,7 @@ export default function QuantWorkbench() {
             onRedo={() => requestChartDrawing("redo")}
             onDrawingAction={requestChartDrawing}
             onNotice={(message) => setNotice({ kind: "info", text: message })}
-            publishLabel={activePage === "live-trading" ? "Save" : "Publish"}
+            publishLabel="Save"
           />
         ) : null}
         <div className={`page-content reference-page-content${activePage === "live-trading" ? " is-live-trading-page" : activePage === "market-analysis" ? " is-market-analysis-page" : activePage === "ict-analysis" ? " is-ict-analysis-page" : activePage === "price-action" ? " is-price-action-page" : activePage === "volume-profile" ? " is-volume-profile-page" : activePage === "footprint" ? " is-footprint-page" : activePage === "liquidity-heatmap" ? " is-liquidity-heatmap-page" : activePage === "news-intelligence" ? " is-news-intelligence-page" : ""}`} id="main-content" dir="rtl">
@@ -1346,8 +1419,51 @@ export default function QuantWorkbench() {
             isLoadingBars={isLoadingBars}
             hasMoreBars={hasMoreBars && replayIndex === null}
             isLoadingOlderBars={isLoadingOlderBars}
-            indicators={indicatorData?.dataset_id === selectedDatasetId ? indicatorData.series : []}
+            indicators={effectiveDashboardIndicators}
             selectedIndicators={selectedIndicators}
+            indicatorConfigs={indicatorConfigs}
+            showSessions={showSessions}
+            comparisonOverlay={dashboardComparisonOverlay}
+            screenshotTrigger={screenshotTrigger}
+            onScreenshotCaptured={(ok) => setNotice({ kind: ok ? "success" : "error", text: ok ? "Chart PNG snapshot downloaded." : "Unable to capture chart screenshot." })}
+            chartToolbar={
+              <ReferenceChartToolbar
+                datasets={datasets}
+                selectedDataset={showReferencePreview ? null : selectedDataset}
+                previewMode={showReferencePreview}
+                activeTimeframeOverride={showReferencePreview ? previewTimeframe : undefined}
+                chartStyle={chartStyle}
+                onChartStyleChange={setChartStyle}
+                onAlertsChange={setChartAlerts}
+                currentPrice={showReferencePreview ? 2710.81 : liveFeedConnection === "CONNECTED" && activeLiveQuote?.state === "QUOTE_AVAILABLE" ? (Number(activeLiveQuote.last ?? activeLiveQuote.bid) || null) : bars.length ? Number(bars[bars.length - 1].close) : null}
+                selectedIndicators={selectedIndicators}
+                onToggleIndicator={toggleChartIndicator}
+                indicatorConfigs={indicatorConfigs}
+                onUpdateIndicatorConfig={(key, patch) => setIndicatorConfigs((curr) => ({ ...curr, [key]: { ...(DEFAULT_INDICATOR_CONFIGS[key] ?? { period: 14, color: "#38BDF8" }), ...(curr[key] ?? {}), ...patch } }))}
+                onResetIndicatorConfigs={() => { setIndicatorConfigs({ ...DEFAULT_INDICATOR_CONFIGS }); setNotice({ kind: "info", text: "Indicator parameters reset to defaults." }); }}
+                showSessions={showSessions}
+                onToggleSessions={() => setShowSessions((v) => !v)}
+                comparisonTarget={comparisonTarget}
+                onComparisonChange={setComparisonTarget}
+                onCaptureScreenshot={() => setScreenshotTrigger((n) => n + 1)}
+                onSelectDataset={(id) => { clearCurrentResult(); setReplayIndex(null); setIsReplayPlaying(false); setSelectedDatasetId(id); }}
+                onTimeframeChange={selectChartTimeframe}
+                isReplay={isReplay}
+                isReplayPlaying={isReplayPlaying}
+                replayPosition={replayIndex ?? 0}
+                replayMaximum={Math.max(0, (showReferencePreview ? 120 : bars.length) - 1)}
+                onReplayToggle={toggleReplay}
+                onReplayPlayToggle={() => setIsReplayPlaying((current) => !current)}
+                onReplayPositionChange={(index) => { setReplayIndex(index); setIsReplayPlaying(false); }}
+                onFullscreen={toggleChartFullscreen}
+                onPublish={publishChartLayout}
+                onUndo={() => requestChartDrawing("undo")}
+                onRedo={() => requestChartDrawing("redo")}
+                onDrawingAction={requestChartDrawing}
+                onNotice={(message) => setNotice({ kind: "info", text: message })}
+                publishLabel="Publish"
+              />
+            }
             signals={!showReferencePreview && !isReplay && selectedDataset && signalMarkersDatasetId === selectedDataset.id && signalMarkersStrategySignature === JSON.stringify(buildStrategy()) ? signalMarkers : []}
             backtests={backtests}
             drawingCommand={drawingCommand}

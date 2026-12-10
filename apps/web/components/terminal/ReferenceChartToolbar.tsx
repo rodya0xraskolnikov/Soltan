@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Dataset } from "@/lib/types";
 import type { ChartDrawingAction, ChartPriceAlert, ChartStyleKind } from "@/components/MarketChart";
+import { DEFAULT_INDICATOR_CONFIGS, type IndicatorConfig } from "@/lib/chart-tv-helpers";
 import { TerminalIcon } from "./TerminalIcon";
 
 type TimeframeOption = { label: string; value: string };
@@ -20,10 +21,16 @@ const TIMEFRAMES: TimeframeOption[] = [
 ];
 
 const INDICATORS = [
-  ["EMA_9", "EMA 9"], ["EMA_21", "EMA 21"], ["EMA_50", "EMA 50"],
-  ["SMA_20", "SMA 20"], ["SMA_50", "SMA 50"], ["VWAP", "VWAP"],
-  ["RSI_14", "RSI 14"], ["MACD", "MACD"], ["ATR_14", "ATR 14"],
-  ["BBANDS_20_2", "Bollinger Bands"],
+  { key: "EMA_9", label: "EMA", hasPeriod: true },
+  { key: "EMA_21", label: "EMA", hasPeriod: true },
+  { key: "EMA_50", label: "EMA", hasPeriod: true },
+  { key: "SMA_20", label: "SMA", hasPeriod: true },
+  { key: "SMA_50", label: "SMA", hasPeriod: true },
+  { key: "VWAP", label: "Session VWAP", hasPeriod: false },
+  { key: "RSI_14", label: "RSI", hasPeriod: true },
+  { key: "MACD", label: "MACD Fast", hasPeriod: true },
+  { key: "ATR_14", label: "ATR", hasPeriod: true },
+  { key: "BBANDS_20_2", label: "Bollinger", hasPeriod: true, hasStdDev: true },
 ] as const;
 
 const CHART_STYLES: Array<{ value: ChartStyleKind; label: string }> = [
@@ -43,6 +50,14 @@ type Props = {
   currentPrice: number | null;
   selectedIndicators: string[];
   onToggleIndicator: (indicator: string, enabled: boolean) => void;
+  indicatorConfigs?: Record<string, Partial<IndicatorConfig>>;
+  onUpdateIndicatorConfig?: (key: string, patch: Partial<IndicatorConfig>) => void;
+  onResetIndicatorConfigs?: () => void;
+  showSessions?: boolean;
+  onToggleSessions?: () => void;
+  comparisonTarget?: string;
+  onComparisonChange?: (target: string) => void;
+  onCaptureScreenshot?: () => void;
   onSelectDataset: (id: string) => void;
   onTimeframeChange: (timeframe: string) => void;
   activeTimeframeOverride?: string;
@@ -72,6 +87,14 @@ export function ReferenceChartToolbar({
   currentPrice,
   selectedIndicators,
   onToggleIndicator,
+  indicatorConfigs,
+  onUpdateIndicatorConfig,
+  onResetIndicatorConfigs,
+  showSessions = false,
+  onToggleSessions,
+  comparisonTarget = "",
+  onComparisonChange,
+  onCaptureScreenshot,
   onSelectDataset,
   onTimeframeChange,
   activeTimeframeOverride,
@@ -98,6 +121,7 @@ export function ReferenceChartToolbar({
   const [searchFocused, setSearchFocused] = useState(false);
   const [styleOpen, setStyleOpen] = useState(false);
   const [indicatorOpen, setIndicatorOpen] = useState(false);
+  const [compareOpen, setCompareOpen] = useState(false);
   const [alertOpen, setAlertOpen] = useState(false);
   const [alertPrice, setAlertPrice] = useState("");
   const [alertDirection, setAlertDirection] = useState<"above" | "below">("above");
@@ -113,10 +137,15 @@ export function ReferenceChartToolbar({
 
   const activeTimeframe = (activeTimeframeOverride ?? selectedDataset?.timeframe ?? "H1").toUpperCase();
   const availableSymbols = useMemo(() => [...new Set(datasets.map((item) => item.symbol))], [datasets]);
+  const comparableDatasets = useMemo(
+    () => datasets.filter((dataset) => dataset.id !== selectedDataset?.id).slice(0, 6),
+    [datasets, selectedDataset?.id],
+  );
 
   const closePopovers = () => {
     setStyleOpen(false);
     setIndicatorOpen(false);
+    setCompareOpen(false);
     setAlertOpen(false);
     setShowAlerts(false);
     setLayoutOpen(false);
@@ -211,7 +240,7 @@ export function ReferenceChartToolbar({
         <TerminalIcon name="search" size={16} />
         <input
           aria-label="Search symbols and datasets"
-          placeholder="Search..."
+          placeholder="Search symbol..."
           value={search}
           title="Search symbols and timeframes"
           onFocus={() => setSearchFocused(true)}
@@ -307,22 +336,162 @@ export function ReferenceChartToolbar({
             setIndicatorOpen(next);
           }}
           aria-expanded={indicatorOpen}
+          title="Indicators & interactive parameter settings"
         >
           <TerminalIcon name="layers" size={15} /> Indicators{selectedIndicators.length > 0 ? <i className="reference-alert-count">{selectedIndicators.length}</i> : null}
         </button>
         {indicatorOpen ? (
           <div className="reference-popover reference-indicator-popover">
-            <div className="reference-popover-title"><strong>Indicators</strong><span>{selectedIndicators.length} active</span></div>
-            {INDICATORS.map(([key, label]) => (
-              <label key={key} className="reference-indicator-option">
-                <input type="checkbox" checked={selectedIndicators.includes(key)} onChange={(event) => onToggleIndicator(key, event.target.checked)} />
-                <span>{label}</span>
-              </label>
-            ))}
-            <p>{previewMode ? "Computed live on the preview chart bars across timeframes." : "Calculated dynamically from the selected Dataset."}</p>
+            <div className="reference-popover-title">
+              <strong>Indicators &amp; Parameters</strong>
+              {onResetIndicatorConfigs ? (
+                <button type="button" className="reference-popover-reset" onClick={onResetIndicatorConfigs}>Reset</button>
+              ) : (
+                <span>{selectedIndicators.length} active</span>
+              )}
+            </div>
+            <div className="reference-indicator-list">
+              {INDICATORS.map((item) => {
+                const defaults = DEFAULT_INDICATOR_CONFIGS[item.key] ?? { period: 14, color: "#38BDF8" };
+                const cfg = indicatorConfigs?.[item.key];
+                const period = cfg?.period ?? defaults.period;
+                const stdDev = cfg?.stdDev ?? defaults.stdDev ?? 2;
+                const color = cfg?.color ?? defaults.color;
+                const enabled = selectedIndicators.includes(item.key);
+                return (
+                  <div key={item.key} className={`reference-indicator-config-row${enabled ? " is-enabled" : ""}`}>
+                    <label className="reference-indicator-option">
+                      <input type="checkbox" checked={enabled} onChange={(event) => onToggleIndicator(item.key, event.target.checked)} />
+                      <span>{item.hasPeriod ? `${item.label} (${period})` : item.label}</span>
+                    </label>
+                    {onUpdateIndicatorConfig ? (
+                      <div className="reference-indicator-controls">
+                        {item.hasPeriod ? (
+                          <input
+                            type="number"
+                            min={2}
+                            max={500}
+                            step={1}
+                            value={period}
+                            title={`${item.label} period`}
+                            aria-label={`${item.label} period`}
+                            className="reference-toolbar-num"
+                            onChange={(e) => {
+                              const n = Number(e.target.value);
+                              if (Number.isFinite(n)) onUpdateIndicatorConfig(item.key, { period: Math.max(2, Math.min(500, Math.round(n))) });
+                            }}
+                          />
+                        ) : null}
+                        {"hasStdDev" in item && item.hasStdDev ? (
+                          <input
+                            type="number"
+                            min={0.5}
+                            max={5}
+                            step={0.1}
+                            value={stdDev}
+                            title="Bollinger StdDev multiplier"
+                            aria-label="Bollinger StdDev multiplier"
+                            className="reference-toolbar-num is-narrow"
+                            onChange={(e) => {
+                              const n = Number(e.target.value);
+                              if (Number.isFinite(n)) onUpdateIndicatorConfig(item.key, { stdDev: Math.max(0.5, Math.min(5, n)) });
+                            }}
+                          />
+                        ) : null}
+                        <input
+                          type="color"
+                          value={color}
+                          title={`${item.label} color`}
+                          aria-label={`${item.label} color`}
+                          className="reference-toolbar-color"
+                          onChange={(e) => onUpdateIndicatorConfig(item.key, { color: e.target.value })}
+                        />
+                      </div>
+                    ) : null}
+                  </div>
+                );
+              })}
+            </div>
+            <p>{previewMode ? "Live preview computation with instant period & color styling." : "Calculated live from selected Dataset with custom parameters."}</p>
           </div>
         ) : null}
       </div>
+
+      {onComparisonChange ? (
+        <div className="reference-toolbar-popover-wrap">
+          <button
+            type="button"
+            className={`reference-toolbar-action${compareOpen || Boolean(comparisonTarget) ? " is-active" : ""}`}
+            onClick={() => {
+              const next = !compareOpen;
+              closePopovers();
+              setCompareOpen(next);
+            }}
+            aria-expanded={compareOpen}
+            title="Compare higher timeframe or secondary symbol overlay"
+          >
+            <TerminalIcon name="compare" size={14} /> Compare{comparisonTarget ? <i className="reference-alert-count">1</i> : null}
+          </button>
+          {compareOpen ? (
+            <div className="reference-popover reference-compare-popover">
+              <div className="reference-popover-title"><strong>Compare &amp; Multi-TF</strong><span>Overlay</span></div>
+              <button
+                type="button"
+                className={`reference-layout-option${!comparisonTarget ? " is-selected" : ""}`}
+                onClick={() => { onComparisonChange(""); setCompareOpen(false); }}
+              >
+                <span>○</span><strong>None (Single chart)</strong><i>{!comparisonTarget ? "Active" : ""}</i>
+              </button>
+              <button
+                type="button"
+                className={`reference-layout-option${comparisonTarget === "MTF:H4" ? " is-selected" : ""}`}
+                onClick={() => { onComparisonChange("MTF:H4"); setCompareOpen(false); }}
+              >
+                <span>◫</span><strong>MTF · 4H Anchor</strong><i>{comparisonTarget === "MTF:H4" ? "Active" : "HTF"}</i>
+              </button>
+              <button
+                type="button"
+                className={`reference-layout-option${comparisonTarget === "MTF:D1" ? " is-selected" : ""}`}
+                onClick={() => { onComparisonChange("MTF:D1"); setCompareOpen(false); }}
+              >
+                <span>◫</span><strong>MTF · Daily Anchor</strong><i>{comparisonTarget === "MTF:D1" ? "Active" : "HTF"}</i>
+              </button>
+              <button
+                type="button"
+                className={`reference-layout-option${comparisonTarget === "MTF:H1" ? " is-selected" : ""}`}
+                onClick={() => { onComparisonChange("MTF:H1"); setCompareOpen(false); }}
+              >
+                <span>◫</span><strong>MTF · 1H Anchor</strong><i>{comparisonTarget === "MTF:H1" ? "Active" : "HTF"}</i>
+              </button>
+              {comparableDatasets.map((ds) => {
+                const token = `DS:${ds.id}`;
+                return (
+                  <button
+                    type="button"
+                    key={ds.id}
+                    className={`reference-layout-option${comparisonTarget === token ? " is-selected" : ""}`}
+                    onClick={() => { onComparisonChange(token); setCompareOpen(false); }}
+                  >
+                    <span>◈</span><strong>{ds.symbol} · {ds.timeframe}</strong><i>{comparisonTarget === token ? "Active" : "Dataset"}</i>
+                  </button>
+                );
+              })}
+            </div>
+          ) : null}
+        </div>
+      ) : null}
+
+      {onToggleSessions ? (
+        <button
+          type="button"
+          className={`reference-toolbar-action${showSessions ? " is-active" : ""}`}
+          onClick={onToggleSessions}
+          aria-pressed={showSessions}
+          title="Toggle Asia / London / Overlap / New York UTC trading sessions"
+        >
+          <TerminalIcon name="sliders" size={14} /> Sessions
+        </button>
+      ) : null}
 
       <div className="reference-toolbar-popover-wrap">
         <button
@@ -360,14 +529,18 @@ export function ReferenceChartToolbar({
       </button>
 
       <div className="reference-toolbar-draw-group" aria-label="Drawing shortcuts">
-        <button type="button" title="Undo drawing (Ctrl+Z)" aria-label="Undo drawing" onClick={onUndo}><TerminalIcon name="undo" size={16} /></button>
-        <button type="button" title="Redo drawing (Ctrl+Y)" aria-label="Redo drawing" onClick={onRedo}><TerminalIcon name="redo" size={16} /></button>
-        <button type="button" className={activeDrawShortcut === "trendline" ? "is-active" : ""} title="Trendline" aria-label="Trendline" onClick={() => handleShortcutDraw("trendline")}><TerminalIcon name="pencil" size={16} /></button>
-        <button type="button" className={activeDrawShortcut === "horizontal" ? "is-active" : ""} title="Horizontal level" aria-label="Horizontal line" onClick={() => handleShortcutDraw("horizontal")}><TerminalIcon name="hline" size={16} /></button>
-        <button type="button" className={activeDrawShortcut === "measure" ? "is-active" : ""} title="Measure price and bars" aria-label="Measure price and time" onClick={() => handleShortcutDraw("measure")}><TerminalIcon name="wave" size={16} /></button>
-        <button type="button" className={activeDrawShortcut === "channel" ? "is-active" : ""} title="Parallel channel" aria-label="Parallel channel" onClick={() => handleShortcutDraw("channel")}><TerminalIcon name="polyline" size={16} /></button>
-        <button type="button" className={activeDrawShortcut === "range" ? "is-active" : ""} title="Rectangle / price range" aria-label="Price range" onClick={() => handleShortcutDraw("range")}><TerminalIcon name="rectangle" size={16} /></button>
-        <button type="button" className={activeDrawShortcut === "select" ? "is-active" : ""} title="Crosshair / pan" aria-label="Select" onClick={() => handleShortcutDraw("select")}><TerminalIcon name="lasso" size={16} /></button>
+        <button type="button" title="Undo drawing (Ctrl+Z)" aria-label="Undo drawing" onClick={onUndo}><TerminalIcon name="undo" size={15} /></button>
+        <button type="button" title="Redo drawing (Ctrl+Y)" aria-label="Redo drawing" onClick={onRedo}><TerminalIcon name="redo" size={15} /></button>
+        <button type="button" className={activeDrawShortcut === "trendline" ? "is-active" : ""} title="Trendline" aria-label="Trendline" onClick={() => handleShortcutDraw("trendline")}><TerminalIcon name="pencil" size={15} /></button>
+        <button type="button" className={activeDrawShortcut === "horizontal" ? "is-active" : ""} title="Horizontal level" aria-label="Horizontal line" onClick={() => handleShortcutDraw("horizontal")}><TerminalIcon name="hline" size={15} /></button>
+        <button type="button" className={activeDrawShortcut === "channel" ? "is-active" : ""} title="Parallel channel" aria-label="Parallel channel" onClick={() => handleShortcutDraw("channel")}><TerminalIcon name="polyline" size={15} /></button>
+        <button type="button" className={activeDrawShortcut === "range" ? "is-active" : ""} title="Price range zone" aria-label="Price range" onClick={() => handleShortcutDraw("range")}><TerminalIcon name="rectangle" size={15} /></button>
+        <button type="button" className={activeDrawShortcut === "fibonacci" ? "is-active" : ""} title="Fibonacci retracement" aria-label="Fibonacci retracement" onClick={() => handleShortcutDraw("fibonacci")}><TerminalIcon name="fib" size={15} /></button>
+        <button type="button" className={activeDrawShortcut === "long-position" ? "is-active" : ""} title="Long Risk/Reward setup" aria-label="Long position setup" onClick={() => handleShortcutDraw("long-position")}><TerminalIcon name="long-pos" size={15} /></button>
+        <button type="button" className={activeDrawShortcut === "short-position" ? "is-active" : ""} title="Short Risk/Reward setup" aria-label="Short position setup" onClick={() => handleShortcutDraw("short-position")}><TerminalIcon name="short-pos" size={15} /></button>
+        <button type="button" className={activeDrawShortcut === "annotation" ? "is-active" : ""} title="Text callout note" aria-label="Text callout" onClick={() => handleShortcutDraw("annotation")}><TerminalIcon name="text" size={15} /></button>
+        <button type="button" className={activeDrawShortcut === "measure" ? "is-active" : ""} title="Measure price & bars" aria-label="Measure price and time" onClick={() => handleShortcutDraw("measure")}><TerminalIcon name="wave" size={15} /></button>
+        <button type="button" className={activeDrawShortcut === "select" ? "is-active" : ""} title="Crosshair / pan" aria-label="Select" onClick={() => handleShortcutDraw("select")}><TerminalIcon name="lasso" size={15} /></button>
       </div>
 
       <div className="reference-toolbar-spacer" />
@@ -385,7 +558,7 @@ export function ReferenceChartToolbar({
           aria-label="Chart layout"
           aria-expanded={layoutOpen}
         >
-          <TerminalIcon name="layout" size={17} />
+          <TerminalIcon name="layout" size={16} />
         </button>
         {layoutOpen ? (
           <div className="reference-popover reference-layout-popover">
@@ -396,7 +569,19 @@ export function ReferenceChartToolbar({
         ) : null}
       </div>
 
-      <button type="button" className="reference-toolbar-square" onClick={onFullscreen} title="Fullscreen chart" aria-label="Fullscreen chart"><TerminalIcon name="maximize" size={17} /></button>
+      <button
+        type="button"
+        className="reference-toolbar-square"
+        onClick={() => {
+          if (onCaptureScreenshot) onCaptureScreenshot();
+          else onDrawingAction("screenshot");
+        }}
+        title="Export PNG screenshot of chart & overlays"
+        aria-label="Save chart PNG screenshot"
+      >
+        <TerminalIcon name="camera" size={16} />
+      </button>
+      <button type="button" className="reference-toolbar-square" onClick={onFullscreen} title="Fullscreen chart" aria-label="Fullscreen chart"><TerminalIcon name="maximize" size={16} /></button>
       <button type="button" className="reference-publish-button" onClick={onPublish}>{publishLabel}</button>
 
       {isReplay ? (

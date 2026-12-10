@@ -10,7 +10,8 @@ export type TerminalIconName =
   | "ruler" | "zoom-in" | "zoom-out" | "star" | "magnet" | "undo" | "redo" | "pencil" | "pen" | "wave"
   | "check" | "close" | "download" | "save" | "trend" | "alert"
   | "eye" | "lock" | "trash" | "hline"
-  | "polyline" | "brush" | "lasso" | "layout" | "maximize" | "chevron-down" | "target";
+  | "polyline" | "brush" | "lasso" | "layout" | "maximize" | "chevron-down" | "target"
+  | "camera" | "compare" | "fib" | "long-pos" | "short-pos" | "sliders";
 
 const paths: Record<TerminalIconName, string> = {
   dashboard: "M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z",
@@ -87,6 +88,12 @@ const paths: Record<TerminalIconName, string> = {
   trend: "M3 17 9 11l4 4 8-9M15 6h6v6",
   alert: "M12 3 2 21h20L12 3Zm0 6v5m0 3h.01",
   target: "M12 3v3m0 12v3M3 12h3m12 0h3M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10z",
+  camera: "M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z M12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8z",
+  compare: "M3 17l5-5 4 4 9-9 M3 10l5 4 4-6 9 6",
+  fib: "M3 6h18 M3 10.5h18 M3 15h18 M3 19h18 M5 19L19 6",
+  "long-pos": "M4 13h16 M7 17V7m0 0-2.5 2.5M7 7l2.5 2.5 M13 6h6v7h-6z M13 13h6v5h-6z",
+  "short-pos": "M4 11h16 M7 7v10m0 0-2.5-2.5M7 17l2.5-2.5 M13 6h6v5h-6z M13 11h6v7h-6z",
+  sliders: "M4 21v-7m0-4V3m8 18v-9m0-4V3m8 18v-5m0-4V3M2 14h4m4-4h4m4 6h4",
 };
 
 export function TerminalIcon({ name, size = 16, ...props }: SVGProps<SVGSVGElement> & { name: TerminalIconName; size?: number }) {

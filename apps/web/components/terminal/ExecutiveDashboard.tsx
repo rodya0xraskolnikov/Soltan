@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import type {
   BacktestRun,
   Dataset,
@@ -12,7 +12,7 @@ import type {
   SystemStatus,
 } from "@/lib/types";
 import { computeMarketRegime, computeVolumeProfile } from "@/lib/terminal-analytics";
-import { buildPreviewBars } from "@/lib/chart-tv-helpers";
+import { buildPreviewBars, type ComparisonOverlaySeries, type IndicatorConfig } from "@/lib/chart-tv-helpers";
 import {
   MarketChart,
   type ChartDrawingAction,
@@ -20,11 +20,17 @@ import {
   type ChartPriceAlert,
   type ChartStyleKind,
 } from "@/components/MarketChart";
-import { ReferenceChartOverlays } from "./ReferenceChartOverlays";
 import { ReferenceChartPreview } from "./ReferenceChartPreview";
 import { TerminalIcon } from "./TerminalIcon";
 
 type FeedState = "DISCONNECTED" | "CONNECTING" | "CONNECTED" | "ERROR";
+
+const EXEC_CHART_SIZE_KEY = "quantumtrade-exec-chart-size-v1";
+const MIN_CHART_HEIGHT = 320;
+const MAX_CHART_HEIGHT = 860;
+const DEFAULT_CHART_HEIGHT = 420;
+const MIN_CHART_WIDTH = 60;
+const MAX_CHART_WIDTH = 100;
 
 type Props = {
   dataset: Dataset | null;
@@ -47,6 +53,12 @@ type Props = {
   isLoadingOlderBars: boolean;
   indicators: IndicatorSeries[];
   selectedIndicators: string[];
+  indicatorConfigs?: Record<string, Partial<IndicatorConfig>>;
+  showSessions?: boolean;
+  comparisonOverlay?: ComparisonOverlaySeries | null;
+  screenshotTrigger?: number;
+  onScreenshotCaptured?: (ok: boolean) => void;
+  chartToolbar?: ReactNode;
   signals: StrategySignalMarker[];
   backtests: BacktestRun[];
   drawingCommand: { action: ChartDrawingAction; sequence: number } | null;
@@ -139,7 +151,7 @@ function Sparkline({ values, sample = false, variant = 0, tone = "emerald" }: { 
 }
 
 function PanelHeading({ icon, title, hint }: { icon: "chart" | "database" | "brain" | "analytics" | "target" | "news" | "strategy" | "activity"; title: string; hint?: string }) {
-  return <div className="qt-exec-panel-heading"><span className="qt-exec-panel-icon"><TerminalIcon name={icon} size={15}/></span><div><h2>{title}</h2>{hint ? <small>{hint}</small> : null}</div></div>;
+  return <div className="qt-exec-panel-heading"><span className="qt-exec-panel-icon"><TerminalIcon name={icon} size={16}/></span><div><h2>{title}</h2>{hint ? <small>{hint}</small> : null}</div></div>;
 }
 
 function StatusDot({ state }: { state: "good" | "warning" | "bad" | "muted" }) { return <i className={`qt-exec-status-dot is-${state}`} aria-hidden="true"/>; }
@@ -177,23 +189,111 @@ function formatUtc(value?: string | null): string {
 export function ExecutiveDashboard({
   dataset, datasets, bars, volumeSource, systemStatus, mt5Status, liveQuote, liveBar, feedState, previewMode,
   previewTimeframe = "H1", chartStyle = "candles", priceAlerts = [], isReplay = false, replayPosition,
-  isLoadingBars, hasMoreBars, isLoadingOlderBars, indicators, selectedIndicators, signals, backtests,
+  isLoadingBars, hasMoreBars, isLoadingOlderBars, indicators, selectedIndicators, indicatorConfigs,
+  showSessions = false, comparisonOverlay = null, screenshotTrigger = 0, onScreenshotCaptured, chartToolbar,
+  signals, backtests,
   drawingCommand, onSelectTimeframe, onToggleIndicator, onLoadOlderHistory, onChartFullscreen, onRefresh, onTogglePreview, onNotice,
 }: Props) {
   const [range, setRange] = useState<"TODAY" | "24H" | "7D">("TODAY");
   const [nowMs, setNowMs] = useState<number | null>(null);
+  const [execChartHeight, setExecChartHeight] = useState(DEFAULT_CHART_HEIGHT);
+  const [execChartWidthPercent, setExecChartWidthPercent] = useState(100);
   const [layerFlags, setLayerFlags] = useState<Omit<ChartLayerFlags, "vwap">>({
     marketStructure: true,
     ictZones: true,
     volumeProfile: true,
   });
   const [hoverCandle, setHoverCandle] = useState<{ bar: MarketBar; previousClose: number | null } | null>(null);
+  const rightDragRef = useRef<{ pointerId: number; startX: number; startWidth: number; parentWidth: number } | null>(null);
 
   useEffect(() => {
-    queueMicrotask(() => setNowMs(Date.now()));
+    let active = true;
+    queueMicrotask(() => {
+      if (!active) return;
+      setNowMs(Date.now());
+      try {
+        const stored = window.localStorage.getItem(EXEC_CHART_SIZE_KEY);
+        if (stored) {
+          const parsed = JSON.parse(stored) as { height?: unknown; widthPercent?: unknown };
+          if (typeof parsed.height === "number" && Number.isFinite(parsed.height)) {
+            setExecChartHeight(Math.max(MIN_CHART_HEIGHT, Math.min(MAX_CHART_HEIGHT, Math.round(parsed.height))));
+          }
+          if (typeof parsed.widthPercent === "number" && Number.isFinite(parsed.widthPercent)) {
+            setExecChartWidthPercent(Math.max(MIN_CHART_WIDTH, Math.min(MAX_CHART_WIDTH, Math.round(parsed.widthPercent))));
+          }
+        }
+      } catch {
+        // Ignore storage errors
+      }
+    });
     const intervalId = window.setInterval(() => setNowMs(Date.now()), 30_000);
-    return () => window.clearInterval(intervalId);
+    return () => {
+      active = false;
+      window.clearInterval(intervalId);
+    };
   }, []);
+
+  const persistChartSize = useCallback((heightVal: number, widthVal: number) => {
+    try {
+      window.localStorage.setItem(EXEC_CHART_SIZE_KEY, JSON.stringify({ height: heightVal, widthPercent: widthVal }));
+    } catch {
+      // Ignore storage errors
+    }
+  }, []);
+
+  const handleChartHeightChange = useCallback((nextHeight: number) => {
+    const clamped = Math.max(MIN_CHART_HEIGHT, Math.min(MAX_CHART_HEIGHT, Math.round(nextHeight)));
+    setExecChartHeight(clamped);
+    setExecChartWidthPercent((currW) => {
+      persistChartSize(clamped, currW);
+      return currW;
+    });
+  }, [persistChartSize]);
+
+  const handleChartWidthChange = useCallback((nextWidth: number) => {
+    const clamped = Math.max(MIN_CHART_WIDTH, Math.min(MAX_CHART_WIDTH, Math.round(nextWidth)));
+    setExecChartWidthPercent(clamped);
+    setExecChartHeight((currH) => {
+      persistChartSize(currH, clamped);
+      return currH;
+    });
+  }, [persistChartSize]);
+
+  const applyPresetSize = useCallback((heightVal: number, widthVal: number) => {
+    const h = Math.max(MIN_CHART_HEIGHT, Math.min(MAX_CHART_HEIGHT, Math.round(heightVal)));
+    const w = Math.max(MIN_CHART_WIDTH, Math.min(MAX_CHART_WIDTH, Math.round(widthVal)));
+    setExecChartHeight(h);
+    setExecChartWidthPercent(w);
+    persistChartSize(h, w);
+  }, [persistChartSize]);
+
+  const onRightEdgePointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (event.button !== 0) return;
+    const centerWidth = event.currentTarget.closest(".qt-exec-center")?.clientWidth ?? 900;
+    rightDragRef.current = {
+      pointerId: event.pointerId,
+      startX: event.clientX,
+      startWidth: execChartWidthPercent,
+      parentWidth: Math.max(centerWidth, 320),
+    };
+    event.currentTarget.setPointerCapture(event.pointerId);
+    event.preventDefault();
+  };
+
+  const onRightEdgePointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
+    const drag = rightDragRef.current;
+    if (!drag || drag.pointerId !== event.pointerId) return;
+    const deltaPercent = ((event.clientX - drag.startX) / drag.parentWidth) * 100 * 1.6;
+    handleChartWidthChange(drag.startWidth + deltaPercent);
+  };
+
+  const onRightEdgePointerUp = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (rightDragRef.current?.pointerId !== event.pointerId) return;
+    rightDragRef.current = null;
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+      event.currentTarget.releasePointerCapture(event.pointerId);
+    }
+  };
 
   const effectiveLayers: ChartLayerFlags = useMemo(
     () => ({ ...layerFlags, vwap: selectedIndicators.includes("VWAP") }),
@@ -267,9 +367,7 @@ export function ExecutiveDashboard({
   }, [signals, rangeBars, previewMode]);
   const signalCount = previewMode ? 3 : rangeSignalCounts.reduce((sum, value) => sum + value, 0);
   const dataQualityLabel = dataset ? dataset.quality_status : "Unavailable";
-  const marketTime = nowMs !== null
-    ? `${new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", day: "2-digit", month: "short", year: "numeric" }).format(new Date(nowMs))}, ${previewMode ? "14:32" : new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date(nowMs))}`
-    : "—";
+  const marketTime = nowMs !== null ? new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date(nowMs)) : "—";
 
   const displayCandle = hoverCandle?.bar ?? latest;
   const displayOpen = finite(displayCandle?.open);
@@ -339,11 +437,11 @@ export function ExecutiveDashboard({
         <section className="qt-exec-panel qt-exec-ai-brief-panel">
           <div className="qt-exec-panel-topline"><PanelHeading icon="brain" title="AI Market Brief"/><button type="button" onClick={() => onNotice("No evidence-linked AI market briefing endpoint is currently exposed to the Dashboard.")}>See More <TerminalIcon name="chevron" size={12}/></button></div>
           {previewMode ? <ol className="qt-exec-brief-list">
-            <li><b>01</b><span><strong>Structure:</strong> higher lows hold above 2,706</span></li>
-            <li><b>02</b><span><strong>Value:</strong> price rebalanced near prior POC</span></li>
-            <li><b>03</b><span><strong>Risk:</strong> US CPI and Fed speaker later today</span></li>
+            <li><b>1H</b><span>Structure remains constructive</span></li>
+            <li><b>15M</b><span>Pullback near prior value area</span></li>
+            <li><b>Risk</b><span>High-impact event risk later today</span></li>
           </ol> : <EmptyEvidence title="Briefing not available" detail={systemStatus?.ai_provider ? `AI provider status: ${systemStatus.ai_provider}. No evidence-linked briefing was returned.` : "Configure an AI provider and connect its evidence-linked briefing endpoint."}/>}
-          <div className="qt-exec-brief-foot"><TerminalIcon name="shield" size={13}/><span>{previewMode ? "Sample copy · evidence-linked" : "AI output requires source-backed evidence"}</span></div>
+          <div className="qt-exec-brief-foot"><TerminalIcon name="shield" size={13}/><span>{previewMode ? "Sample copy · not sourced analysis" : "AI output requires source-backed evidence"}</span></div>
         </section>
       </div>
 
@@ -360,7 +458,19 @@ export function ExecutiveDashboard({
           <article className="qt-exec-kpi-card is-emerald"><div className="qt-exec-kpi-copy"><span>{previewMode ? "Data Quality" : "Dataset QA"}</span><strong>{previewMode ? "98.6%" : dataQualityLabel}</strong><small>{previewMode ? "Illustrative QA score" : dataset ? `${integerFmt.format(dataset.bar_count)} source bars · ${dataset.classification}` : "No Dataset selected"}</small></div>{previewMode ? <Sparkline sample variant={3} tone="emerald" values={[]}/> : <div className={`qt-exec-quality-indicator is-${historicalState}`} title={`Dataset quality status: ${dataQualityLabel}`}><span/><b>{dataset ? dataset.classification : "NO DATA"}</b></div>}</article>
         </div>
 
-        <section className="qt-exec-chart-panel" id="qt-exec-market-chart">
+        {chartToolbar ? <div className="qt-exec-toolbar-slot">{chartToolbar}</div> : null}
+
+        <section
+          className="qt-exec-chart-panel"
+          id="qt-exec-market-chart"
+          style={
+            {
+              width: `${execChartWidthPercent}%`,
+              marginInline: "auto",
+              "--qt-chart-canvas-h": `${execChartHeight}px`,
+            } as CSSProperties
+          }
+        >
           <div className="qt-exec-chart-head">
             <div className="qt-exec-chart-instrument">
               <strong>{symbol} · {timeframeDisplay(activeDisplayTimeframe)} · Spot</strong>
@@ -372,7 +482,45 @@ export function ExecutiveDashboard({
                 ) : "Waiting for selected market data"}
               </span>
             </div>
-            <div className="qt-exec-chart-meta"><span className={`qt-exec-source-chip ${previewMode ? "is-sample" : dataset?.classification === "SYNTHETIC" ? "is-simulated" : ""}`}>{previewMode ? "BROKER SAMPLE" : dataset ? dataset.classification : "NO DATA"}</span><button type="button" onClick={onChartFullscreen} aria-label="Fullscreen chart" title="Fullscreen chart"><TerminalIcon name="maximize" size={15}/></button></div>
+            <div className="qt-exec-chart-meta">
+              <div className="qt-exec-size-presets" role="group" aria-label="Chart size presets">
+                <button
+                  type="button"
+                  className={execChartHeight <= 350 && execChartWidthPercent === 100 ? "is-active" : ""}
+                  onClick={() => applyPresetSize(330, 100)}
+                  title="Compact height (330px × 100%)"
+                >S</button>
+                <button
+                  type="button"
+                  className={execChartHeight > 350 && execChartHeight <= 460 && execChartWidthPercent === 100 ? "is-active" : ""}
+                  onClick={() => applyPresetSize(DEFAULT_CHART_HEIGHT, 100)}
+                  title="Balanced executive size (420px × 100%)"
+                >M</button>
+                <button
+                  type="button"
+                  className={execChartHeight >= 540 && execChartWidthPercent === 100 ? "is-active" : ""}
+                  onClick={() => applyPresetSize(580, 100)}
+                  title="Expanded analysis height (580px × 100%)"
+                >L</button>
+                <button
+                  type="button"
+                  className={execChartWidthPercent < 95 ? "is-active" : ""}
+                  onClick={() => applyPresetSize(450, 78)}
+                  title="Focused 78% width × 450px height"
+                >78%</button>
+                {(execChartHeight !== DEFAULT_CHART_HEIGHT || execChartWidthPercent !== 100) ? (
+                  <button
+                    type="button"
+                    className="is-reset"
+                    onClick={() => applyPresetSize(DEFAULT_CHART_HEIGHT, 100)}
+                    title="Reset chart size to default (100% × 420px)"
+                  >Reset</button>
+                ) : null}
+                <span className="qt-exec-size-readout" title="Drag chart right/bottom edges or corner grip to resize">{execChartWidthPercent}% · {execChartHeight}px</span>
+              </div>
+              <span className={`qt-exec-source-chip ${previewMode ? "is-sample" : dataset?.classification === "SYNTHETIC" ? "is-simulated" : ""}`}>{previewMode ? "BROKER SAMPLE" : dataset ? dataset.classification : "NO DATA"}</span>
+              <button type="button" onClick={onChartFullscreen} aria-label="Fullscreen chart" title="Fullscreen chart"><TerminalIcon name="maximize" size={15}/></button>
+            </div>
           </div>
           <div className="qt-exec-chart-layerbar" role="group" aria-label="TradingView interactive overlays">
             <button
@@ -402,11 +550,85 @@ export function ExecutiveDashboard({
             <small>{previewMode ? "OHLCV · INTERACTIVE TV" : volumeSource ? `${volumeSource.replace("_", " ")} · PRICE ALLOCATION ESTIMATED` : "VOLUME PROFILE UNAVAILABLE"}</small>
           </div>
           <div className="qt-exec-chart-canvas">
-            {previewMode ? <div className="chart-shell reference-chart-shell qt-exec-reference-chart-shell"><ReferenceChartPreview previewTimeframe={previewTimeframe} selectedIndicators={selectedIndicators} chartStyle={chartStyle} drawingCommand={drawingCommand} activeLayerFlags={effectiveLayers} priceAlerts={priceAlerts} isReplay={isReplay} replayPosition={replayPosition} onCrosshairBar={setHoverCandle}/></div> : isLoadingBars ? <div className="qt-exec-chart-empty"><span className="qt-exec-loader"/><strong>Loading market history</strong><small>Waiting for the selected Dataset candles.</small></div> : bars.length ? <div className="chart-shell reference-chart-shell qt-exec-real-chart-shell">
-              <MarketChart bars={bars} volumeSource={volumeSource} liveBar={liveReady ? liveBar : null} ariaLabel={`${symbol} ${chartTimeframe} executive dashboard chart`} hasMoreHistory={hasMoreBars} isLoadingOlderHistory={isLoadingOlderBars} onLoadOlderHistory={onLoadOlderHistory} indicators={indicators} signalMarkers={signals} trades={[]} height={320} widthPercent={100} onHeightChange={() => undefined} onWidthChange={() => undefined} drawingCommand={drawingCommand} chartStyle={chartStyle} activeLayerFlags={effectiveLayers} priceAlerts={priceAlerts} onCrosshairBar={setHoverCandle}/>
-              <ReferenceChartOverlays bars={bars} volumeSource={volumeSource} symbol={symbol} timeframe={chartTimeframe} indicators={selectedIndicators}/>
-            </div> : <div className="qt-exec-chart-empty"><span><TerminalIcon name="chart" size={23}/></span><strong>No market Dataset selected</strong><small>Choose or import a validated Dataset to display real OHLC history. No synthetic candles are shown in operational mode.</small></div>}
+            {previewMode ? (
+              <div className="chart-shell reference-chart-shell qt-exec-reference-chart-shell">
+                <ReferenceChartPreview
+                  previewTimeframe={previewTimeframe}
+                  selectedIndicators={selectedIndicators}
+                  indicatorConfigs={indicatorConfigs}
+                  chartStyle={chartStyle}
+                  drawingCommand={drawingCommand}
+                  activeLayerFlags={effectiveLayers}
+                  priceAlerts={priceAlerts}
+                  isReplay={isReplay}
+                  replayPosition={replayPosition}
+                  height={execChartHeight}
+                  widthPercent={execChartWidthPercent}
+                  onHeightChange={handleChartHeightChange}
+                  onWidthChange={handleChartWidthChange}
+                  showSessions={showSessions}
+                  comparisonOverlay={comparisonOverlay}
+                  screenshotTrigger={screenshotTrigger}
+                  onScreenshotCaptured={onScreenshotCaptured}
+                  onCrosshairBar={setHoverCandle}
+                />
+              </div>
+            ) : isLoadingBars ? (
+              <div className="qt-exec-chart-empty"><span className="qt-exec-loader"/><strong>Loading market history</strong><small>Waiting for the selected Dataset candles.</small></div>
+            ) : bars.length ? (
+              <div className="chart-shell reference-chart-shell qt-exec-real-chart-shell">
+                <MarketChart
+                  bars={bars}
+                  volumeSource={volumeSource}
+                  liveBar={liveReady ? liveBar : null}
+                  ariaLabel={`${symbol} ${chartTimeframe} executive dashboard chart`}
+                  hasMoreHistory={hasMoreBars}
+                  isLoadingOlderHistory={isLoadingOlderBars}
+                  onLoadOlderHistory={onLoadOlderHistory}
+                  indicators={indicators}
+                  indicatorConfigs={indicatorConfigs}
+                  signalMarkers={signals}
+                  trades={[]}
+                  height={execChartHeight}
+                  widthPercent={execChartWidthPercent}
+                  onHeightChange={handleChartHeightChange}
+                  onWidthChange={handleChartWidthChange}
+                  drawingCommand={drawingCommand}
+                  chartStyle={chartStyle}
+                  activeLayerFlags={effectiveLayers}
+                  priceAlerts={priceAlerts}
+                  showSessions={showSessions}
+                  comparisonOverlay={comparisonOverlay}
+                  screenshotTrigger={screenshotTrigger}
+                  screenshotLabel={`${symbol}-${chartTimeframe}`}
+                  onScreenshotCaptured={onScreenshotCaptured}
+                  onCrosshairBar={setHoverCandle}
+                />
+                <div className="reference-chart-tv-mark" aria-hidden="true">TV</div>
+              </div>
+            ) : (
+              <div className="qt-exec-chart-empty"><span><TerminalIcon name="chart" size={23}/></span><strong>No market Dataset selected</strong><small>Choose or import a validated Dataset to display real OHLC history. No synthetic candles are shown in operational mode.</small></div>
+            )}
           </div>
+          <div
+            className="qt-exec-resize-right"
+            role="separator"
+            aria-label="Resize chart width horizontally"
+            aria-orientation="vertical"
+            aria-valuemin={MIN_CHART_WIDTH}
+            aria-valuemax={MAX_CHART_WIDTH}
+            aria-valuenow={execChartWidthPercent}
+            tabIndex={0}
+            title="Drag horizontally to resize chart width"
+            onPointerDown={onRightEdgePointerDown}
+            onPointerMove={onRightEdgePointerMove}
+            onPointerUp={onRightEdgePointerUp}
+            onPointerCancel={onRightEdgePointerUp}
+            onKeyDown={(e) => {
+              if (e.key === "ArrowLeft") { e.preventDefault(); handleChartWidthChange(execChartWidthPercent - 4); }
+              else if (e.key === "ArrowRight") { e.preventDefault(); handleChartWidthChange(execChartWidthPercent + 4); }
+            }}
+          />
           <div className="qt-exec-chart-footer"><span><i className="qt-exec-live-dot"/>{previewMode ? "Interactive TradingView sample · not live" : liveReady ? `Live quote · ${ageLabel(quoteAge)}` : dataset ? "Historical Dataset · not a live consolidated market feed" : "No source connected"}</span><span>{previewMode ? "Profile: OHLCV Interactive" : dataset ? `${dataset.timeframe} · ${integerFmt.format(bars.length)} bars · ${dataset.quality_status}` : "Data provenance unavailable"}</span></div>
         </section>
 
