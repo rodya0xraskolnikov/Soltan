@@ -1334,7 +1334,7 @@ export default function QuantWorkbench() {
             onRedo={() => requestChartDrawing("redo")}
             onDrawingAction={requestChartDrawing}
             onNotice={(message) => setNotice({ kind: "info", text: message })}
-            publishLabel="Save"
+            publishLabel={activePage === "live-trading" ? "Save" : "Publish"}
           />
         ) : null}
         <div className={`page-content reference-page-content${activePage === "live-trading" ? " is-live-trading-page" : activePage === "market-analysis" ? " is-market-analysis-page" : activePage === "ict-analysis" ? " is-ict-analysis-page" : activePage === "price-action" ? " is-price-action-page" : activePage === "volume-profile" ? " is-volume-profile-page" : activePage === "footprint" ? " is-footprint-page" : activePage === "liquidity-heatmap" ? " is-liquidity-heatmap-page" : activePage === "news-intelligence" ? " is-news-intelligence-page" : ""}`} id="main-content" dir="rtl">
@@ -1967,8 +1967,9 @@ export default function QuantWorkbench() {
               mt5Status={mt5SnapshotStatus}
               instrument={instrumentStatus}
               systemStatus={systemStatus}
-              indicators={isReplay ? [] : indicatorData?.dataset_id === selectedDatasetId ? indicatorData.series : []}
+              indicators={isReplay ? [] : effectiveDashboardIndicators}
               selectedIndicators={selectedIndicators}
+              indicatorConfigs={indicatorConfigs}
               signalMarkers={!isReplay && signalMarkersDatasetId === selectedDatasetId && signalMarkersStrategySignature === JSON.stringify(buildStrategy()) ? signalMarkers : []}
               trades={!isReplay && latestRun && latestRun.dataset_id === selectedDatasetId && latestRunStrategySignature === JSON.stringify(buildStrategy()) ? trades : (!isReplay && selectedLiveSession?.latest_dataset_id === selectedDatasetId ? liveChartTrades : [])}
               isReplay={isReplay}
@@ -1978,10 +1979,21 @@ export default function QuantWorkbench() {
               chartHeight={liveChartHeight}
               chartWidthPercent={chartWidthPercent}
               drawingCommand={drawingCommand}
+              previewMode={showReferencePreview}
+              previewTimeframe={previewTimeframe}
+              chartStyle={chartStyle}
+              priceAlerts={chartAlerts}
+              showSessions={showSessions}
+              comparisonOverlay={dashboardComparisonOverlay}
+              screenshotTrigger={screenshotTrigger}
               isReadOnly={isReadOnly}
               onHeightChange={setLiveChartHeight}
               onWidthChange={setChartWidthPercent}
+              onToggleIndicator={toggleChartIndicator}
               onLoadOlderHistory={() => { if (selectedDataset && !isReplay) void loadOlderBars(selectedDataset.id); }}
+              onChartFullscreen={toggleChartFullscreen}
+              onScreenshotCaptured={(ok) => setNotice({ kind: ok ? "success" : "error", text: ok ? "Chart PNG snapshot downloaded." : "Unable to capture chart screenshot." })}
+              onRefresh={() => void handleRefresh()}
               onOpenStatus={() => setNotice({ kind: "info", text: `Market feed: ${liveFeedConnection}. Snapshot: ${mt5SnapshotStatus?.snapshot_state ?? "unknown"}. The current MT5 Agent does not expose account, positions, Level 2 depth, or live order submission.` })}
               onNotice={(message) => setNotice({ kind: "info", text: message })}
             />
