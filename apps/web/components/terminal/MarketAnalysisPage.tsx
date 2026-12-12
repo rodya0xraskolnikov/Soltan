@@ -3,7 +3,10 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { apiFetch } from "@/lib/api";
 import { faLabel } from "@/lib/i18n-fa";
-import type { BacktestRun, Dataset, EquityPoint, MarketBar, MarketBarsResponse } from "@/lib/types";
+import { MarketChart, type ChartLayerFlags, type ChartStyleKind } from "@/components/MarketChart";
+import type { IndicatorConfig } from "@/lib/chart-tv-helpers";
+import type { VolumeSourceKind } from "@/lib/terminal-analytics";
+import type { BacktestRun, BacktestTrade, Dataset, EquityPoint, IndicatorSeries, MarketBar, MarketBarsResponse, StrategySignalMarker } from "@/lib/types";
 
 type IconName =
   | "home" | "close" | "settings" | "save" | "expand" | "shield" | "trend" | "wave"
@@ -73,31 +76,31 @@ function displayTimeframe(value: string | null | undefined): string {
   return labels[normalized] ?? value;
 }
 
-function normalizedBars(bars: MarketBar[]) {
+function normalizedBars(bars: MarketBar[], source: VolumeSourceKind) {
   return bars
     .map((bar) => {
       const realVolume = n(bar.real_volume);
       const tickVolume = n(bar.tick_volume);
-      const hasRealVolume = realVolume != null && realVolume > 0;
-      const hasTickVolume = tickVolume != null && tickVolume > 0;
+      const selectedVolume = source === "real_volume" ? realVolume : source === "tick_volume" ? tickVolume : null;
       return {
         time: bar.timestamp_utc,
         open: n(bar.open),
         high: n(bar.high),
         low: n(bar.low),
         close: n(bar.close),
-        volume: hasRealVolume ? realVolume : hasTickVolume ? tickVolume : null,
-        volumeSource: hasRealVolume ? "real_volume" as const : hasTickVolume ? "tick_volume" as const : null,
+        volume: selectedVolume != null && selectedVolume > 0 ? selectedVolume : null,
+        volumeSource: selectedVolume != null && selectedVolume > 0 ? source : null,
+        isClosed: bar.is_closed,
       };
     })
-    .filter((bar): bar is { time: string; open: number; high: number; low: number; close: number; volume: number | null; volumeSource: "real_volume" | "tick_volume" | null } =>
+    .filter((bar): bar is { time: string; open: number; high: number; low: number; close: number; volume: number | null; volumeSource: "real_volume" | "tick_volume" | null; isClosed: boolean | null } =>
       bar.open !== null && bar.high !== null && bar.low !== null && bar.close !== null)
     .sort((a, b) => new Date(a.time).getTime() - new Date(b.time).getTime());
 }
 
 type CandlePoint = ReturnType<typeof normalizedBars>[number];
 type ProfileBin = { price: number; volume: number; index: number };
-type FvgZone = { direction: "bullish" | "bearish"; lower: number; upper: number; time: string };
+type FvgZone = { direction: "bullish" | "bearish"; lower: number; upper: number; time: string; mitigation: "fresh" | "partial" };
 
 const ANALYSIS_TABS = [
   "Overview",
@@ -110,29 +113,38 @@ const ANALYSIS_TABS = [
   "Dashboard",
 ] as const;
 type AnalysisTab = (typeof ANALYSIS_TABS)[number];
+const ANALYSIS_TAB_LABELS: Record<AnalysisTab, string> = {
+  Overview: "نمای کلی",
+  "Trend Analysis": "تحلیل روند",
+  Volatility: "نوسان",
+  Liquidity: "نقدینگی",
+  Correlation: "همبستگی",
+  "Key Levels": "سطوح کلیدی",
+  "Market Structure": "ساختار بازار",
+  Dashboard: "داشبورد",
+};
 
 function ema(values: number[], period: number): number | null {
-  if (!values.length) return null;
+  if (values.length < period || period < 2) return null;
   const alpha = 2 / (period + 1);
-  return values.reduce((previous, current, index) => index === 0 ? current : current * alpha + previous * (1 - alpha), values[0]);
+  let average = values.slice(0, period).reduce((sum, value) => sum + value, 0) / period;
+  for (let index = period; index < values.length; index += 1) {
+    average = values[index] * alpha + average * (1 - alpha);
+  }
+  return average;
 }
 
 function atrSeries(candles: CandlePoint[], period = 14): number[] {
-  if (!candles.length) return [];
+  if (candles.length < period || period < 2) return [];
   const ranges = candles.map((candle, index) => {
     const previousClose = candles[index - 1]?.close ?? candle.close;
     return Math.max(candle.high - candle.low, Math.abs(candle.high - previousClose), Math.abs(candle.low - previousClose));
   });
   const result: number[] = [];
-  let average = 0;
-  for (let index = 0; index < ranges.length; index += 1) {
-    if (index < period - 1) {
-      average = ranges.slice(0, index + 1).reduce((sum, value) => sum + value, 0) / (index + 1);
-    } else if (index === period - 1) {
-      average = ranges.slice(0, period).reduce((sum, value) => sum + value, 0) / period;
-    } else {
-      average = ((average * (period - 1)) + ranges[index]) / period;
-    }
+  let average = ranges.slice(0, period).reduce((sum, value) => sum + value, 0) / period;
+  result.push(average);
+  for (let index = period; index < ranges.length; index += 1) {
+    average = ((average * (period - 1)) + ranges[index]) / period;
     result.push(average);
   }
   return result;
@@ -177,8 +189,12 @@ function alignedReturns(left: CandlePoint[], right: CandlePoint[]) {
   const makeReturns = (candles: CandlePoint[]) => {
     const result = new Map<string, number>();
     for (let index = 1; index < candles.length; index += 1) {
-      const previous = candles[index - 1].close;
-      if (previous !== 0) result.set(candles[index].time, (candles[index].close - previous) / previous);
+      const previous = candles[index - 1];
+      const current = candles[index];
+      if (previous.close !== 0) {
+        // Match the exact return interval, not merely its ending candle.
+        result.set(`${previous.time}|${current.time}`, (current.close - previous.close) / previous.close);
+      }
     }
     return result;
   };
@@ -320,6 +336,17 @@ type Props = {
   datasets: Dataset[];
   dataset: Dataset | null;
   bars: MarketBar[];
+  volumeSource: VolumeSourceKind;
+  isLoadingBars: boolean;
+  hasMoreBars: boolean;
+  isLoadingOlderBars: boolean;
+  onLoadOlderHistory: () => void;
+  indicators: IndicatorSeries[];
+  indicatorConfigs: Record<string, Partial<IndicatorConfig>>;
+  signalMarkers: StrategySignalMarker[];
+  trades: BacktestTrade[];
+  chartStyle: ChartStyleKind;
+  showSessions: boolean;
   backtests: BacktestRun[];
   latestRun: BacktestRun | null;
   equity: EquityPoint[];
@@ -339,7 +366,11 @@ const CORRELATION_ASSETS = [
   { key: "SP500", aliases: ["SP500", "SPX500", "US500", "SPX", "USA500"], label: "S&P 500" },
 ] as const;
 
-export function MarketAnalysisPage({ datasets, dataset, bars, backtests, latestRun, equity, onSelectDataset, onGoDashboard }: Props) {
+export function MarketAnalysisPage({
+  datasets, dataset, bars, volumeSource, isLoadingBars, hasMoreBars, isLoadingOlderBars,
+  onLoadOlderHistory, indicators, indicatorConfigs, signalMarkers, trades, chartStyle, showSessions,
+  backtests, latestRun, equity, onSelectDataset, onGoDashboard,
+}: Props) {
   const [activeTab, setActiveTab] = useState<AnalysisTab>("Overview");
   const [activeTf, setActiveTf] = useState<TimeframeKey>("H1");
   const [profileMode, setProfileMode] = useState<"profile" | "vp" | "tpo">("profile");
@@ -348,11 +379,27 @@ export function MarketAnalysisPage({ datasets, dataset, bars, backtests, latestR
   const [showAllStrategies, setShowAllStrategies] = useState(false);
   const [showProvenance, setShowProvenance] = useState(false);
   const [saved, setSaved] = useState(false);
+  const [chartHeight, setChartHeight] = useState(492);
+  const [chartWidthPercent, setChartWidthPercent] = useState(100);
+  const [analysisChartStyle, setAnalysisChartStyle] = useState<ChartStyleKind>(chartStyle);
+  const [crosshairBar, setCrosshairBar] = useState<{ bar: MarketBar; previousClose: number | null } | null>(null);
   const [tfBars, setTfBars] = useState<Partial<Record<TimeframeKey, CandlePoint[]>>>({});
   const [crossBars, setCrossBars] = useState<Partial<Record<(typeof CORRELATION_ASSETS)[number]["key"], CandlePoint[]>>>({});
   const [crossLoading, setCrossLoading] = useState(false);
 
-  const currentCandles = useMemo(() => normalizedBars(bars), [bars]);
+  // Analysis is computed only from explicitly closed bars. The chart may still display the
+  // full source series, including a forming/unknown candle, without leaking it into metrics.
+  const confirmedBars = useMemo(() => bars.filter((bar) => bar.is_closed === true), [bars]);
+  const currentCandles = useMemo(
+    () => normalizedBars(confirmedBars, volumeSource).filter((bar) => bar.isClosed === true),
+    [confirmedBars, volumeSource],
+  );
+  const marketChartLayers = useMemo<ChartLayerFlags>(() => ({
+    marketStructure: true,
+    ictZones: true,
+    volumeProfile: volumeSource !== null,
+    vwap: false,
+  }), [volumeSource]);
   const symbol = dataset?.symbol ?? "—";
 
   const timeframeDatasets = useMemo(() => {
@@ -374,6 +421,10 @@ export function MarketAnalysisPage({ datasets, dataset, bars, backtests, latestR
   }, [datasets, dataset?.id, dataset?.symbol]);
 
   useEffect(() => {
+    setCrosshairBar(null);
+  }, [dataset?.id]);
+
+  useEffect(() => {
     const selectedTimeframe = dataset?.timeframe?.toUpperCase();
     if (selectedTimeframe && TIMEFRAMES.some((item) => item.key === selectedTimeframe)) {
       setActiveTf(selectedTimeframe as TimeframeKey);
@@ -393,7 +444,7 @@ export function MarketAnalysisPage({ datasets, dataset, bars, backtests, latestR
       try {
         const query = new URLSearchParams({ dataset_id: match.id, limit: "220" });
         const response = await apiFetch<MarketBarsResponse>(`/api/v1/market/bars?${query.toString()}`);
-        next[key] = normalizedBars(response.bars);
+        next[key] = normalizedBars(response.bars, response.volume_source ?? null).filter((bar) => bar.isClosed === true);
       } catch {
         next[key] = [];
       }
@@ -429,7 +480,7 @@ export function MarketAnalysisPage({ datasets, dataset, bars, backtests, latestR
       try {
         const query = new URLSearchParams({ dataset_id: match.id, limit: "700" });
         const response = await apiFetch<MarketBarsResponse>(`/api/v1/market/bars?${query.toString()}`);
-        next[key] = normalizedBars(response.bars);
+        next[key] = normalizedBars(response.bars, response.volume_source ?? null).filter((bar) => bar.isClosed === true);
       } catch {
         next[key] = [];
       }
@@ -456,14 +507,18 @@ export function MarketAnalysisPage({ datasets, dataset, bars, backtests, latestR
 
   useEffect(() => {
     try {
-      const raw = window.localStorage.getItem("quantumtrade.market-analysis.layout.v1");
+      const raw = window.localStorage.getItem("quantumtrade.market-analysis.layout.v2")
+        ?? window.localStorage.getItem("quantumtrade.market-analysis.layout.v1");
       if (!raw) return;
-      const layout = JSON.parse(raw) as { activeTab?: string; activeTf?: TimeframeKey; profileMode?: "profile" | "vp" | "tpo"; orderFlowMode?: "delta" | "cvd" | "footprint" | "imbalance"; showProvenance?: boolean };
+      const layout = JSON.parse(raw) as { activeTab?: string; activeTf?: TimeframeKey; profileMode?: "profile" | "vp" | "tpo"; orderFlowMode?: "delta" | "cvd" | "footprint" | "imbalance"; showProvenance?: boolean; chartHeight?: number; chartWidthPercent?: number; chartStyle?: ChartStyleKind };
       if (layout.activeTab && ANALYSIS_TABS.includes(layout.activeTab as AnalysisTab)) setActiveTab(layout.activeTab as AnalysisTab);
       if (layout.activeTf && TIMEFRAMES.some((item) => item.key === layout.activeTf)) setActiveTf(layout.activeTf);
       if (layout.profileMode && ["profile", "vp", "tpo"].includes(layout.profileMode)) setProfileMode(layout.profileMode);
       if (layout.orderFlowMode && ["delta", "cvd", "footprint", "imbalance"].includes(layout.orderFlowMode)) setOrderFlowMode(layout.orderFlowMode);
       if (typeof layout.showProvenance === "boolean") setShowProvenance(layout.showProvenance);
+      if (typeof layout.chartHeight === "number" && Number.isFinite(layout.chartHeight)) setChartHeight(Math.max(320, Math.min(1000, layout.chartHeight)));
+      if (typeof layout.chartWidthPercent === "number" && Number.isFinite(layout.chartWidthPercent)) setChartWidthPercent(Math.max(55, Math.min(100, layout.chartWidthPercent)));
+      if (layout.chartStyle && ["candles", "hollow", "heikin-ashi", "line", "area"].includes(layout.chartStyle)) setAnalysisChartStyle(layout.chartStyle);
     } catch {
       // An invalid local preference must never prevent the analysis workspace from rendering.
     }
@@ -485,9 +540,7 @@ export function MarketAnalysisPage({ datasets, dataset, bars, backtests, latestR
     const profileBins = buildProfile(candles, 26, "volume");
     const tpoBins = buildProfile(candles, 26, "tpo");
     const volumesAvailable = candles.some((bar) => bar.volume != null && bar.volume > 0);
-    const realVolumeBars = candles.filter((bar) => bar.volumeSource === "real_volume").length;
-    const tickVolumeBars = candles.filter((bar) => bar.volumeSource === "tick_volume").length;
-    const volumeSource = realVolumeBars > 0 && tickVolumeBars > 0 ? "mixed" : realVolumeBars > 0 ? "real_volume" : tickVolumeBars > 0 ? "tick_volume" : null;
+    const sourceLabel = volumeSource === "real_volume" ? "REAL_VOLUME" : volumeSource === "tick_volume" ? "TICK_VOLUME" : "UNAVAILABLE";
     const recent = candles.slice(-80);
     let upVolume = 0;
     let downVolume = 0;
@@ -515,14 +568,25 @@ export function MarketAnalysisPage({ datasets, dataset, bars, backtests, latestR
     const cumulativeDelta = cumulativeDeltaSeries.at(-1) ?? null;
     const latest = candles[candles.length - 1];
     let fvg: FvgZone | null = null;
-    const fvgStart = Math.max(2, candles.length - 40);
+    const fvgStart = Math.max(2, candles.length - 80);
     for (let index = fvgStart; index < candles.length; index += 1) {
       const current = candles[index];
       const twoBarsBack = candles[index - 2];
+      let candidate: Omit<FvgZone, "mitigation"> | null = null;
       if (current.low > twoBarsBack.high) {
-        fvg = { direction: "bullish", lower: twoBarsBack.high, upper: current.low, time: current.time };
+        candidate = { direction: "bullish", lower: twoBarsBack.high, upper: current.low, time: current.time };
       } else if (current.high < twoBarsBack.low) {
-        fvg = { direction: "bearish", lower: current.high, upper: twoBarsBack.low, time: current.time };
+        candidate = { direction: "bearish", lower: current.high, upper: twoBarsBack.low, time: current.time };
+      }
+      if (candidate) {
+        const laterBars = candles.slice(index + 1);
+        const fullyMitigated = laterBars.some((bar) => candidate!.direction === "bullish"
+          ? bar.low <= candidate!.lower
+          : bar.high >= candidate!.upper);
+        const partiallyMitigated = laterBars.some((bar) => candidate!.direction === "bullish"
+          ? bar.low < candidate!.upper
+          : bar.high > candidate!.lower);
+        if (!fullyMitigated) fvg = { ...candidate, mitigation: partiallyMitigated ? "partial" : "fresh" };
       }
     }
     const volumeValues = recent.map((bar) => bar.volume ?? 0);
@@ -532,7 +596,7 @@ export function MarketAnalysisPage({ datasets, dataset, bars, backtests, latestR
     const momentumShare = recent.length > 1 ? (positiveBars / (recent.length - 1)) * 100 : null;
     return {
       candles, latest, fast, slow, currentAtr, atrRatio, directionalGap, bias, strength, momentumShare,
-      profileBins, tpoBins, volumesAvailable, volumeSource, relativeVolume, upVolume, downVolume, neutralVolume,
+      profileBins, tpoBins, volumesAvailable, volumeSource: sourceLabel, relativeVolume, upVolume, downVolume, neutralVolume,
       bullishShare, bearishShare, neutralShare, buySellShare, deltaWindow, deltaWindowShare,
       cumulativeDelta, cumulativeDeltaSeries, directionalFlow, fvg, volumeValues, positiveBars,
       trendSpark: closes.slice(-28), volumeSpark: volumeValues.slice(-28),
@@ -620,7 +684,7 @@ export function MarketAnalysisPage({ datasets, dataset, bars, backtests, latestR
 
   function saveLayout() {
     try {
-      window.localStorage.setItem("quantumtrade.market-analysis.layout.v1", JSON.stringify({ activeTab, activeTf, profileMode, orderFlowMode, showProvenance, savedAt: new Date().toISOString() }));
+      window.localStorage.setItem("quantumtrade.market-analysis.layout.v2", JSON.stringify({ activeTab, activeTf, profileMode, orderFlowMode, showProvenance, chartHeight, chartWidthPercent, chartStyle: analysisChartStyle, savedAt: new Date().toISOString() }));
       setSaved(true);
       window.setTimeout(() => setSaved(false), 2200);
     } catch {
@@ -640,6 +704,7 @@ export function MarketAnalysisPage({ datasets, dataset, bars, backtests, latestR
   const lastClose = analytics?.latest.close ?? null;
   const priceDecimals = dataset?.symbol?.includes("JPY") ? 3 : dataset?.symbol?.includes("XAU") ? 2 : 4;
   const closeVsPoc = lastClose != null && levels ? lastClose >= levels.poc : null;
+  const insideValueArea = lastClose != null && levels ? lastClose >= levels.val && lastClose <= levels.vah : null;
   const dataBadge = dataset?.classification === "SYNTHETIC" ? "SYNTHETIC / QA" : dataset ? "USER DATASET" : "NO DATASET";
   const profileRange = analytics?.candles.length ? {
     min: Math.min(...analytics.candles.map((bar) => bar.low)),
@@ -652,8 +717,19 @@ export function MarketAnalysisPage({ datasets, dataset, bars, backtests, latestR
   const volatilityRegime = analytics?.atrRatio == null ? "Unavailable" : analytics.atrRatio > 1.25 ? "High" : analytics.atrRatio < .75 ? "Low" : "Normal";
   const volatilityTone = volatilityRegime === "High" ? "is-gold" : volatilityRegime === "Low" ? "is-cyan" : "is-green";
   const biasIconTone = analytics?.bias === "Bearish" ? "is-red" : analytics?.bias === "Consolidation" ? "is-cyan" : analytics ? "" : "is-muted";
+  const chartLastBar = bars.at(-1) ?? null;
+  const chartPreviousBar = bars.at(-2) ?? null;
+  const displayedChartBar = crosshairBar?.bar ?? chartLastBar;
+  const chartLastClose = n(displayedChartBar?.close);
+  const chartPreviousClose = crosshairBar ? crosshairBar.previousClose : n(chartPreviousBar?.close);
+  const chartChange = chartLastClose != null && chartPreviousClose != null ? chartLastClose - chartPreviousClose : null;
+  const chartChangePct = chartChange != null && chartPreviousClose ? (chartChange / chartPreviousClose) * 100 : null;
+  const volumeSourceLabel = volumeSource === "real_volume" ? "REAL VOLUME" : volumeSource === "tick_volume" ? "TICK VOLUME" : "VOLUME UNAVAILABLE";
+  const closedBarCount = currentCandles.length;
+  const unknownCloseCount = bars.filter((bar) => bar.is_closed == null).length;
+  const displayedBarTime = displayedChartBar?.timestamp_utc ? new Date(displayedChartBar.timestamp_utc) : null;
 
-  return <section className="market-analysis-page" dir="rtl" id="market-analysis-top" aria-label="داشبورد تحلیل بازار">
+  return <section className="market-analysis-page ma-institutional-v2" dir="rtl" id="market-analysis-top" aria-label="داشبورد تحلیل بازار">
     <div className="ma-page-header">
       <button className="ma-home-button" type="button" onClick={onGoDashboard} aria-label="بازگشت به داشبورد" title="داشبورد"><Icon name="home" size={18}/></button>
       <div className="ma-breadcrumb-tab"><strong>تحلیل بازار</strong><button type="button" onClick={onGoDashboard} aria-label="Close Market Analysis tab"><Icon name="close" size={12}/></button></div>
@@ -661,8 +737,8 @@ export function MarketAnalysisPage({ datasets, dataset, bars, backtests, latestR
     </div>
 
     <nav className="ma-tabbar" aria-label="Market analysis sections">
-      {ANALYSIS_TABS.map((tab) =>
-        <button key={tab} type="button" aria-current={activeTab === tab ? "page" : undefined} className={activeTab === tab ? "is-active" : ""} onClick={() => selectAnalysisTab(tab)}>{tab}</button>
+        {ANALYSIS_TABS.map((tab) =>
+        <button key={tab} type="button" aria-current={activeTab === tab ? "page" : undefined} className={activeTab === tab ? "is-active" : ""} onClick={() => selectAnalysisTab(tab)}>{ANALYSIS_TAB_LABELS[tab]}</button>
       )}
       <span className="ma-tabbar-spacer"/>
       <div className="ma-layout-actions">
@@ -684,7 +760,88 @@ export function MarketAnalysisPage({ datasets, dataset, bars, backtests, latestR
       </div>
     </nav>
 
-    <div className="ma-content-scroll">
+    <div className="ma-content-scroll maq-workspace">
+      <header className="maq-overview-heading">
+        <div className="maq-title-block">
+          <span className="maq-eyebrow">QUANTUMTRADE / MARKET INTELLIGENCE</span>
+          <h1>تحلیل چندبعدی بازار</h1>
+          <p>ساختار قیمت، مومنتوم، نوسان و مشارکت حجم بر پایهٔ کندل‌های بسته‌شده</p>
+        </div>
+        <div className="maq-dataset-meta">
+          <strong><bdi dir="ltr">{symbol}</bdi></strong>
+          <span>{dataset ? displayTimeframe(dataset.timeframe) : "بدون دیتاست"}</span>
+          <span className={`maq-source-badge${dataset?.classification === "SYNTHETIC" ? " is-synthetic" : ""}`}>{dataBadge}</span>
+          <span className="maq-source-badge">{closedBarCount.toLocaleString("en-US")} کندل بسته</span>
+        </div>
+      </header>
+
+      <section className="maq-chart-panel" aria-labelledby="maq-chart-title">
+        <div className="maq-chart-panel-header">
+          <div className="maq-chart-title-group">
+            <div className="maq-chart-title-line">
+              <span className={`maq-live-indicator${isLoadingBars ? " is-loading" : bars.length ? " is-connected" : " is-offline"}`} aria-hidden="true"/>
+              <h2 id="maq-chart-title">نمودار اصلی بازار</h2>
+              <bdi className="maq-symbol-chip" dir="ltr">{symbol} · {displayTimeframe(dataset?.timeframe)}</bdi>
+              <span className={`maq-source-badge${dataset?.classification === "SYNTHETIC" ? " is-synthetic" : ""}`}>{dataBadge}</span>
+            </div>
+            <p>نمودار OHLC تعاملی · ساختار بازار و نواحی ICT · حجم منطبق با منبع دیتاست</p>
+          </div>
+          <div className="maq-chart-actions">
+            <label className="maq-chart-style-control">
+              <span>نوع نمودار</span>
+              <select aria-label="نوع نمایش نمودار" value={chartStyle} onChange={(event) => setAnalysisChartStyle(event.target.value as ChartStyleKind)}>
+                <option value="candles">Candles</option>
+                <option value="hollow">Hollow</option>
+                <option value="heikin-ashi">Heikin-Ashi</option>
+                <option value="line">Line</option>
+                <option value="area">Area</option>
+              </select>
+            </label>
+            {hasMoreBars ? <button type="button" className="maq-secondary-action" onClick={onLoadOlderHistory} disabled={isLoadingOlderBars || isLoadingBars}>{isLoadingOlderBars ? "در حال دریافت…" : "دریافت تاریخچهٔ قدیمی‌تر"}</button> : null}
+            <button type="button" className="maq-secondary-action" onClick={() => { setChartHeight(492); setChartWidthPercent(100); }} title="بازگردانی ابعاد پیش‌فرض نمودار">بازنشانی اندازه</button>
+            <span className="maq-chart-size-label" dir="ltr">{Math.round(chartWidthPercent)}% · {Math.round(chartHeight)}px</span>
+          </div>
+        </div>
+        <div className="maq-price-strip" aria-label="آخرین اطلاعات قیمت">
+          <div className="maq-last-price"><span>{crosshairBar ? "قیمت نشانگر" : "آخرین قیمت"}</span><strong dir="ltr">{fmt(chartLastClose, priceDecimals)}</strong><b className={chartChange == null ? "is-muted" : chartChange >= 0 ? "is-green" : "is-red"} dir="ltr">{chartChange == null ? "—" : `${chartChange >= 0 ? "+" : ""}${fmt(chartChange, priceDecimals)} (${chartChangePct == null ? "—" : `${chartChangePct >= 0 ? "+" : ""}${fmt(chartChangePct, 2)}%`})`}</b></div>
+          <div className="maq-ohlc-strip" aria-label="Open high low close"><span>O <bdi dir="ltr">{fmt(n(displayedChartBar?.open), priceDecimals)}</bdi></span><span>H <bdi dir="ltr">{fmt(n(displayedChartBar?.high), priceDecimals)}</bdi></span><span>L <bdi dir="ltr">{fmt(n(displayedChartBar?.low), priceDecimals)}</bdi></span><span>C <bdi dir="ltr">{fmt(n(displayedChartBar?.close), priceDecimals)}</bdi></span></div>
+          <div className="maq-chart-provenance"><span>{volumeSourceLabel}</span><span>{closedBarCount.toLocaleString("en-US")} closed / {bars.length.toLocaleString("en-US")} loaded</span><span>{displayedBarTime && Number.isFinite(displayedBarTime.getTime()) ? `${displayedBarTime.toISOString().replace("T", " ").slice(0, 19)} UTC` : "زمان کندل نامشخص"}</span></div>
+        </div>
+        {isLoadingBars && bars.length === 0 ? (
+          <div className="maq-chart-state" role="status"><span className="maq-loading-ring"/><strong>در حال دریافت داده‌های نمودار</strong><small>در انتظار پاسخ سرویس Market Data…</small></div>
+        ) : bars.length > 0 ? (
+          <div className="maq-chart-width-container">
+            <div className="chart-shell maq-chart-shell" style={{ height: `${chartHeight}px`, width: `${chartWidthPercent}%`, minWidth: 0, maxWidth: "100%", marginInline: "auto" }}>
+              <MarketChart
+                bars={bars}
+                structureBars={confirmedBars}
+                volumeSource={volumeSource}
+                ariaLabel={`${symbol} ${displayTimeframe(dataset?.timeframe)} interactive OHLC chart with volume and market structure overlays`}
+                hasMoreHistory={hasMoreBars}
+                isLoadingOlderHistory={isLoadingOlderBars}
+                onLoadOlderHistory={onLoadOlderHistory}
+                indicators={indicators}
+                indicatorConfigs={indicatorConfigs}
+                signalMarkers={signalMarkers}
+                trades={trades}
+                height={chartHeight}
+                widthPercent={chartWidthPercent}
+                onHeightChange={setChartHeight}
+                onWidthChange={setChartWidthPercent}
+                chartStyle={analysisChartStyle}
+                activeLayerFlags={marketChartLayers}
+                showSessions={showSessions}
+                onCrosshairBar={setCrosshairBar}
+              />
+            </div>
+          </div>
+        ) : (
+          <div className="maq-chart-state" role="status"><Icon name="chart" size={28}/><strong>داده‌ای برای رسم نمودار وجود ندارد</strong><small>از تنظیمات صفحه یک Dataset معتبر انتخاب کنید یا ابتدا داده‌های بازار را بارگذاری کنید. هیچ کندل نمونه‌ای به‌جای دادهٔ واقعی ساخته نمی‌شود.</small></div>
+        )}
+        <div className="maq-chart-footnote"><span><b>منبع حجم:</b> {volumeSourceLabel}</span><span><b>وضعیت کندل:</b> {unknownCloseCount ? `${unknownCloseCount.toLocaleString("en-US")} کندل با وضعیت بسته‌شدن نامشخص؛ در محاسبات تحلیل وارد نشده‌اند.` : "محاسبات فقط بر اساس کندل‌های تأییدشده انجام می‌شود."}</span><span><b>لایه‌ها:</b> Market Structure · ICT Zones · Volume Profile</span></div>
+      </section>
+
+
       <div className="ma-kpi-grid" aria-label="Market overview metrics">
         <article className="ma-card ma-bias-card" id="ma-kpi-bias">
           <div className="ma-card-label"><span className="ma-label-icon is-gold"><Icon name="shield" size={13}/></span>سوگیری بازار</div>
@@ -772,16 +929,17 @@ export function MarketAnalysisPage({ datasets, dataset, bars, backtests, latestR
               <div className="ma-profile-level is-val" style={{ top: profileTop(levels.val) }}><span>VAL: {fmt(levels.val, priceDecimals)}</span></div>
             </> : null}
           </div>
-          <div className="ma-profile-footer"><span>{useTpoProfile ? "TPO · OHLC range allocation" : `Volume-at-price · ${analytics?.volumeSource === "real_volume" ? "real volume" : analytics?.volumeSource === "tick_volume" ? "tick volume" : "mixed source"} · OHLC proxy`}</span><span>{levels ? `${profileMode.toUpperCase()} · ${fmtCompact(levels.total)} units` : "No profile levels"}</span></div>
+          <div className="ma-profile-footer"><span>{useTpoProfile ? "TPO · OHLC range allocation" : `Volume-at-price · ${analytics?.volumeSource ?? "UNAVAILABLE"} · OHLC allocation proxy`}</span><span>{levels ? `${profileMode.toUpperCase()} · ${fmtCompact(levels.total)} units` : "No profile levels"}</span></div>
         </article>
 
         <article className="ma-card ma-insights-card" id="ma-insights">
           <CardHeader title="Key Insights" icon="lightbulb" action="View Details" onAction={() => selectAnalysisTab("Key Levels")}/>
           <div className="ma-insight-list">
-            <div className="ma-insight-item"><span className={`ma-insight-icon ${closeVsPoc == null ? "is-blue" : closeVsPoc ? "is-green" : "is-orange"}`}><Icon name={closeVsPoc == null ? "info" : closeVsPoc ? "check" : "warning"} size={18}/></span><div><strong>{closeVsPoc == null ? "POC level unavailable" : closeVsPoc ? "Price holding above POC" : "Price trading below POC"}</strong><small>{levels ? (closeVsPoc ? "Shows buyer strength" : `Last close ${fmt(lastClose, priceDecimals)} · POC ${fmt(levels.poc, priceDecimals)}`) : "A volume profile is required to evaluate POC."}</small></div></div>
-            <div className="ma-insight-item"><span className="ma-insight-icon is-orange"><Icon name="warning" size={18}/></span><div><strong>{levels ? "Watch for liquidity sweep" : "Liquidity levels unavailable"}</strong><small>{levels ? `Above ${fmt(levels.vah, priceDecimals)}` : "No valid value-area boundary is available."}</small></div></div>
-            <div className="ma-insight-item"><span className="ma-insight-icon is-blue"><Icon name="info" size={18}/></span><div><strong title={analytics?.fvg ? `Detected ${new Date(analytics.fvg.time).toLocaleString("en-GB")}` : "No three-candle gap found in the recent data window"}>{analytics?.fvg ? "Recent FVG detected" : "No recent FVG detected"}</strong><small>{analytics?.fvg ? `${analytics.fvg.direction === "bullish" ? "Bullish" : "Bearish"} · ${fmt(analytics.fvg.lower, priceDecimals)} – ${fmt(analytics.fvg.upper, priceDecimals)}` : "Three-candle gap check · latest 40 bars."}</small></div></div>
+            <div className="ma-insight-item"><span className={`ma-insight-icon ${closeVsPoc == null ? "is-blue" : closeVsPoc ? "is-green" : "is-orange"}`}><Icon name={closeVsPoc == null ? "info" : closeVsPoc ? "check" : "warning"} size={18}/></span><div><strong>{closeVsPoc == null ? "POC level unavailable" : closeVsPoc ? `Price above ${useTpoProfile ? "TPO POC" : "Volume POC proxy"}` : `Price below ${useTpoProfile ? "TPO POC" : "Volume POC proxy"}`}</strong><small>{levels ? `Last close ${fmt(lastClose, priceDecimals)} · POC ${fmt(levels.poc, priceDecimals)}` : "A valid profile is required to evaluate POC."}</small></div></div>
+            <div className="ma-insight-item"><span className={`ma-insight-icon ${insideValueArea == null ? "is-blue" : insideValueArea ? "is-green" : "is-orange"}`}><Icon name={insideValueArea == null ? "info" : insideValueArea ? "check" : "warning"} size={18}/></span><div><strong>{insideValueArea == null ? "Value Area unavailable" : insideValueArea ? "Price inside Value Area" : lastClose != null && levels && lastClose > levels.vah ? "Price above Value Area" : "Price below Value Area"}</strong><small>{levels ? `VAL ${fmt(levels.val, priceDecimals)} · VAH ${fmt(levels.vah, priceDecimals)}` : "A valid profile is required to calculate VAH / VAL."}</small></div></div>
+            <div className="ma-insight-item"><span className="ma-insight-icon is-blue"><Icon name="info" size={18}/></span><div><strong title={analytics?.fvg ? `Detected ${new Date(analytics.fvg.time).toLocaleString("en-GB")}` : "No unmitigated three-candle gap found in the recent data window"}>{analytics?.fvg ? `${analytics.fvg.mitigation === "partial" ? "Partially mitigated" : "Unmitigated"} FVG` : "No active FVG detected"}</strong><small>{analytics?.fvg ? `${analytics.fvg.direction === "bullish" ? "Bullish" : "Bearish"} · ${fmt(analytics.fvg.lower, priceDecimals)} – ${fmt(analytics.fvg.upper, priceDecimals)}` : "Three-candle gap check · latest 80 closed bars; fully mitigated zones excluded."}</small></div></div>
             <div className="ma-insight-item"><span className="ma-insight-icon is-purple"><Icon name="star" size={18}/></span><div><strong>{sentimentTone === "unavailable" ? "Market sentiment unavailable" : `Market sentiment ${sentimentTone}`}</strong><small>{sentiment == null ? "Volume/candle data is not available." : `${fmt(sentiment, 0)}% bullish · ${analytics?.volumesAvailable ? "volume-weighted proxy" : "equal-weight count proxy"}`}</small></div></div>
+            <div className="ma-insight-item"><span className="ma-insight-icon is-blue"><Icon name="chart" size={18}/></span><div><strong>{signalMarkers.length ? `${signalMarkers.length} strategy signal markers loaded` : "No strategy signal markers"}</strong><small>{signalMarkers.length ? "Markers are linked to the active dataset and current strategy version." : "No matching signal calculation is loaded for this dataset and strategy. This is not a NO_SIGNAL engine decision."}</small></div></div>
           </div>
         </article>
       </div>
@@ -798,11 +956,11 @@ export function MarketAnalysisPage({ datasets, dataset, bars, backtests, latestR
             </select>
           </div>
           {orderFlowMode === "footprint" || orderFlowMode === "imbalance" ? <div className="ma-orderflow-unavailable"><Icon name="layers" size={23}/><strong>{orderFlowMode === "footprint" ? "Footprint data unavailable" : "Bid/Ask imbalance unavailable"}</strong><span>این Dataset فقط OHLC و حجم تجمیعی دارد؛ Tick Bid/Ask یا Level‑2 برای محاسبه‌ی Footprint و Imbalance متصل نیست.</span></div> : <div className="ma-orderflow-metrics">
-            <div className="ma-flow-metric"><span>{orderFlowMode === "delta" ? "Delta · Last 14 Bars*" : "CVD · Recent 14 Bars*"}</span><strong className={(analytics?.deltaWindow ?? 0) >= 0 ? "is-green" : "is-red"}>{fmtCompact(analytics?.deltaWindow)}</strong><small>{analytics?.volumesAvailable ? `${fmt(analytics.deltaWindowShare, 0)}% net directional share` : "Equal-weight candle-count proxy"}</small><Sparkline values={orderFlowMode === "delta" ? (analytics?.directionalFlow.slice(-14) ?? []) : (analytics?.cumulativeDeltaSeries ?? [])} fill/></div>
-            <div className="ma-flow-metric"><span>{orderFlowMode === "delta" ? "Cumulative Delta Proxy*" : "CVD · 80-bar Window*"}</span><strong className={(analytics?.cumulativeDelta ?? 0) >= 0 ? "is-green" : "is-red"}>{fmtCompact(analytics?.cumulativeDelta)}</strong><small>Last {Math.min(80, currentCandles.length)} bars · signed proxy</small><Sparkline values={analytics?.cumulativeDeltaSeries.slice(-28) ?? []} fill/></div>
+            <div className="ma-flow-metric"><span>{orderFlowMode === "delta" ? "Signed Delta Proxy · 14 Bars" : "Cumulative Delta Proxy · Full Window"}</span><strong className={((orderFlowMode === "delta" ? analytics?.deltaWindow : analytics?.cumulativeDelta) ?? 0) >= 0 ? "is-green" : "is-red"}>{fmtCompact(orderFlowMode === "delta" ? analytics?.deltaWindow : analytics?.cumulativeDelta)}</strong><small>{analytics?.volumesAvailable ? `${fmt(analytics.deltaWindowShare, 0)}% net directional share` : "Equal-weight candle-count proxy"}</small><Sparkline values={orderFlowMode === "delta" ? (analytics?.directionalFlow.slice(-14) ?? []) : (analytics?.cumulativeDeltaSeries ?? [])} fill/></div>
+            <div className="ma-flow-metric"><span>{orderFlowMode === "delta" ? "Cumulative Delta Proxy · Full Window" : "14-bar CVD Change"}</span><strong className={((orderFlowMode === "delta" ? analytics?.cumulativeDelta : analytics?.deltaWindow) ?? 0) >= 0 ? "is-green" : "is-red"}>{fmtCompact(orderFlowMode === "delta" ? analytics?.cumulativeDelta : analytics?.deltaWindow)}</strong><small>Last {Math.min(80, currentCandles.length)} closed bars · signed candle proxy</small><Sparkline values={analytics?.cumulativeDeltaSeries.slice(-28) ?? []} fill/></div>
             <div className="ma-flow-metric ma-flow-donut"><span>Up / Down Volume Proxy*</span><Donut value={analytics?.buySellShare ?? null} size={69} color="#10B981" label="buy volume proxy"/><small>{analytics?.buySellShare == null ? "Unavailable" : `${fmt(analytics.buySellShare, 0)}% up · ${fmt(100 - analytics.buySellShare, 0)}% down · ${analytics.volumesAvailable ? "bar volume" : "bar count"}`}</small></div>
           </div>}
-          {showProvenance ? <div className="ma-method-note">* جهت کندل فقط یک Proxy حجمی است؛ Delta و CVD واقعی به Bid/Ask Tick Data نیاز دارند.</div> : null}
+          <div className="ma-method-note">ESTIMATED · جهت کندل و حجم تجمیعی، Delta/CVD واقعی مبتنی بر Bid/Ask نیستند. Footprint و Imbalance تا زمان اتصال Tick Bid/Ask یا Level‑2 غیرفعال می‌مانند.</div>
         </article>
 
         <article className="ma-card ma-correlation-matrix-card" id="ma-correlation">

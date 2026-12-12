@@ -106,6 +106,7 @@ export type ChartEventMarker = {
 
 type ChartProps = {
   bars: MarketBar[];
+  structureBars?: MarketBar[];
   volumeSource: VolumeSourceKind;
   liveBar?: MarketBar | null;
   ariaLabel: string;
@@ -291,6 +292,7 @@ function buildPositionShape(
 
 export function MarketChart({
   bars,
+  structureBars,
   volumeSource,
   liveBar = null,
   ariaLabel,
@@ -372,13 +374,13 @@ export function MarketChart({
   );
 
   const structureSnapshot = useMemo(
-    () => (activeLayerFlags && (activeLayerFlags.marketStructure || activeLayerFlags.ictZones) ? detectChartStructures(bars) : null),
-    [bars, activeLayerFlags],
+    () => (activeLayerFlags && (activeLayerFlags.marketStructure || activeLayerFlags.ictZones) ? detectChartStructures(structureBars ?? bars) : null),
+    [bars, structureBars, activeLayerFlags],
   );
 
   const vpSnapshot = useMemo(
-    () => (activeLayerFlags?.volumeProfile ? computeVolumeProfile(bars, volumeSource ?? "tick_volume", { binCount: 20, maxSampleBars: 70 }) : null),
-    [bars, volumeSource, activeLayerFlags?.volumeProfile],
+    () => (activeLayerFlags?.volumeProfile ? computeVolumeProfile(structureBars ?? bars, volumeSource ?? "tick_volume", { binCount: 20, maxSampleBars: 70 }) : null),
+    [bars, structureBars, volumeSource, activeLayerFlags?.volumeProfile],
   );
 
   const sessionBands = useMemo(

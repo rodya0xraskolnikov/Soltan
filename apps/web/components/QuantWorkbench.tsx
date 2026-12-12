@@ -1391,7 +1391,18 @@ export default function QuantWorkbench() {
             <MarketAnalysisPage
               datasets={datasets}
               dataset={selectedDataset}
-              bars={bars}
+              bars={chartBars}
+              volumeSource={datasetVolumeSource}
+              isLoadingBars={isLoadingBars}
+              hasMoreBars={hasMoreBars && !isReplay}
+              isLoadingOlderBars={isLoadingOlderBars}
+              onLoadOlderHistory={() => { if (selectedDataset && !isReplay) void loadOlderBars(selectedDataset.id); }}
+              indicators={isReplay ? [] : effectiveDashboardIndicators}
+              indicatorConfigs={indicatorConfigs}
+              signalMarkers={!isReplay && selectedDataset && signalMarkersDatasetId === selectedDataset.id && signalMarkersStrategySignature === JSON.stringify(buildStrategy()) ? signalMarkers : []}
+              trades={!isReplay && latestRun && selectedDataset && latestRun.dataset_id === selectedDataset.id && latestRunStrategySignature === JSON.stringify(buildStrategy()) ? trades : (!isReplay && selectedLiveSession?.latest_dataset_id === selectedDatasetId ? liveChartTrades : [])}
+              chartStyle={chartStyle}
+              showSessions={showSessions}
               backtests={backtests}
               latestRun={latestRun}
               equity={equity}
@@ -1433,8 +1444,7 @@ export default function QuantWorkbench() {
                 previewMode={showReferencePreview}
                 activeTimeframeOverride={showReferencePreview ? previewTimeframe : undefined}
                 chartStyle={chartStyle}
-                onChartStyleChange={setChartStyle}
-                onAlertsChange={setChartAlerts}
+                  onAlertsChange={setChartAlerts}
                 currentPrice={showReferencePreview ? 2710.81 : liveFeedConnection === "CONNECTED" && activeLiveQuote?.state === "QUOTE_AVAILABLE" ? (Number(activeLiveQuote.last ?? activeLiveQuote.bid) || null) : bars.length ? Number(bars[bars.length - 1].close) : null}
                 selectedIndicators={selectedIndicators}
                 onToggleIndicator={toggleChartIndicator}

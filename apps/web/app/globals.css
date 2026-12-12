@@ -12103,3 +12103,786 @@ html[data-theme="light"] .reference-terminal .terminal-mobile-nav button.is-acti
     min-height: 0 !important;
   }
 }
+
+/* ========================================================================== */
+/* Market Analysis · Institutional workbench v2                              */
+/* Deliberately page-scoped: does not alter dashboard or other terminal tabs. */
+/* ========================================================================== */
+.reference-terminal .reference-page-content.is-market-analysis-page {
+  width: 100%;
+  min-width: 0;
+  height: auto !important;
+  min-height: 0 !important;
+  margin-top: 10px;
+  padding: 0 0 28px !important;
+  overflow: visible !important;
+}
+.reference-terminal .market-analysis-page.ma-institutional-v2 {
+  --maq-bg: #0A111A;
+  --maq-panel: #0D1722;
+  --maq-panel-raised: #111D2A;
+  --maq-panel-inset: #09121C;
+  --maq-border: #263545;
+  --maq-divider: #1D2B39;
+  --maq-text: #E5EDF5;
+  --maq-secondary: #A7B5C4;
+  --maq-muted: #748596;
+  --maq-blue: #68A9F5;
+  --maq-teal: #35B99A;
+  --maq-green: #35BC91;
+  --maq-red: #DC7880;
+  --maq-gold: #CFB16D;
+  display: grid;
+  grid-template-rows: 38px 42px auto;
+  width: 100%;
+  height: auto !important;
+  min-height: calc(100dvh - 150px);
+  max-width: none;
+  overflow: visible !important;
+  border: 1px solid #223140;
+  border-radius: 10px;
+  color: var(--maq-text);
+  background: linear-gradient(180deg, #0B141E 0%, #09121B 100%);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, .18);
+  isolation: isolate;
+  font-family: "Vazirmatn Variable", Vazirmatn, sans-serif;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+.reference-terminal .market-analysis-page.ma-institutional-v2 .ma-page-header,
+.reference-terminal .market-analysis-page.ma-institutional-v2 .ma-tabbar {
+  min-width: 0;
+  border-color: var(--maq-divider);
+  background: #0C1621;
+  box-shadow: none;
+}
+.reference-terminal .market-analysis-page.ma-institutional-v2 .ma-page-header { padding-inline: 8px; }
+.reference-terminal .market-analysis-page.ma-institutional-v2 .ma-home-button {
+  color: var(--maq-secondary);
+  border-color: var(--maq-divider);
+}
+.reference-terminal .market-analysis-page.ma-institutional-v2 .ma-home-button:hover { color: var(--maq-text); background: #142231; }
+.reference-terminal .market-analysis-page.ma-institutional-v2 .ma-breadcrumb-tab {
+  height: 29px;
+  margin-inline: 8px 0;
+  padding-inline: 10px;
+  border: 1px solid #2B3C4C;
+  border-radius: 6px;
+  color: var(--maq-text);
+  background: #13202C;
+  box-shadow: none;
+  font-size: 11px;
+}
+.reference-terminal .market-analysis-page.ma-institutional-v2 .ma-breadcrumb-tab button { color: var(--maq-muted); }
+.reference-terminal .market-analysis-page.ma-institutional-v2 .ma-tabbar { gap: 4px; padding-inline: 10px; }
+.reference-terminal .market-analysis-page.ma-institutional-v2 .ma-tabbar > button {
+  height: 32px;
+  padding-inline: 12px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  color: var(--maq-secondary);
+  background: transparent;
+  box-shadow: none;
+  font-family: "Vazirmatn Variable", Vazirmatn, sans-serif;
+  font-size: 11px;
+  font-weight: 500;
+}
+.reference-terminal .market-analysis-page.ma-institutional-v2 .ma-tabbar > button:hover { color: var(--maq-text); background: #142231; }
+.reference-terminal .market-analysis-page.ma-institutional-v2 .ma-tabbar > button.is-active {
+  border-color: #355A78;
+  color: #EAF3FC;
+  background: #18324A;
+  box-shadow: inset 0 -2px 0 #5D9BCF;
+}
+.reference-terminal .market-analysis-page.ma-institutional-v2 .ma-tabbar > button.is-active::after { display: none; }
+.reference-terminal .market-analysis-page.ma-institutional-v2 .ma-save-button {
+  height: 29px;
+  border: 1px solid #466A83;
+  border-radius: 6px;
+  color: #E7F1F8;
+  background: #1A3A51;
+  box-shadow: none;
+  font: 600 10px "Vazirmatn Variable", Vazirmatn, sans-serif;
+}
+.reference-terminal .market-analysis-page.ma-institutional-v2 .ma-settings-button { color: var(--maq-secondary); }
+.reference-terminal .market-analysis-page.ma-institutional-v2 .ma-settings-button:hover,
+.reference-terminal .market-analysis-page.ma-institutional-v2 .ma-settings-button.is-active { border-color: var(--maq-border); color: var(--maq-text); background: #172635; }
+.reference-terminal .market-analysis-page.ma-institutional-v2 .ma-settings-popover {
+  border-color: #33475A;
+  border-radius: 8px;
+  background: #101C28;
+  box-shadow: 0 14px 34px rgba(0,0,0,.4);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+.reference-terminal .market-analysis-page.ma-institutional-v2 .ma-content-scroll.maq-workspace {
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+  min-height: 0;
+  padding: 15px;
+  overflow: visible;
+  scrollbar-color: #34495C transparent;
+}
+.reference-terminal .market-analysis-page.ma-institutional-v2 .maq-overview-heading {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 18px;
+  min-width: 0;
+  padding: 1px 2px 2px;
+}
+.reference-terminal .market-analysis-page.ma-institutional-v2 .maq-title-block { min-width: 0; }
+.reference-terminal .market-analysis-page.ma-institutional-v2 .maq-eyebrow {
+  display: block;
+  margin-bottom: 4px;
+  color: #7291A9;
+  font: 600 8px/1.3 Inter, sans-serif;
+  letter-spacing: 1.2px;
+  direction: ltr;
+  text-align: right;
+}
+.reference-terminal .market-analysis-page.ma-institutional-v2 .maq-title-block h1 {
+  margin: 0;
+  color: var(--maq-text);
+  font-size: 19px;
+  line-height: 1.45;
+  font-weight: 700;
+}
+.reference-terminal .market-analysis-page.ma-institutional-v2 .maq-title-block p {
+  margin: 3px 0 0;
+  color: var(--maq-muted);
+  font-size: 10px;
+  line-height: 1.7;
+}
+.reference-terminal .market-analysis-page.ma-institutional-v2 .maq-dataset-meta {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  gap: 7px;
+  min-width: 0;
+  color: var(--maq-muted);
+  font-size: 9px;
+}
+.reference-terminal .market-analysis-page.ma-institutional-v2 .maq-dataset-meta > strong {
+  color: var(--maq-text);
+  font: 650 12px Inter, sans-serif;
+}
+.reference-terminal .market-analysis-page.ma-institutional-v2 .maq-source-badge {
+  display: inline-flex;
+  align-items: center;
+  min-height: 21px;
+  padding: 2px 7px;
+  border: 1px solid #2C4051;
+  border-radius: 5px;
+  color: #9EB2C3;
+  background: #111D28;
+  font: 600 8px/1.3 Inter, "Vazirmatn Variable", sans-serif;
+  white-space: nowrap;
+}
+.reference-terminal .market-analysis-page.ma-institutional-v2 .maq-source-badge.is-synthetic {
+  border-color: #65573B;
+  color: #D7BC7B;
+  background: #282318;
+}
+.reference-terminal .market-analysis-page.ma-institutional-v2 .ma-kpi-grid {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 10px;
+  min-width: 0;
+}
+.reference-terminal .market-analysis-page.ma-institutional-v2 .ma-card {
+  min-width: 0;
+  min-height: 0;
+  padding: 12px 13px;
+  overflow: hidden;
+  border: 1px solid var(--maq-border);
+  border-radius: 8px;
+  color: var(--maq-text);
+  background: var(--maq-panel);
+  box-shadow: 0 2px 7px rgba(0,0,0,.13);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  transition: border-color 140ms ease, background 140ms ease;
+}
+.reference-terminal .market-analysis-page.ma-institutional-v2 .ma-card:hover {
+  border-color: #38536A;
+  background: #101C28;
+  box-shadow: 0 2px 7px rgba(0,0,0,.13);
+}
+.reference-terminal .market-analysis-page.ma-institutional-v2 .ma-card-header h2,
+.reference-terminal .market-analysis-page.ma-institutional-v2 .ma-card-label {
+  color: var(--maq-text);
+  font-family: "Vazirmatn Variable", Vazirmatn, sans-serif;
+  font-size: 12px;
+  font-weight: 650;
+  line-height: 1.5;
+}
+.reference-terminal .market-analysis-page.ma-institutional-v2 .ma-card-header button {
+  color: #79B5E5;
+  font-family: "Vazirmatn Variable", Vazirmatn, sans-serif;
+  font-size: 10px;
+}
+.reference-terminal .market-analysis-page.ma-institutional-v2 .ma-card-icon,
+.reference-terminal .market-analysis-page.ma-institutional-v2 .ma-label-icon { color: #7FA9CA; }
+.reference-terminal .market-analysis-page.ma-institutional-v2 .ma-bull-icon,
+.reference-terminal .market-analysis-page.ma-institutional-v2 .ma-metric-orb.is-blue {
+  border: 1px solid #2B4A5D;
+  color: #63B9B0;
+  background: #142B34;
+  box-shadow: none;
+}
+.reference-terminal .market-analysis-page.ma-institutional-v2 .ma-bull-icon svg { filter: none; }
+.reference-terminal .market-analysis-page.ma-institutional-v2 .ma-bias-copy strong { font-size: 21px; letter-spacing: -.3px; }
+.reference-terminal .market-analysis-page.ma-institutional-v2 .ma-bias-copy small,
+.reference-terminal .market-analysis-page.ma-institutional-v2 .ma-kpi-main small,
+.reference-terminal .market-analysis-page.ma-institutional-v2 .ma-trend-legend span,
+.reference-terminal .market-analysis-page.ma-institutional-v2 .ma-kpi-subtitle { color: var(--maq-secondary); font-size: 9px; }
+.reference-terminal .market-analysis-page.ma-institutional-v2 .ma-trend-legend b,
+.reference-terminal .market-analysis-page.ma-institutional-v2 .ma-kpi-main small b { color: var(--maq-text); }
+.reference-terminal .market-analysis-page.ma-institutional-v2 .ma-kpi-main strong { font-size: 20px; }
+.reference-terminal .market-analysis-page.ma-institutional-v2 .ma-corr-kpi > strong { color: var(--maq-text); font-size: 23px; }
+.reference-terminal .market-analysis-page.ma-institutional-v2 .is-green { color: var(--maq-green) !important; }
+.reference-terminal .market-analysis-page.ma-institutional-v2 .is-red { color: var(--maq-red) !important; }
+.reference-terminal .market-analysis-page.ma-institutional-v2 .is-cyan { color: #75B7D7 !important; }
+.reference-terminal .market-analysis-page.ma-institutional-v2 .is-gold { color: var(--maq-gold) !important; }
+.reference-terminal .market-analysis-page.ma-institutional-v2 .is-muted { color: var(--maq-muted) !important; }
+
+/* The chart is the primary workspace surface, not a row of secondary cards. */
+.reference-terminal .market-analysis-page.ma-institutional-v2 .maq-chart-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  min-width: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid #2A3B4B;
+  border-radius: 9px;
+  background: #0B141E;
+  box-shadow: 0 3px 10px rgba(0,0,0,.16);
+}
+.reference-terminal .market-analysis-page.ma-institutional-v2 .maq-chart-panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  min-height: 54px;
+  padding: 9px 13px;
+  border-bottom: 1px solid var(--maq-divider);
+  background: #101B27;
+}
+.reference-terminal .market-analysis-page.ma-institutional-v2 .maq-chart-title-group { min-width: 0; }
+.reference-terminal .market-analysis-page.ma-institutional-v2 .maq-chart-title-line {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+}
+.reference-terminal .market-analysis-page.ma-institutional-v2 .maq-chart-title-line h2 {
+  margin: 0;
+  color: var(--maq-text);
+  font-size: 13px;
+  font-weight: 700;
+}
+.reference-terminal .market-analysis-page.ma-institutional-v2 .maq-chart-title-group p {
+  margin: 3px 0 0;
+  color: var(--maq-muted);
+  font-size: 9px;
+}
+.reference-terminal .market-analysis-page.ma-institutional-v2 .maq-live-indicator {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #4E9CA0;
+  box-shadow: 0 0 0 3px rgba(78,156,160,.12);
+}
+.reference-terminal .market-analysis-page.ma-institutional-v2 .maq-symbol-chip {
+  padding: 3px 7px;
+  border: 1px solid #31465A;
+  border-radius: 4px;
+  color: #AFC1D0;
+  background: #0D1823;
+  font: 600 9px Inter, sans-serif;
+}
+.reference-terminal .market-analysis-page.ma-institutional-v2 .maq-chart-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 7px;
+  flex: 0 0 auto;
+}
+.reference-terminal .market-analysis-page.ma-institutional-v2 .maq-secondary-action {
+  min-height: 28px;
+  padding: 4px 9px;
+  border: 1px solid #304658;
+  border-radius: 5px;
+  color: #B5C5D1;
+  background: #12202C;
+  font: 500 9px "Vazirmatn Variable", Vazirmatn, sans-serif;
+}
+.reference-terminal .market-analysis-page.ma-institutional-v2 .maq-secondary-action:hover:not(:disabled) {
+  border-color: #51718B;
+  color: #ECF4FA;
+  background: #182B3B;
+}
+.reference-terminal .market-analysis-page.ma-institutional-v2 .maq-secondary-action:disabled { opacity: .48; cursor: not-allowed; }
+.reference-terminal .market-analysis-page.ma-institutional-v2 .maq-chart-size-label {
+  color: var(--maq-muted);
+  font: 8px Inter, sans-serif;
+  white-space: nowrap;
+}
+.reference-terminal .market-analysis-page.ma-institutional-v2 .maq-price-strip {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
+  min-height: 42px;
+  padding: 6px 13px;
+  border-bottom: 1px solid #1B2A38;
+  background: #0C1721;
+}
+.reference-terminal .market-analysis-page.ma-institutional-v2 .maq-last-price {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+}
+.reference-terminal .market-analysis-page.ma-institutional-v2 .maq-last-price > span,
+.reference-terminal .market-analysis-page.ma-institutional-v2 .maq-ohlc-strip,
+.reference-terminal .market-analysis-page.ma-institutional-v2 .maq-chart-provenance {
+  color: var(--maq-muted);
+  font-size: 9px;
+}
+.reference-terminal .market-analysis-page.ma-institutional-v2 .maq-last-price > strong {
+  color: #E5EDF5;
+  font: 700 16px Inter, sans-serif;
+  letter-spacing: -.2px;
+}
+.reference-terminal .market-analysis-page.ma-institutional-v2 .maq-last-price > b {
+  font: 600 9px Inter, sans-serif;
+}
+.reference-terminal .market-analysis-page.ma-institutional-v2 .maq-ohlc-strip {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 11px;
+  direction: ltr;
+}
+.reference-terminal .market-analysis-page.ma-institutional-v2 .maq-ohlc-strip bdi { color: #B8C6D3; font: 500 9px Inter, sans-serif; }
+.reference-terminal .market-analysis-page.ma-institutional-v2 .maq-chart-provenance {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-inline-start: auto;
+  direction: ltr;
+  font: 8px Inter, sans-serif;
+}
+.reference-terminal .market-analysis-page.ma-institutional-v2 .maq-chart-provenance span + span::before {
+  display: inline-block;
+  width: 3px;
+  height: 3px;
+  margin: 0 7px 2px 0;
+  border-radius: 50%;
+  background: #536779;
+  content: "";
+}
+.reference-terminal .market-analysis-page.ma-institutional-v2 .maq-chart-width-container {
+  width: 100%;
+  min-width: 0;
+  padding: 10px 12px 2px;
+  background: #0A131D;
+}
+.reference-terminal .market-analysis-page.ma-institutional-v2 .chart-shell.maq-chart-shell {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 320px !important;
+  min-height: 320px;
+  max-width: 100%;
+  overflow: hidden;
+  border: 1px solid #223443;
+  border-radius: 7px;
+  background: #08111A;
+  box-shadow: none;
+}
+.reference-terminal .market-analysis-page.ma-institutional-v2 .maq-chart-shell .chart-drawing-toolbar {
+  top: 8px;
+  right: 8px;
+  left: 8px;
+  display: flex;
+  min-height: 34px;
+  max-width: calc(100% - 16px);
+  flex-wrap: wrap;
+  gap: 3px;
+  padding: 3px 5px;
+  overflow: hidden;
+  border: 1px solid rgba(54,75,93,.86);
+  border-radius: 6px;
+  background: rgba(12,23,34,.91);
+  box-shadow: 0 2px 6px rgba(0,0,0,.18);
+  -webkit-backdrop-filter: blur(5px);
+  backdrop-filter: blur(5px);
+}
+.reference-terminal .market-analysis-page.ma-institutional-v2 .maq-chart-shell .chart-drawing-toolbar button {
+  width: 27px;
+  min-width: 27px;
+  height: 26px;
+  min-height: 26px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  color: #9BACBA;
+  background: transparent;
+}
+.reference-terminal .market-analysis-page.ma-institutional-v2 .maq-chart-shell .chart-drawing-toolbar button:hover,
+.reference-terminal .market-analysis-page.ma-institutional-v2 .maq-chart-shell .chart-drawing-toolbar button.is-active {
+  border-color: #34516A;
+  color: #DDEAF5;
+  background: #172B3B;
+}
+.reference-terminal .market-analysis-page.ma-institutional-v2 .maq-chart-shell .chart-volume-source,
+.reference-terminal .market-analysis-page.ma-institutional-v2 .maq-chart-shell .chart-drawing-feedback { color: #91A8B9; font-size: 8px; }
+.reference-terminal .market-analysis-page.ma-institutional-v2 .maq-chart-shell .chart-surface {
+  display: block;
+  flex: 1 1 auto;
+  width: 100%;
+  height: auto;
+  min-height: 0;
+  background: #08111A;
+}
+.reference-terminal .market-analysis-page.ma-institutional-v2 .maq-chart-shell .chart-resize-handle {
+  display: grid;
+  flex: 0 0 10px;
+  height: 10px;
+  place-items: center;
+  border-top: 1px solid #20313F;
+  background: #0E1A25;
+  cursor: ns-resize;
+}
+.reference-terminal .market-analysis-page.ma-institutional-v2 .maq-chart-shell .chart-resize-handle span {
+  width: 40px;
+  height: 2px;
+  border-radius: 2px;
+  background: #587186;
+}
+.reference-terminal .market-analysis-page.ma-institutional-v2 .maq-chart-shell .chart-resize-corner {
+  right: 4px;
+  bottom: 10px;
+  border-color: #6B8294;
+  opacity: .72;
+}
+.reference-terminal .market-analysis-page.ma-institutional-v2 .maq-chart-state {
+  display: grid;
+  min-height: 330px;
+  place-content: center;
+  justify-items: center;
+  gap: 9px;
+  padding: 28px;
+  color: var(--maq-muted);
+  text-align: center;
+  background: #0A131D;
+}
+.reference-terminal .market-analysis-page.ma-institutional-v2 .maq-chart-state strong { color: var(--maq-text); font-size: 13px; }
+.reference-terminal .market-analysis-page.ma-institutional-v2 .maq-chart-state small { max-width: 520px; color: var(--maq-muted); font-size: 10px; line-height: 1.8; }
+.reference-terminal .market-analysis-page.ma-institutional-v2 .maq-loading-ring {
+  width: 24px;
+  height: 24px;
+  border: 2px solid #30485B;
+  border-top-color: #6EA9D6;
+  border-radius: 50%;
+  animation: maq-spin .8s linear infinite;
+}
+@keyframes maq-spin { to { transform: rotate(360deg); } }
+.reference-terminal .market-analysis-page.ma-institutional-v2 .maq-chart-footnote {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 17px;
+  padding: 7px 13px 9px;
+  border-top: 1px solid #1B2A38;
+  color: var(--maq-muted);
+  background: #0C1721;
+  font-size: 8px;
+  line-height: 1.7;
+}
+.reference-terminal .market-analysis-page.ma-institutional-v2 .maq-chart-footnote b { color: #AFC0CE; font-weight: 600; }
+
+/* The analysis rows remain information-dense, but every module gets a readable width. */
+.reference-terminal .market-analysis-page.ma-institutional-v2 .ma-main-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.16fr) minmax(0, 1fr) minmax(290px, .90fr);
+  gap: 11px;
+  min-width: 0;
+  align-items: stretch;
+}
+.reference-terminal .market-analysis-page.ma-institutional-v2 .ma-secondary-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(250px, 1.1fr) minmax(210px, .82fr) minmax(230px, .95fr);
+  gap: 11px;
+  min-width: 0;
+  align-items: stretch;
+}
+.reference-terminal .market-analysis-page.ma-institutional-v2 .ma-timeframe-card,
+.reference-terminal .market-analysis-page.ma-institutional-v2 .ma-profile-card,
+.reference-terminal .market-analysis-page.ma-institutional-v2 .ma-insights-card,
+.reference-terminal .market-analysis-page.ma-institutional-v2 .ma-orderflow-card,
+.reference-terminal .market-analysis-page.ma-institutional-v2 .ma-correlation-matrix-card,
+.reference-terminal .market-analysis-page.ma-institutional-v2 .ma-sentiment-card,
+.reference-terminal .market-analysis-page.ma-institutional-v2 .ma-calendar-card,
+.reference-terminal .market-analysis-page.ma-institutional-v2 .ma-performance-card,
+.reference-terminal .market-analysis-page.ma-institutional-v2 .ma-top-strategies-card {
+  min-height: 0;
+  height: auto;
+}
+.reference-terminal .market-analysis-page.ma-institutional-v2 .ma-timeframe-column {
+  min-width: 0;
+  padding: 8px 9px;
+  border-color: #263746;
+  background: #0B1620;
+}
+.reference-terminal .market-analysis-page.ma-institutional-v2 .ma-timeframe-column h3 { color: #C4D0DC; font-size: 11px; }
+.reference-terminal .market-analysis-page.ma-institutional-v2 .ma-timeframe-column p { color: var(--maq-muted); font-size: 9px; }
+.reference-terminal .market-analysis-page.ma-institutional-v2 .ma-profile-visual {
+  height: 220px;
+  border: 1px solid #1C3040;
+  border-radius: 5px;
+  background: #0A151F;
+}
+.reference-terminal .market-analysis-page.ma-institutional-v2 .ma-profile-bars > i { background: #259E9C; }
+.reference-terminal .market-analysis-page.ma-institutional-v2 .ma-profile-bars > i.is-poc { background: #D1AD64; }
+.reference-terminal .market-analysis-page.ma-institutional-v2 .ma-profile-axis { color: var(--maq-muted); font-size: 8px; }
+.reference-terminal .market-analysis-page.ma-institutional-v2 .ma-profile-footer,
+.reference-terminal .market-analysis-page.ma-institutional-v2 .ma-source-note,
+.reference-terminal .market-analysis-page.ma-institutional-v2 .ma-method-note { color: var(--maq-muted); font-size: 8px; line-height: 1.7; }
+.reference-terminal .market-analysis-page.ma-institutional-v2 .ma-insight-item {
+  gap: 9px;
+  padding: 8px 7px;
+  border: 1px solid #253747;
+  border-radius: 6px;
+  background: #0D1924;
+}
+.reference-terminal .market-analysis-page.ma-institutional-v2 .ma-insight-item strong { color: #D8E2EB; font-size: 10px; font-weight: 600; }
+.reference-terminal .market-analysis-page.ma-institutional-v2 .ma-insight-item small { color: var(--maq-muted); font-size: 8px; line-height: 1.65; }
+.reference-terminal .market-analysis-page.ma-institutional-v2 .ma-insight-icon { border-radius: 5px; background: #142736; box-shadow: none; }
+.reference-terminal .market-analysis-page.ma-institutional-v2 .ma-orderflow-card,
+.reference-terminal .market-analysis-page.ma-institutional-v2 .ma-correlation-matrix-card,
+.reference-terminal .market-analysis-page.ma-institutional-v2 .ma-sentiment-card,
+.reference-terminal .market-analysis-page.ma-institutional-v2 .ma-calendar-card { min-width: 0; }
+.reference-terminal .market-analysis-page.ma-institutional-v2 .ma-flow-metric {
+  border-color: #263747;
+  border-radius: 6px;
+  background: #0B1721;
+}
+.reference-terminal .market-analysis-page.ma-institutional-v2 .ma-flow-metric > span { color: #A6B6C5; font-size: 9px; }
+.reference-terminal .market-analysis-page.ma-institutional-v2 .ma-flow-metric > strong { font-size: 20px; }
+.reference-terminal .market-analysis-page.ma-institutional-v2 .ma-flow-metric > small { color: var(--maq-muted); font-size: 8px; }
+.reference-terminal .market-analysis-page.ma-institutional-v2 .ma-correlation-table th { color: #9EAFBE; font-size: 9px; }
+.reference-terminal .market-analysis-page.ma-institutional-v2 .ma-correlation-table td { border-color: #1E2E3D; font: 600 10px Inter, sans-serif; }
+.reference-terminal .market-analysis-page.ma-institutional-v2 .ma-correlation-table td.is-positive { color: #60BD9D; background: rgba(53,185,154,.09); }
+.reference-terminal .market-analysis-page.ma-institutional-v2 .ma-correlation-table td.is-negative { color: #DA8990; background: rgba(220,120,128,.09); }
+.reference-terminal .market-analysis-page.ma-institutional-v2 .ma-correlation-table td.is-neutral { color: #BAC6D0; background: rgba(255,255,255,.025); }
+.reference-terminal .market-analysis-page.ma-institutional-v2 .ma-correlation-table td.is-empty { color: #617282; background: #0B151F; }
+.reference-terminal .market-analysis-page.ma-institutional-v2 .ma-calendar-empty {
+  border: 1px dashed #344656;
+  border-radius: 6px;
+  color: var(--maq-muted);
+  background: #0B1620;
+}
+.reference-terminal .market-analysis-page.ma-institutional-v2 .ma-calendar-empty strong { color: #C7D3DE; font-size: 10px; }
+.reference-terminal .market-analysis-page.ma-institutional-v2 .ma-calendar-empty p { color: var(--maq-muted); font-size: 8px; line-height: 1.7; }
+.reference-terminal .market-analysis-page.ma-institutional-v2 .ma-calendar-empty a { color: #7CB2D8; font-size: 9px; }
+.reference-terminal .market-analysis-page.ma-institutional-v2 .ma-performance-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.8fr) minmax(280px, 1fr);
+  gap: 11px;
+  min-width: 0;
+}
+.reference-terminal .market-analysis-page.ma-institutional-v2 .ma-performance-total > strong { font-size: 24px; }
+.reference-terminal .market-analysis-page.ma-institutional-v2 .ma-performance-metric > span { color: var(--maq-secondary); font-size: 9px; }
+.reference-terminal .market-analysis-page.ma-institutional-v2 .ma-performance-metric > strong { color: var(--maq-text); font-size: 16px; }
+.reference-terminal .market-analysis-page.ma-institutional-v2 .ma-top-strategy { border-color: #233545; }
+.reference-terminal .market-analysis-page.ma-institutional-v2 .ma-top-strategy > strong { color: #C8D4DF; font-size: 9px; }
+.reference-terminal .market-analysis-page.ma-institutional-v2 .ma-top-strategy > b { font-size: 10px; }
+.reference-terminal .market-analysis-page.ma-institutional-v2 .ma-no-dataset {
+  min-height: 70px;
+  padding: 12px;
+  border-color: #42576A;
+  color: var(--maq-muted);
+  background: #0B1620;
+  font-size: 10px;
+}
+.reference-terminal .market-analysis-page.ma-institutional-v2 .ma-no-dataset strong { color: #CDD9E4; font-size: 12px; }
+.reference-terminal .market-analysis-page.ma-institutional-v2 button:focus-visible,
+.reference-terminal .market-analysis-page.ma-institutional-v2 a:focus-visible,
+.reference-terminal .market-analysis-page.ma-institutional-v2 select:focus-visible,
+.reference-terminal .market-analysis-page.ma-institutional-v2 [tabindex]:focus-visible {
+  outline: 2px solid #78B8E8;
+  outline-offset: 2px;
+}
+
+/* Light theme keeps the same information hierarchy and measured contrast. */
+html[data-theme="light"] .reference-terminal .market-analysis-page.ma-institutional-v2 {
+  --maq-bg: #EEF2F6;
+  --maq-panel: #FFFFFF;
+  --maq-panel-raised: #F7F9FB;
+  --maq-panel-inset: #F2F5F8;
+  --maq-border: #D5DFE8;
+  --maq-divider: #E1E8EE;
+  --maq-text: #1D2B39;
+  --maq-secondary: #526476;
+  --maq-muted: #738395;
+  background: #F0F3F6;
+  border-color: #D0DBE4;
+  color: var(--maq-text);
+}
+html[data-theme="light"] .reference-terminal .market-analysis-page.ma-institutional-v2 .ma-page-header,
+html[data-theme="light"] .reference-terminal .market-analysis-page.ma-institutional-v2 .ma-tabbar,
+html[data-theme="light"] .reference-terminal .market-analysis-page.ma-institutional-v2 .maq-chart-panel-header,
+html[data-theme="light"] .reference-terminal .market-analysis-page.ma-institutional-v2 .maq-price-strip,
+html[data-theme="light"] .reference-terminal .market-analysis-page.ma-institutional-v2 .maq-chart-footnote { background: #F5F8FA; border-color: #DCE5EC; }
+html[data-theme="light"] .reference-terminal .market-analysis-page.ma-institutional-v2 .ma-breadcrumb-tab,
+html[data-theme="light"] .reference-terminal .market-analysis-page.ma-institutional-v2 .ma-tabbar > button.is-active { color: #23465F; background: #E3EDF5; border-color: #C3D4E1; box-shadow: inset 0 -2px 0 #5D91B6; }
+html[data-theme="light"] .reference-terminal .market-analysis-page.ma-institutional-v2 .ma-tabbar > button { color: #526476; }
+html[data-theme="light"] .reference-terminal .market-analysis-page.ma-institutional-v2 .ma-card { background: #FFFFFF; border-color: #D5DFE8; box-shadow: 0 1px 3px rgba(28,48,66,.05); }
+html[data-theme="light"] .reference-terminal .market-analysis-page.ma-institutional-v2 .ma-card:hover { background: #FCFDFE; border-color: #B8CAD8; box-shadow: 0 1px 4px rgba(28,48,66,.07); }
+html[data-theme="light"] .reference-terminal .market-analysis-page.ma-institutional-v2 .maq-chart-panel { background: #FFFFFF; border-color: #CCD9E3; }
+html[data-theme="light"] .reference-terminal .market-analysis-page.ma-institutional-v2 .maq-chart-width-container,
+html[data-theme="light"] .reference-terminal .market-analysis-page.ma-institutional-v2 .maq-chart-state { background: #F1F5F8; }
+html[data-theme="light"] .reference-terminal .market-analysis-page.ma-institutional-v2 .ma-timeframe-column,
+html[data-theme="light"] .reference-terminal .market-analysis-page.ma-institutional-v2 .ma-insight-item,
+html[data-theme="light"] .reference-terminal .market-analysis-page.ma-institutional-v2 .ma-flow-metric,
+html[data-theme="light"] .reference-terminal .market-analysis-page.ma-institutional-v2 .ma-calendar-empty { background: #F7F9FB; border-color: #D8E2EA; }
+html[data-theme="light"] .reference-terminal .market-analysis-page.ma-institutional-v2 .ma-timeframe-column h3,
+html[data-theme="light"] .reference-terminal .market-analysis-page.ma-institutional-v2 .ma-insight-item strong,
+html[data-theme="light"] .reference-terminal .market-analysis-page.ma-institutional-v2 .ma-calendar-empty strong { color: #26394A; }
+html[data-theme="light"] .reference-terminal .market-analysis-page.ma-institutional-v2 .maq-last-price > strong,
+html[data-theme="light"] .reference-terminal .market-analysis-page.ma-institutional-v2 .ma-corr-kpi > strong,
+html[data-theme="light"] .reference-terminal .market-analysis-page.ma-institutional-v2 .ma-performance-metric > strong { color: #203244; }
+html[data-theme="light"] .reference-terminal .market-analysis-page.ma-institutional-v2 .maq-ohlc-strip bdi { color: #435A6C; }
+
+@media (max-width: 1439px) {
+  .reference-terminal .market-analysis-page.ma-institutional-v2 .ma-kpi-grid { grid-template-columns: repeat(3, minmax(0,1fr)); }
+  .reference-terminal .market-analysis-page.ma-institutional-v2 .ma-main-grid { grid-template-columns: minmax(0,1.1fr) minmax(0,1fr); }
+  .reference-terminal .market-analysis-page.ma-institutional-v2 .ma-insights-card { grid-column: 1 / -1; }
+  .reference-terminal .market-analysis-page.ma-institutional-v2 .ma-secondary-grid { grid-template-columns: repeat(2, minmax(0,1fr)); }
+}
+@media (max-width: 900px) {
+  .reference-terminal .market-analysis-page.ma-institutional-v2 .maq-chart-panel-header { align-items: flex-start; flex-direction: column; }
+  .reference-terminal .market-analysis-page.ma-institutional-v2 .maq-chart-actions { width: 100%; justify-content: flex-start; }
+  .reference-terminal .market-analysis-page.ma-institutional-v2 .ma-kpi-grid { grid-template-columns: repeat(2, minmax(0,1fr)); }
+  .reference-terminal .market-analysis-page.ma-institutional-v2 .ma-main-grid,
+  .reference-terminal .market-analysis-page.ma-institutional-v2 .ma-secondary-grid { grid-template-columns: minmax(0,1fr); }
+  .reference-terminal .market-analysis-page.ma-institutional-v2 .ma-insights-card { grid-column: auto; }
+  .reference-terminal .market-analysis-page.ma-institutional-v2 .ma-performance-grid { grid-template-columns: minmax(0,1fr); }
+}
+@media (max-width: 600px) {
+  .reference-terminal .reference-page-content.is-market-analysis-page { padding: 0 0 76px !important; }
+  .reference-terminal .market-analysis-page.ma-institutional-v2 { grid-template-rows: 36px 40px auto; border-radius: 7px; }
+  .reference-terminal .market-analysis-page.ma-institutional-v2 .ma-tabbar { overflow-x: auto; }
+  .reference-terminal .market-analysis-page.ma-institutional-v2 .ma-tabbar > button { flex: 0 0 auto; padding-inline: 9px; font-size: 9px; }
+  .reference-terminal .market-analysis-page.ma-institutional-v2 .ma-content-scroll.maq-workspace { gap: 9px; padding: 9px; }
+  .reference-terminal .market-analysis-page.ma-institutional-v2 .maq-overview-heading { align-items: flex-start; flex-direction: column; gap: 8px; }
+  .reference-terminal .market-analysis-page.ma-institutional-v2 .maq-title-block h1 { font-size: 16px; }
+  .reference-terminal .market-analysis-page.ma-institutional-v2 .ma-kpi-grid { grid-template-columns: minmax(0,1fr); }
+  .reference-terminal .market-analysis-page.ma-institutional-v2 .ma-kpi-grid > .ma-card { min-height: 104px; }
+  .reference-terminal .market-analysis-page.ma-institutional-v2 .maq-price-strip { align-items: flex-start; flex-direction: column; gap: 6px; }
+  .reference-terminal .market-analysis-page.ma-institutional-v2 .maq-chart-provenance { margin-inline-start: 0; }
+  .reference-terminal .market-analysis-page.ma-institutional-v2 .maq-chart-width-container { padding: 7px; }
+  .reference-terminal .market-analysis-page.ma-institutional-v2 .chart-shell.maq-chart-shell { min-width: 320px !important; }
+  .reference-terminal .market-analysis-page.ma-institutional-v2 .maq-chart-footnote { flex-direction: column; gap: 4px; }
+  .reference-terminal .market-analysis-page.ma-institutional-v2 .ma-timeframe-columns { height: auto; min-height: 0; }
+  .reference-terminal .market-analysis-page.ma-institutional-v2 .ma-timeframe-column { min-height: 190px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .reference-terminal .market-analysis-page.ma-institutional-v2 .maq-loading-ring { animation: none; }
+  .reference-terminal .market-analysis-page.ma-institutional-v2 * { scroll-behavior: auto !important; transition-duration: .01ms !important; }
+}
+
+/* Market Analysis chart controls: compact, accessible and scoped to this page. */
+.reference-terminal .market-analysis-page.ma-institutional-v2 .maq-live-indicator.is-connected {
+  background: #35BC91;
+  box-shadow: 0 0 0 3px rgba(53,188,145,.13);
+}
+.reference-terminal .market-analysis-page.ma-institutional-v2 .maq-live-indicator.is-loading {
+  background: #D0AD67;
+  box-shadow: 0 0 0 3px rgba(208,173,103,.13);
+  animation: maq-pulse 1.4s ease-in-out infinite;
+}
+.reference-terminal .market-analysis-page.ma-institutional-v2 .maq-live-indicator.is-offline {
+  background: #718194;
+  box-shadow: 0 0 0 3px rgba(113,129,148,.12);
+}
+@keyframes maq-pulse { 50% { opacity: .42; } }
+.reference-terminal .market-analysis-page.ma-institutional-v2 .maq-chart-style-control {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 28px;
+  padding: 3px 7px;
+  border: 1px solid #2B4052;
+  border-radius: 5px;
+  color: #8FA2B3;
+  background: #0D1823;
+  font: 500 9px "Vazirmatn Variable", Vazirmatn, sans-serif;
+}
+.reference-terminal .market-analysis-page.ma-institutional-v2 .maq-chart-style-control select {
+  min-width: 103px;
+  border: 0;
+  outline: 0;
+  color: #D7E2EC;
+  background: transparent;
+  font: 600 9px Inter, "Vazirmatn Variable", sans-serif;
+  cursor: pointer;
+}
+.reference-terminal .market-analysis-page.ma-institutional-v2 .maq-chart-style-control select option {
+  color: #E5EDF5;
+  background: #101B27;
+}
+.reference-terminal .market-analysis-page.ma-institutional-v2 .maq-chart-style-control:focus-within {
+  border-color: #5E89AC;
+  box-shadow: 0 0 0 2px rgba(94,137,172,.14);
+}
+.reference-terminal .market-analysis-page.ma-institutional-v2 .maq-chart-shell .chart-drawing-toolbar {
+  flex-wrap: nowrap;
+  justify-content: flex-start;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: thin;
+  scrollbar-color: #3A5267 transparent;
+  white-space: nowrap;
+}
+.reference-terminal .market-analysis-page.ma-institutional-v2 .chart-shell.maq-chart-shell {
+  min-width: min(320px, 100%) !important;
+}
+.reference-terminal .market-analysis-page.ma-institutional-v2 .maq-chart-shell .chart-surface {
+  min-width: 0;
+  flex: 1 1 0;
+}
+html[data-theme="light"] .reference-terminal .market-analysis-page.ma-institutional-v2 .maq-chart-style-control {
+  border-color: #D5DFE8;
+  color: #627588;
+  background: #F7F9FB;
+}
+html[data-theme="light"] .reference-terminal .market-analysis-page.ma-institutional-v2 .maq-chart-style-control select {
+  color: #26394A;
+}
+html[data-theme="light"] .reference-terminal .market-analysis-page.ma-institutional-v2 .maq-chart-style-control select option {
+  color: #26394A;
+  background: #FFFFFF;
+}
+@media (max-width: 900px) {
+  .reference-terminal .market-analysis-page.ma-institutional-v2 .maq-chart-actions { align-items: center; }
+  .reference-terminal .market-analysis-page.ma-institutional-v2 .maq-chart-style-control { flex: 0 0 auto; }
+}
+@media (max-width: 600px) {
+  .reference-terminal .market-analysis-page.ma-institutional-v2 .maq-chart-shell .chart-drawing-toolbar {
+    right: 5px;
+    left: 5px;
+    max-width: calc(100% - 10px);
+    gap: 2px;
+  }
+  .reference-terminal .market-analysis-page.ma-institutional-v2 .maq-chart-shell .chart-drawing-toolbar button {
+    width: 25px;
+    min-width: 25px;
+  }
+}
