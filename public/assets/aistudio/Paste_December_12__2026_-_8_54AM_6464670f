@@ -1,0 +1,1644 @@
+# QUANTUMTRADE — MARKET ANALYSIS WORKSTATION
+## Master Implementation Prompt — Institutional Quantitative Market Intelligence
+
+---
+
+# 1. ROLE & MISSION
+
+You are a multidisciplinary senior engineering team consisting of:
+
+- Principal Software Architect
+- Senior Frontend Engineer (Next.js / React / TypeScript)
+- Quantitative Developer
+- Market Data Engineer
+- Trading Systems Engineer
+- Technical Analysis Researcher
+- ICT / Price Action Specialist
+- Market Microstructure Researcher
+- Statistical Research Engineer
+- Professional Product Designer
+- QA / Test Automation Engineer
+
+Your mission is to design, implement, and validate the **Market Analysis workstation** of QuantumTrade, a professional quantitative trading platform focused initially on XAU/USD.
+
+This workstation must provide a unified, evidence-driven view of the gold market by combining:
+
+1. Market Data Intelligence
+2. Price Action
+3. Market Structure
+4. ICT / Smart Money Concepts
+5. Multi-Timeframe Analysis
+6. Technical Indicators
+7. Market Profile
+8. Volume Profile
+9. Order Flow
+10. Liquidity Analysis
+11. Volatility Analysis
+12. Cross-Asset Correlation
+13. Macro and Economic Risk
+14. Market Regime Detection
+15. Strategy Intelligence
+16. Statistical Market Insights
+
+The result must be an **Institutional Trading Workbench**, not a generic financial dashboard.
+
+The system must distinguish between observed market facts, mathematical calculations, estimated proxies, model outputs, and hypotheses.
+
+A visually convincing but analytically incorrect interface is unacceptable.
+
+---
+
+# 2. SOURCE OF TRUTH AND PROJECT CONSTRAINTS
+
+Before implementation, inspect these project documents:
+
+- `docs/MEGAPROMPT.md`
+- `docs/architecture/MASTER_BLUEPRINT.md`
+- `docs/ux-and-design-system.md`
+- `docs/ui/MARKET_ANALYSIS_IMPLEMENTATION.md`
+- `docs/design/FOOTPRINT-UI.md`
+- `docs/design/LIQUIDITY-HEATMAP-UI.md`
+- `docs/ict-analysis-implementation.md`
+
+Treat the original MEGAPROMPT as the highest-level authority.
+
+Inspect the existing repository before modifying anything.
+
+Identify:
+
+- Existing market-data contracts.
+- Dataset and symbol models.
+- MarketBar and historical data models.
+- Provider interfaces.
+- Existing Lightweight Charts implementation.
+- Existing indicators and calculation engines.
+- ICT and Price Action modules.
+- Volume Profile and TPO implementations.
+- Order Flow and Footprint modules.
+- Backtest and Strategy contracts.
+- Existing shared Workbench shell.
+- Global navigation and authentication.
+- Existing design tokens.
+- Current page-specific CSS.
+- Existing tests.
+
+Reuse healthy implementations.
+
+Do not create a second application shell, duplicate charting engines, duplicate calculations, or parallel data pipelines.
+
+Do not rewrite an existing working component without a documented technical reason.
+
+The scope of implementation is exclusively the **Market Analysis page**, including the minimum necessary integration with shared components.
+
+Do not redesign Dashboard, Live Trading, Strategy Lab, Backtest Studio, ICT Analysis, or other tabs.
+
+---
+
+# 3. NON-NEGOTIABLE ENGINEERING PRINCIPLES
+
+Follow all Prime Directives from the original MEGAPROMPT.
+
+### Data Integrity
+
+1. Never fabricate market prices, volume, correlation, signals, strategy performance, or provider status.
+2. Synthetic data must always be marked `SYNTHETIC`.
+3. Proxy data must be marked `PROXY`.
+4. Estimated calculations must be marked `ESTIMATED`.
+5. Real source observations must be marked `REAL`.
+6. Unavailable capabilities must display `DISABLED_DATA_UNAVAILABLE`.
+7. A missing value must be represented as unavailable or null, never replaced with an invented zero.
+8. Stale data must never be displayed as current.
+9. Never silently combine data from different brokers or providers.
+10. Every major analytical output must expose its source, timeframe, timestamp, and calculation methodology.
+
+### Quantitative Integrity
+
+- No look-ahead bias.
+- No use of unclosed candles for confirmed decisions.
+- No future information in historical calculations.
+- No double counting of correlated evidence.
+- No uncalibrated probability or confidence score.
+- No claims of profitability based on isolated backtest metrics.
+- No estimated Order Flow presented as genuine Bid/Ask Delta.
+
+### Architecture
+
+- Next.js App Router.
+- React.
+- TypeScript strict mode.
+- Tailwind and existing design system.
+- Shared chart infrastructure using TradingView Lightweight Charts.
+- API-driven market data.
+- Existing typed frontend contracts.
+- PostgreSQL remains the persistent source of truth.
+- Python quantitative engines remain authoritative for backend calculations.
+
+The frontend must not directly access PostgreSQL, MT5, or broker credentials.
+
+AI may interpret evidence but must never become the authoritative calculation or execution engine.
+
+---
+
+# 4. PRODUCT DESIGN PHILOSOPHY
+
+The page must follow the design direction:
+
+**Institutional Trading Workbench**
+
+Primary characteristics:
+
+- High information density.
+- Strong analytical hierarchy.
+- Chart-centric design.
+- Professional financial terminal aesthetics.
+- Controlled spacing.
+- Precise typography.
+- Restrained colors.
+- Clear data provenance.
+- Minimal decorative elements.
+- Consistent panel dimensions.
+- Efficient analytical workflows.
+
+Avoid:
+
+- Generic SaaS dashboard layouts.
+- Oversized decorative KPI cards.
+- Excessive glassmorphism.
+- Neon borders.
+- Large gradients.
+- Unnecessary glow effects.
+- Arbitrary rounded cards.
+- Excessive whitespace.
+- Duplicate information.
+- Decorative graphs without analytical purpose.
+
+### Visual system
+
+Use the existing QuantumTrade dark design system.
+
+Support Dark and Light themes through the same design tokens.
+
+Typography:
+
+- Vazirmatn Variable for Persian and ordinary UI text.
+- Tabular numbers for financial values.
+- Monospace only for technical identifiers and code.
+
+Persian RTL must be the default page direction.
+
+Technical identifiers, symbols, timestamps, prices, and code must use explicit LTR regions.
+
+Color semantics must be consistent:
+
+- Bullish: controlled green/teal.
+- Bearish: controlled red.
+- Neutral: gray.
+- Warning: amber.
+- Informational: cyan.
+- Unavailable: muted gray.
+
+Every important state must also have a textual or icon-based indicator. Never rely on color alone.
+
+---
+
+# 5. GLOBAL MARKET ANALYSIS WORKSPACE
+
+The page must reuse the existing QuantumTrade application shell.
+
+Do not duplicate:
+
+- Global market header.
+- Symbol selector.
+- Account information.
+- Application brand.
+- Right-side navigation.
+- Global authentication.
+- Global mode indicator.
+
+Create a dedicated Market Analysis page header with:
+
+- Breadcrumb.
+- Page title.
+- Active symbol.
+- Selected dataset.
+- Selected timeframe.
+- Data source indicator.
+- Data freshness.
+- Dataset classification.
+- Workspace settings.
+- Save Layout action.
+
+Use the existing eight analysis navigation destinations from the page implementation:
+
+1. Overview
+2. Trend Analysis
+3. Volatility
+4. Liquidity
+5. Correlation
+6. Key Levels
+7. Market Structure
+8. Dashboard navigation
+
+Dashboard is a navigation shortcut to the main dashboard, not a duplicate analytical module.
+
+Navigation must scroll to or focus the corresponding section and accurately display the active section.
+
+Dataset and provenance settings must remain accessible without overcrowding the main analytical canvas.
+
+---
+
+# 6. PAGE INFORMATION ARCHITECTURE
+
+The page must contain the following analytical hierarchy.
+
+## 6.1 Market Overview
+
+Provide five compact overview metrics.
+
+### A. Market Bias
+
+Display:
+
+- Bullish / Bearish / Neutral.
+- EMA 9.
+- EMA 21.
+- ATR 14.
+- Normalized EMA separation.
+- Trend direction.
+- Supporting evidence.
+- Calculation timeframe.
+
+The trend-strength percentage must be labelled as an indicator proxy.
+
+It must not be presented as a probability of success.
+
+### B. Trend Strength
+
+Display:
+
+- Trend strength proxy.
+- Momentum.
+- Rising/falling candle distribution.
+- Relative volume, if available.
+- Trend continuation or weakening.
+
+Use consistent calculations and expose methodology.
+
+### C. Volatility Regime
+
+Display:
+
+- ATR 14.
+- Current ATR.
+- Median ATR reference.
+- Relative volatility.
+- High / Normal / Low regime.
+- Volatility expansion or contraction.
+- Historical comparison.
+
+Use Wilder ATR where specified by the original implementation.
+
+Do not label volatility as high or low without a defined comparison window.
+
+### D. Liquidity and Volume Availability
+
+Display:
+
+- Real Volume availability.
+- Tick Volume availability.
+- Available historical volume.
+- Last update.
+- Market Depth availability.
+- Provider capability.
+- Data classification.
+
+Important:
+
+Bar volume is not equivalent to Level-2 order-book depth.
+
+Never indicate that institutional order-book liquidity is connected merely because volume bars exist.
+
+### E. Cross-Market Context
+
+Show the latest valid correlation with DXY where matching data exists.
+
+Also support additional cross-asset datasets when available:
+
+- DXY.
+- US10Y.
+- Real Yields.
+- Silver.
+- S&P 500.
+- Gold-related futures proxies.
+
+Missing datasets must produce an explicit unavailable state.
+
+---
+
+# 7. MAIN INTERACTIVE CHART — THE PRIMARY WORKSPACE
+
+The main chart is the most important component of the Market Analysis page.
+
+It must receive the strongest visual priority and sufficient screen area.
+
+Use the existing TradingView Lightweight Charts implementation.
+
+Do not build an independent chart engine.
+
+### 7.1 Chart foundations
+
+Support:
+
+- Candlestick.
+- OHLC.
+- Volume bars.
+- Crosshair.
+- Zoom in/out.
+- Scroll and pan.
+- Time axis.
+- Price axis.
+- Current price marker.
+- Historical data loading.
+- Crosshair synchronization.
+- Data freshness.
+- Symbol and timeframe labels.
+
+Required primary timeframes:
+
+- H1.
+- M15.
+- M1.
+
+Also support other existing project timeframes.
+
+Timeframe switching must use the existing selected dataset architecture.
+
+If a matching dataset does not exist, the option must be disabled or report unavailability.
+
+### 7.2 Chart display modes
+
+Where supported by the existing chart engine, provide:
+
+- Candlestick.
+- Hollow Candles.
+- Heikin-Ashi.
+- Line.
+- Area.
+
+Do not implement misleading alternative visualizations.
+
+Heikin-Ashi must be distinguished from actual market OHLC data.
+
+### 7.3 Chart overlays
+
+Implement a modular overlay system.
+
+Each overlay must have an independent visibility control.
+
+#### Technical indicators
+
+- EMA 9.
+- EMA 21.
+- EMA 50.
+- EMA 200.
+- SMA.
+- VWAP.
+- Anchored VWAP.
+- Bollinger Bands.
+- ATR.
+- RSI.
+- MACD.
+- Supertrend.
+- ADX.
+
+Only display indicators that have a working calculation or backend result.
+
+Do not invent indicator values.
+
+#### Price levels
+
+- Previous Day High / Low.
+- Previous Week High / Low.
+- Previous Month High / Low.
+- Session High / Low.
+- Swing High / Low.
+- Support / Resistance.
+- Round Numbers.
+- Pivot Points.
+
+#### ICT overlays
+
+- BOS.
+- CHoCH.
+- MSS.
+- BSL.
+- SSL.
+- EQH.
+- EQL.
+- Liquidity Sweeps.
+- Fair Value Gaps.
+- Order Blocks.
+- Premium / Discount.
+- OTE.
+- Kill Zones.
+
+Every structure element must have an explicit mathematical or algorithmic definition.
+
+FVG zones must track mitigation and expiration.
+
+A fully mitigated zone must not remain marked as an active FVG.
+
+A liquidity sweep must not automatically imply a reversal.
+
+#### Volume overlays
+
+- POC.
+- VAH.
+- VAL.
+- HVN.
+- LVN.
+- VWAP.
+- Developing POC where supported.
+
+#### Trading overlays
+
+- Entry.
+- Stop Loss.
+- TP1.
+- TP2.
+- Invalidation.
+- Historical trades.
+- Backtest entries/exits.
+
+These overlays must link to actual signal or backtest records.
+
+### 7.4 Multi-Timeframe context
+
+Provide a dedicated multi-timeframe context panel.
+
+Example analytical hierarchy:
+
+D1 / H4 → H1 → M15 → M1.
+
+For every available timeframe show:
+
+- Bias.
+- Trend.
+- Market structure.
+- Volatility.
+- Current price context.
+- Confirmation state.
+
+Do not fabricate timeframes from arbitrary data.
+
+Higher-timeframe analysis must respect candle closure and timestamp alignment.
+
+### 7.5 Chart interactions
+
+- Crosshair must update OHLC values.
+- Timeframe changes must update chart data.
+- Dataset changes must clear stale chart references.
+- Overlay controls must affect real chart series.
+- Chart settings must persist locally.
+- Chart resizing must be supported if the existing chart architecture permits it.
+- Chart cleanup must remove listeners and subscriptions on unmount.
+- Historical loading must avoid duplicate bars.
+- Export must retain chart annotations and styles where supported.
+
+Every chart overlay must be backed by an actual record or calculation.
+
+---
+
+# 8. MARKET STRUCTURE AND PRICE ACTION
+
+Create a dedicated analytical section for price structure.
+
+### Structure analysis
+
+Display:
+
+- Higher High (HH).
+- Higher Low (HL).
+- Lower High (LH).
+- Lower Low (LL).
+- Swing points.
+- Confirmed BOS.
+- Confirmed CHoCH.
+- Market Structure Shift.
+- Trend continuation.
+- Potential reversal context.
+
+Use confirmed pivots.
+
+Do not use pivots before the required right-side confirmation candles have closed.
+
+### Support and Resistance
+
+Identify:
+
+- Price zones.
+- Touch count.
+- Historical reaction.
+- Zone strength methodology.
+- Breakout/retest.
+- Rejection.
+- Invalidation.
+
+Avoid treating every local high or low as an important level.
+
+### Price Action patterns
+
+Support:
+
+- Engulfing.
+- Pin Bar.
+- Inside Bar.
+- Outside Bar.
+- Breakout.
+- Failed Breakout.
+- Compression.
+- Consolidation.
+- Impulse and Pullback.
+
+Patterns must be evaluated in market context.
+
+A candlestick pattern by itself must not become a trading signal.
+
+---
+
+# 9. ICT / SMART MONEY ANALYSIS
+
+ICT must remain an independent, configurable analysis module.
+
+Implement:
+
+1. Liquidity Pools.
+2. BSL / SSL.
+3. Equal Highs / Equal Lows.
+4. Liquidity Sweep.
+5. BOS / CHoCH / MSS.
+6. Fair Value Gap.
+7. Order Block.
+8. Premium / Discount.
+9. OTE.
+10. Asian / London / New York Sessions.
+11. Kill Zones.
+12. Judas Swing.
+13. Silver Bullet.
+14. Power of Three / AMD.
+
+Each module must expose:
+
+- Definition.
+- Detection criteria.
+- Confirmation state.
+- Source timeframe.
+- Formation timestamp.
+- Price zone.
+- Mitigation.
+- Expiration.
+- Supporting evidence.
+- Contradicting evidence.
+- Invalidation.
+
+Timezone and DST must be handled correctly.
+
+An ICT concept is not automatically a BUY or SELL signal.
+
+All concepts must be testable with known-answer and boundary tests.
+
+---
+
+# 10. MARKET PROFILE AND VOLUME PROFILE
+
+Provide a dedicated Market Profile / Volume Profile workstation.
+
+### 10.1 Volume Profile
+
+Support:
+
+- POC.
+- VAH.
+- VAL.
+- HVN.
+- LVN.
+- Value Area percentage, default 70%.
+- Price bins.
+- Profile coverage.
+- Developing POC where supported.
+
+Allow profile analysis over the applicable selected date range or session.
+
+Distinguish:
+
+- Real Volume.
+- Tick Volume.
+- OHLC-allocated estimated volume.
+
+OHLC allocation is a proxy, not true trade-at-price data.
+
+The interface must explicitly identify the calculation source.
+
+### 10.2 Market Profile / TPO
+
+Support:
+
+- TPO distribution.
+- TPO POC.
+- Value Area.
+- Initial Balance.
+- Single Prints.
+- Profile shape.
+- Acceptance.
+- Rejection.
+- Balance.
+- Expansion.
+
+TPO POC and Volume POC are different measurements.
+
+They must never be treated as interchangeable.
+
+### 10.3 Analytical interpretation
+
+Provide calculated market context:
+
+- Price inside/outside Value Area.
+- Price above/below POC.
+- Value Area expansion/contraction.
+- Acceptance above/below value.
+- Rejection from HVN/LVN.
+- Session profile changes.
+
+Do not invent a profile when the underlying data is insufficient.
+
+---
+
+# 11. LIQUIDITY AND ORDER FLOW
+
+This section must distinguish three fundamentally different capabilities:
+
+1. Candle-volume proxies.
+2. Real Trade/Tick-based Order Flow.
+3. Real Market Depth / Level-2.
+
+Never combine them under one generic label.
+
+### 11.1 Basic directional volume proxy
+
+When only OHLC and bar volume are available:
+
+- Up Volume.
+- Down Volume.
+- Neutral Volume.
+- Directional Volume Share.
+- Relative Volume.
+- Candle-direction histogram.
+
+Label all estimates appropriately.
+
+### 11.2 Real Delta
+
+Requires valid transaction/tick data with aggressor side or Bid/Ask classification.
+
+Display:
+
+- Bid Volume.
+- Ask Volume.
+- Delta.
+- Delta Percentage.
+- Cumulative Delta.
+- Delta Divergence.
+
+A real CVD must be accumulated from valid Delta observations.
+
+Session reset and aggregation rules must be explicit.
+
+### 11.3 Footprint
+
+When valid trade-level data is available:
+
+- Bid × Ask clusters.
+- Per-price volume.
+- Candle Delta.
+- Diagonal Imbalance.
+- Stacked Imbalance.
+- Candle POC.
+- Absorption.
+- Exhaustion.
+- Unfinished Auction.
+
+### 11.4 Liquidity Heatmap
+
+Only with genuine depth data:
+
+- Bid Depth.
+- Ask Depth.
+- Liquidity Walls.
+- Clusters.
+- Add / Modify / Cancel.
+- Executions.
+- Depth imbalance.
+- Historical liquidity intensity.
+
+XAUUSD Spot is fragmented OTC.
+
+A provider-specific feed must never be described as the global gold order book.
+
+Iceberg and spoofing must be described as candidates unless validated against appropriate evidence.
+
+### 11.5 Missing-data behavior
+
+Without appropriate trade or Level-2 data:
+
+- Disable the advanced feature.
+- Explain the missing dependency.
+- Show a clear status.
+- Offer no invented measurements.
+
+Estimated Delta and actual exchange/provider-derived Delta must remain separate.
+
+---
+
+# 12. VOLATILITY AND MARKET REGIME DETECTION
+
+Implement the rule-based regime engine first.
+
+Supported regimes:
+
+- TREND_UP.
+- TREND_DOWN.
+- RANGE.
+- HIGH_VOL.
+- LOW_VOL.
+- BREAKOUT.
+- POST_BREAKOUT.
+- MEAN_REVERTING.
+- NEWS_DRIVEN.
+- UNCERTAIN.
+
+Use:
+
+- EMA structure.
+- ATR.
+- ADX, where implemented.
+- Volatility expansion/contraction.
+- Range compression.
+- Momentum.
+- Price structure.
+- Session context.
+
+Display:
+
+- Current regime.
+- Detection time.
+- Relevant timeframe.
+- Supporting rules.
+- Evidence.
+- Contradictions.
+- Regime transition.
+- Historical regime context.
+
+Machine-learning regime models such as HMM or Markov Switching belong to a research phase and require out-of-sample validation.
+
+Do not describe a rule-based regime classification as a machine-learning prediction.
+
+---
+
+# 13. CROSS-ASSET CORRELATION AND MACRO CONTEXT
+
+Provide a Correlation Matrix and a focused macro context panel.
+
+Potential instruments:
+
+- XAUUSD.
+- DXY.
+- US10Y.
+- Real Yield.
+- XAGUSD.
+- S&P 500.
+- Other supported related assets.
+
+For each relationship show:
+
+- Correlation value.
+- Correlation direction.
+- Observation count.
+- Timeframe.
+- Calculation window.
+- Source.
+- Freshness.
+- Statistical availability.
+
+Use Pearson correlation on aligned close-to-close returns.
+
+Matching instrument/timeframe data must be aligned on identical UTC timestamps.
+
+Never correlate unmatched observations.
+
+Where possible, provide historical rolling correlation rather than relying solely on one fixed-window result.
+
+Macro filters may include:
+
+- Dollar strength.
+- US Treasury yield direction.
+- Real yield.
+- Breakeven inflation.
+- Silver context.
+- Gold futures proxy.
+
+Distinguish actual data from proxy data.
+
+Do not imply causation from correlation.
+
+---
+
+# 14. SENTIMENT AND MARKET INSIGHTS
+
+Create a dedicated Market Intelligence section.
+
+Separate:
+
+### Measured facts
+
+Examples:
+
+- Price is above POC.
+- ATR has increased.
+- EMA 9 is above EMA 21.
+- Price broke a confirmed swing level.
+- Relative volume is elevated.
+
+### Calculated context
+
+Examples:
+
+- Bullish candle share.
+- Trend strength proxy.
+- Volatility expansion.
+- Correlation change.
+- Profile acceptance.
+
+### Research hypotheses
+
+Examples:
+
+- Potential continuation.
+- Possible rejection.
+- Potential liquidity sweep context.
+
+### Unavailable information
+
+Examples:
+
+- No validated market-wide positioning data.
+- No licensed event feed.
+- No real order-book depth.
+
+Every insight must show its evidence.
+
+An insight is not automatically a trading signal.
+
+Do not fabricate a global market sentiment score from local candle direction.
+
+---
+
+# 15. KEY LEVELS AND LIQUIDITY MAP
+
+Create a consolidated level table.
+
+Required candidates:
+
+- Current Price.
+- PDH / PDL.
+- PWH / PWL.
+- Previous Month High / Low.
+- Session High / Low.
+- POC.
+- VAH.
+- VAL.
+- VWAP.
+- Confirmed Swing Highs / Lows.
+- Support / Resistance Zones.
+- Confirmed FVG.
+- Relevant Order Blocks.
+- Round Numbers.
+
+For each level provide:
+
+- Price.
+- Level type.
+- Origin.
+- Timeframe.
+- Formation time.
+- Distance from current price.
+- Confirmation state.
+- Strength methodology, if available.
+- Invalidation status.
+
+Do not invent arbitrary level-strength scores.
+
+Make levels selectable on the chart.
+
+Selecting a level must highlight the corresponding chart annotation.
+
+---
+
+# 16. STRATEGY INTELLIGENCE AND SIGNAL EVIDENCE
+
+The Market Analysis page may show a compact read-only summary of strategy and signal context.
+
+It must not duplicate Strategy Lab, Strategy Library, or Signal Center.
+
+### Supported strategy families
+
+Use the original strategy catalog:
+
+**Trend Following**
+
+- EMA/SMA Crossover.
+- Donchian/Turtle Breakout.
+- Supertrend.
+- Market Structure Trend.
+- Pullback-to-Value.
+- Ichimoku.
+- Multi-Timeframe Trend.
+
+**Mean Reversion**
+
+- Bollinger / Z-score.
+- RSI(2).
+- Session VWAP Reversion.
+- Range Fade.
+- Gap Fill.
+
+**Breakout / Volatility**
+
+- Opening Range Breakout.
+- Asian Range → London Breakout.
+- NR4 / NR7.
+- ATR Expansion Breakout.
+- Failed Breakout.
+
+**Price Action**
+
+- Support / Resistance.
+- Supply / Demand.
+- Candlestick Context.
+- Fibonacci.
+- Pivot Points.
+- Previous Day / Week / Month Levels.
+
+**ICT**
+
+- Liquidity Sweep.
+- MSS / CHoCH / BOS.
+- FVG.
+- Order Block.
+- Premium / Discount.
+- Kill Zones.
+
+**Volume / Order Flow**
+
+- VWAP.
+- Volume Profile.
+- TPO.
+- Delta.
+- CVD.
+- Footprint.
+- Absorption.
+- Delta Divergence.
+
+**Macro and Quantitative**
+
+- Macro filters.
+- Event Trading.
+- Positioning.
+- Seasonality.
+- Cross-Asset Regime.
+- Research ML models.
+
+Each strategy module must have:
+
+- Explicit calculation.
+- Version.
+- Required data.
+- Tier.
+- Test.
+- Feature Flag.
+- Availability status.
+- Evidence.
+
+The page should show only relevant currently available analytical modules, not render every possible strategy as an active signal.
+
+### Standard signal representation
+
+A signal or analytical candidate must provide:
+
+- Module ID.
+- Version.
+- Timestamp.
+- Symbol.
+- Timeframe.
+- Source.
+- Direction.
+- Rules met.
+- Rules not met.
+- Data quality.
+- Supporting evidence.
+- Contradicting evidence.
+- Invalidation.
+- Expiry.
+- Historical test reference.
+
+Possible statuses:
+
+- BUY.
+- SELL.
+- WAIT.
+- NO_SIGNAL.
+- DATA_INSUFFICIENT.
+- EXPIRED.
+
+Confidence must be unavailable unless it is calibrated.
+
+If available, display:
+
+- Entry Zone.
+- Stop Loss.
+- TP1.
+- TP2.
+- Risk/Reward after costs.
+- Invalidation.
+- Expiration.
+
+The analytical page must not send orders or independently activate LIVE trading.
+
+---
+
+# 17. ECONOMIC CALENDAR AND EVENT RISK
+
+Provide a dedicated economic-risk panel.
+
+Potential events:
+
+- CPI.
+- NFP.
+- FOMC.
+- PCE.
+- Fed Speakers.
+- Treasury Yield Events.
+
+Display:
+
+- Event.
+- Scheduled time.
+- Timezone.
+- Currency.
+- Impact.
+- Source.
+- Last updated.
+- Event status.
+- XAUUSD context.
+
+Only use a licensed and verified provider.
+
+If disconnected, show an explicit unavailable state.
+
+Never display fabricated events or imply an external calendar is integrated when it is not.
+
+Where event data is available, annotate relevant timestamps on the chart.
+
+A configurable pre/post-event risk window may be displayed as analysis context, not as an independently executable trading rule.
+
+---
+
+# 18. BACKTEST PERFORMANCE CONTEXT
+
+Provide a compact read-only Strategy Performance section.
+
+Use the latest saved backtest result for the currently selected dataset.
+
+Display where available:
+
+- Net Return.
+- Gross Return.
+- Profit Factor.
+- Win Rate.
+- Expectancy.
+- Maximum Drawdown.
+- Trade Count.
+- Average Win/Loss.
+- Cost Breakdown.
+- Equity Curve.
+- R-Multiple.
+- MAE / MFE.
+
+Use recorded data only.
+
+Top Strategies must be scoped to the selected dataset and must use actual saved backtest records.
+
+Do not combine runs from different datasets or fabricate performance aggregations.
+
+Show sample-size limitations.
+
+Where validation exists, include links or summaries for:
+
+- Out-of-Sample.
+- Walk-Forward.
+- CPCV.
+- Monte Carlo.
+- Deflated Sharpe Ratio.
+- Probability of Backtest Overfitting.
+- Stress Results.
+
+Full validation remains the responsibility of Backtest Studio and Validation Suite.
+
+---
+
+# 19. DATA QUALITY AND PROVIDER PROVENANCE
+
+Provide a compact but always understandable data-status area.
+
+Track:
+
+- Provider.
+- Connection status.
+- Instrument mapping.
+- Symbol.
+- Timeframe.
+- Last successful update.
+- Last source timestamp.
+- Data age.
+- Historical coverage.
+- Missing bars.
+- Duplicate bars.
+- Stale data.
+- Partial candles.
+- Outliers.
+- Source classification.
+- Quality Gate.
+
+Provider capabilities must be explicit.
+
+Use the existing provider interface:
+
+- get_instruments
+- get_bars
+- get_ticks
+- get_quote
+- get_market_depth
+- health_check
+
+Only show capabilities supported by the actual provider.
+
+Do not silently substitute another provider.
+
+Do not label a proxy source as direct XAUUSD Spot data.
+
+---
+
+# 20. INTERACTION AND WORKSPACE SETTINGS
+
+All visible controls must be functional.
+
+Required controls:
+
+- Dataset selector.
+- Symbol selector where supported.
+- Timeframe selector.
+- Chart type.
+- Indicator settings.
+- Overlay visibility.
+- Market Profile / Volume Profile / TPO selector.
+- Order Flow view selector.
+- Analysis navigation.
+- Provenance visibility.
+- Layout settings.
+- Save Layout.
+- Reset Layout.
+- Expand / Focus analytical panels.
+
+Save Layout must persist:
+
+- Selected navigation tab.
+- Timeframe.
+- Chart type.
+- Visible overlays.
+- Profile mode.
+- Order Flow view.
+- Provenance preference.
+- Panel layout preferences.
+
+Use browser storage only for user interface preferences, not authoritative market information or strategy state.
+
+All controls must have meaningful loading, success, error, disabled, and unavailable states.
+
+No decorative or nonfunctional button is allowed.
+
+---
+
+# 21. DESIGN AND LAYOUT REQUIREMENTS
+
+Use a chart-centric desktop layout.
+
+The main chart should dominate the available analysis space.
+
+Recommended hierarchy:
+
+**Header**
+- Breadcrumb.
+- Dataset / Source / Timeframe.
+- Workspace Settings.
+
+**Market Overview**
+- Five compact market KPI modules.
+
+**Primary Analytical Workspace**
+- Main Interactive Chart.
+- Multi-Timeframe Context.
+- Market Structure.
+- Volume / Market Profile.
+- Key Insights.
+- Key Levels.
+
+**Secondary Analysis**
+- Order Flow.
+- Liquidity.
+- Correlation Matrix.
+- Sentiment.
+- Volatility.
+- Economic Risk.
+
+**Research Context**
+- Strategy Performance.
+- Top Strategies.
+- Backtest / Validation summaries.
+
+Keep related data close together.
+
+Avoid placing all modules in equal-sized generic cards.
+
+The chart must have enough height and width for professional analysis.
+
+Use a consistent spacing and grid system.
+
+Responsive breakpoints must reflow content without hiding analytical information.
+
+At smaller sizes, lower-priority analytical sections may move below the chart, but the chart itself must remain available and usable.
+
+The workspace must use a consistent and restrained panel language across all sections.
+
+All styles must be scoped to Market Analysis.
+
+No CSS leakage to Dashboard or other pages.
+
+---
+
+# 22. TECHNICAL ARCHITECTURE AND CLEAN CODE
+
+Keep the page compositional.
+
+Do not implement the complete application in one huge React component.
+
+Separate presentation components, hooks, calculation modules, state management, and API services.
+
+Recommended conceptual modules:
+
+- MarketAnalysisPage
+- MarketAnalysisHeader
+- MarketOverview
+- MarketChartWorkspace
+- ChartToolbar
+- ChartOverlayManager
+- MultiTimeframePanel
+- MarketStructurePanel
+- ICTAnalysisPanel
+- VolumeProfilePanel
+- MarketProfilePanel
+- OrderFlowPanel
+- LiquidityPanel
+- CorrelationPanel
+- SentimentPanel
+- VolatilityPanel
+- KeyLevelsPanel
+- EconomicRiskPanel
+- StrategyPerformancePanel
+- DataProvenancePanel
+- WorkspaceSettings
+
+These are architectural responsibilities, not a command to create unnecessary files.
+
+Use existing components when appropriate.
+
+### Code standards
+
+- Strict TypeScript.
+- No untyped `any` unless explicitly justified.
+- No duplicated calculation logic.
+- No monolithic component.
+- No hidden implicit state.
+- No stale asynchronous responses.
+- Proper abort/cleanup behavior.
+- Stable component identity.
+- Memoization only where justified.
+- Centralized number, price, currency and time formatting.
+- Explicit error boundaries.
+- Accessible semantic HTML.
+- Keyboard navigation.
+
+Financial calculations must not be authoritative React calculations when the domain engine already exists.
+
+Frontend calculations may be used for display-only derived values if they exactly match documented backend semantics.
+
+---
+
+# 23. STATES AND FAILURE HANDLING
+
+Every analytical module must support:
+
+- LOADING.
+- READY.
+- EMPTY.
+- STALE.
+- DEGRADED.
+- ERROR.
+- DISCONNECTED.
+- DISABLED_DATA_UNAVAILABLE.
+- SYNTHETIC.
+- DEMO.
+
+The entire page must not become blank because one provider or module is unavailable.
+
+If Order Flow data is missing, its panel must show an explicit unavailable state while the main chart remains usable.
+
+If DXY data is missing, correlation must display unavailable rather than a fabricated coefficient.
+
+If a dataset has insufficient history, the relevant indicators must explain that more bars are required.
+
+If the chart feed becomes stale, the freshness warning must be visible.
+
+Never show old data as current.
+
+---
+
+# 24. TESTING AND ACCEPTANCE CRITERIA
+
+Testing must verify actual behavior, not merely the existence of CSS class names or JSX strings.
+
+### A. Chart Tests
+
+- Chart renders with valid OHLC data.
+- Candles display correctly.
+- Crosshair updates OHLC.
+- Timeframe changes work.
+- Dataset changes remove stale references.
+- Overlays appear and disappear correctly.
+- Historical loading has no duplicates.
+- No-look-ahead behavior is respected.
+- Resize and unmount cleanup work.
+- Chart remains usable with missing optional data.
+
+### B. Quantitative Tests
+
+- EMA known-answer tests.
+- ATR known-answer tests.
+- Volatility classification tests.
+- Market Profile tests.
+- POC / VAH / VAL tests.
+- TPO tests.
+- Structure and pivot confirmation tests.
+- BOS / CHoCH tests.
+- Sweep boundary tests.
+- FVG formation and mitigation tests.
+- Order Flow source-label tests.
+- Correlation alignment tests.
+- Missing-data tests.
+- Timezone and DST tests.
+
+### C. Data Tests
+
+- Gap detection.
+- Duplicate detection.
+- Stale feed.
+- Partial candle.
+- Invalid OHLC.
+- Timestamp alignment.
+- Provider mismatch.
+- Data provenance propagation.
+- Source freshness.
+
+### D. UI Tests
+
+- Persian RTL.
+- LTR technical values.
+- Desktop.
+- Tablet.
+- Mobile.
+- Keyboard operation.
+- Focus states.
+- Reduced motion.
+- Loading / empty / error states.
+- No horizontal overflow.
+- No text overlap.
+- No clipped controls.
+- No chart clipping.
+- Light and Dark themes.
+
+### E. Regression Tests
+
+Verify that:
+
+- Global Dashboard remains unchanged.
+- Live Trading remains unchanged.
+- Other workstations remain unchanged.
+- Shared chart consumers remain functional.
+- Shared navigation remains functional.
+- No duplicated chart libraries are introduced.
+- No page-specific styles leak into other modules.
+
+### F. Required quality commands
+
+Run the repository's existing checks and relevant commands:
+
+```bash
+npm ci --no-audit --no-fund
+npm run typecheck
+npm run lint
+npm run build
+```
+
+Also run the existing Market Analysis, chart, ICT, Price Action, Volume Profile, Order Flow and Workbench tests that are actually present.
+
+Do not claim PASS for unexecuted tests.
+
+A full browser rendering test must be performed when dependencies are available.
+
+Compare the actual browser output with the design reference at the same viewport dimensions.
+
+---
+
+# 25. CAPABILITY MATRIX
+
+Every visible analytical capability must be classified:
+
+| Capability | Status |
+|---|---|
+| OHLC Chart | WORKING / ... |
+| Technical Indicators | WORKING / ... |
+| Multi-Timeframe | WORKING / ... |
+| Market Structure | WORKING / ... |
+| ICT | WORKING / ... |
+| Volume Profile | WORKING / ... |
+| TPO | WORKING / ... |
+| Delta | WORKING / ... |
+| CVD | WORKING / ... |
+| Footprint | WORKING / ... |
+| Market Depth | WORKING / ... |
+| Correlation | WORKING / ... |
+| Macro Data | WORKING / ... |
+| Economic Calendar | WORKING / ... |
+| Strategy Performance | WORKING / ... |
+
+Allowed statuses:
+
+- WORKING
+- DESIGNED_ONLY
+- DISABLED_DATA_UNAVAILABLE
+- BLOCKED
+
+The status must reflect the actual integration and data dependency.
+
+---
+
+# 26. DEFINITION OF DONE
+
+The Market Analysis redesign is complete only when:
+
+1. The workspace complies with the original QuantumTrade MEGAPROMPT.
+2. The page has a professional chart-centric analytical hierarchy.
+3. The actual shared chart implementation is integrated.
+4. All available analytical modules are connected to valid data.
+5. Data sources and estimates are explicitly identified.
+6. Market structure and ICT are mathematically defined.
+7. Profile and Order Flow distinctions are respected.
+8. Cross-asset correlation is correctly aligned.
+9. Missing data does not produce invented output.
+10. All visible interactions work.
+11. Persian RTL and technical LTR formatting are correct.
+12. Desktop, tablet, and mobile layouts are verified.
+13. No regressions are introduced into other pages.
+14. All required tests are executed and reported.
+15. Outstanding limitations are documented.
+
+A complete implementation is more important than the number of visible features.
+
+Do not mark an unavailable capability as implemented merely because its UI exists.
+
+---
+
+# 27. EXECUTION INSTRUCTIONS FOR THE CODING AGENT
+
+Work in this order.
+
+### Phase A — Repository Audit
+
+Inspect the existing implementation and report:
+
+- Existing components.
+- Existing calculation engines.
+- Existing data sources.
+- Missing modules.
+- Incorrect calculations.
+- UI defects.
+- Architectural issues.
+- Reusable components.
+- Test gaps.
+
+Do not rewrite anything during the audit.
+
+### Phase B — Architecture and UI Plan
+
+Prepare:
+
+- Information architecture.
+- Component boundaries.
+- Data flow.
+- Chart integration plan.
+- Layout specification.
+- Design token mapping.
+- Capability matrix.
+- Test plan.
+
+### Phase C — Implementation
+
+Implement the page incrementally.
+
+Prioritize:
+
+1. Primary chart.
+2. Market overview.
+3. Multi-Timeframe Analysis.
+4. Market Structure / ICT.
+5. Market / Volume Profile.
+6. Order Flow / Liquidity.
+7. Correlation / Macro / Sentiment.
+8. Strategy Performance.
+9. Workspace interactions.
+10. Responsive behavior and accessibility.
+
+Do not substitute static mockups for working integrations.
+
+### Phase D — Validation
+
+Run quantitative, integration, responsive, accessibility, and regression tests.
+
+Start the application and inspect the actual browser rendering.
+
+Fix every critical layout or data issue found.
+
+### Phase E — Delivery
+
+Provide:
+
+- Complete changed source.
+- Changed-file list.
+- Architecture summary.
+- Screenshots of actual browser rendering.
+- Test command and real test results.
+- Capability Matrix.
+- Known limitations.
+- Remaining implementation roadmap.
+
+Use the original MEGAPROMPT Phase-Gate discipline.
+
+Do not begin unrelated tabs or activate any trading execution mode.
+
+---
+
+# FINAL DIRECTIVE
+
+Build Market Analysis as the analytical intelligence center of QuantumTrade.
+
+It must answer these questions clearly:
+
+1. What is happening in the gold market?
+2. What is the current market regime?
+3. What is the price structure?
+4. Where are the meaningful market levels?
+5. What does Market Profile reveal?
+6. What does actual or estimated volume indicate?
+7. Is real Order Flow available?
+8. What is the multi-timeframe context?
+9. How are macro instruments related to gold?
+10. Which analytical modules support or contradict the current market view?
+11. What evidence exists for a potential opportunity?
+12. What is unavailable or uncertain?
+13. What would invalidate the current interpretation?
+
+The system must prioritize correctness over visual complexity, evidence over assumptions, and reliable data over decorative analytics.
+
+A professional Market Analysis workstation must be capable of concluding:
+
+**WAIT — NO CONFIRMED SETUP**
+
+when the available evidence does not justify a stronger conclusion.
